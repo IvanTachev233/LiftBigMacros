@@ -1,0 +1,57 @@
+# LiftBig Macros repo root. This repository is public.
+
+# Reference material from other products (a saved article with its site files,
+# screenshots of another app): for reading only, never commit
+/reference/
+
+# Personal data: exports of a real food and weight history, used for the history
+# import and for checking the expenditure engine
+/import/
+
+# Secrets and local-only files: never commit
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+*_dump.sql
+*.zip
+
+# Generated or local output
+node_modules/
+dist/
+coverage/
+Plans.md.bak.*
+/out/
+.DS_Store
+
+# AI tools: settings, state, worktrees and instruction files, at any depth
+.claude/
+.agents/
+.harness/
+.harness-worktrees/
+.trail/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.mcp.json
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.gemini/
+GEMINI.md
+.aider*
+.continue/
+.windsurf/
+.windsurfrules
+.serena/
+/.claude-code-harness.config.yaml
+
+# OpenTofu (infra/): state, saved plans and local variables stay out of git; the lock file is committed
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars

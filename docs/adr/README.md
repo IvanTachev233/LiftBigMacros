@@ -1,0 +1,12 @@
+# Architecture decision records
+
+One file per significant architecture, library, data model or infrastructure decision. Copy [0000-template.md](0000-template.md) and use the next number. Accepted records are never rewritten or deleted: to change a decision, write a new record that supersedes the old one.
+
+Status: **Proposed** (awaiting confirmation), **Accepted**, **Superseded**.
+
+| # | Title | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-product-repository-hosting-and-accounts.md) | Product, repository, hosting and accounts | Proposed | 2026-12-22 |
+| [0002](0002-expenditure-method.md) | The expenditure method and how it is judged | Proposed | 2026-12-22 |
+| [0003](0003-food-data.md) | Food data: own foods and Open Food Facts' UK products | Proposed | 2026-12-22 |
+| [0004](0004-goals-targets-and-weekly-check-in.md) | Goals, targets and the weekly check-in | Proposed | 2026-12-22 |

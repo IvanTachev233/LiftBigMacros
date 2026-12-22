@@ -1,0 +1,140 @@
+# LiftBig Macros product spec
+
+The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` § 2; the Q numbers refer to it). Why a rule exists is in the decision records in `docs/adr/`. A rule marked "(draft — Ivan to confirm)" is Claude's filling of a gap the review didn't cover.
+
+## Macros MVP (planned 2026-12-22)
+
+### Who and when
+
+- The MVP is for Ivan alone. Only addresses on an allow-list can sign up (Q1, Q16).
+- It is finished when Ivan logs every day in Macros and no longer opens his current app (Q2).
+
+### Days and units
+
+- Kilograms, grams and kilocalories only, in storage and on screen (Q9).
+- A day is a calendar date in the user's own day. It is stored as a date, never worked out from a timestamp.
+- Every entry has a time of day. A new entry takes the current time, which can be changed (Q29).
+
+### Weigh-ins
+
+- One weigh-in per day, for any day. A second one for the same day replaces the first (Q29).
+- A weigh-in is between 20 and 400 kg, to one decimal place. (draft — Ivan to confirm)
+
+### Food log
+
+- The log shows one day as a timeline by time of day, with no meal names (Q8).
+- The day shows running calories, protein, fat and carbs, against the targets when there are any.
+- An entry is a food with an amount, a recipe with an amount, or a quick add.
+- **An entry keeps a copy of its name and of its calories, protein, fat and carbs at the moment it is logged.** Editing or deleting the food or recipe later never changes a past day (Q30, Q31).
+- Every add, copy and delete can be undone from a short notice (Q29).
+- Saving needs a connection. Without one the app opens, shows the last loaded day, and says that saving isn't possible (Q5).
+
+### Quick add
+
+- Calories, with optional protein, fat, carbs and name.
+
+### Own foods
+
+- Entered per 100 g, or per serving with the serving's weight; stored per 100 g with named servings (Q31).
+- Recent and frequent foods come first when adding.
+- A product from the food database can be copied into own foods to correct it (Q31).
+
+### Recipes
+
+- A recipe is a list of foods with gram amounts and a number of servings, with an optional cooked weight (Q30).
+- It is logged by servings, or by grams when it has a cooked weight.
+- It appears in the log as one entry.
+
+### Copy
+
+- Selected entries, or a whole day, are copied to today, tomorrow or any set of dates, past or future (Q29).
+- A copy always adds. It never replaces or removes what is on the target day.
+- Copies keep their time of day (Q8).
+- An empty day offers "copy yesterday".
+
+### Logged and partly logged
+
+- A day with at least one entry counts as logged (Q6).
+- A day can be marked **partly logged**. It is then left out of every calculation: expenditure, the week's average intake and the check-in's count of usable days.
+- Today is never counted until it is over.
+- A **usable day** is a logged day that is not partly logged and not today.
+
+### Trend weight
+
+- Trend weight is a smoothing of scale weight alone. It needs no food log.
+- Charts show scale weight and trend weight over 1 week, 1 month, 3 months, 6 months, 1 year or everything.
+
+### Expenditure
+
+- The app shows a daily estimate with a range, and the same chart ranges as weight.
+- **Energy balance** is average intake over the usable days of the last 7, minus expenditure. (draft — Ivan to confirm)
+- The estimate is **holding** when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. While holding it doesn't move, and the app shows that it is holding (Q22).
+- It starts from the imported history. A user without one types a starting figure. The app doesn't ask for age, sex or height (Q22).
+
+### Goal and targets
+
+- A goal is gain, lose or maintain, with a target weight and a speed in kg a week (Q7).
+- **Target calories** = expenditure − speed × 7,700 / 7 when losing, + when gaining, rounded to 25 kcal. Maintaining is expenditure itself. Example: expenditure 3,086, losing 0.5 kg a week: 3,086 − 550 = 2,536, shown as 2,525.
+- **Nothing is capped** (Q19). When a speed is chosen the app shows a warning if it means (Q23):
+  - losing faster than 1% of body weight a week,
+  - gaining faster than 0.5% of body weight a week,
+  - a target more than 25% below expenditure, or
+  - a target under 1,500 kcal.
+
+  The warning names the line crossed and lets the user continue. Body weight here is trend weight.
+- **Macro targets** come from a style (Q20). Protein is grams per kg of trend weight, fat is a share of the target calories, carbs are what is left; each is rounded to 5 g; the targets are the same every day of the week.
+
+  | Style | Protein | Fat |
+  | --- | --- | --- |
+  | High carb | 2.0 g per kg | 20% of calories |
+  | High protein | 2.4 g per kg | 25% |
+  | High fat | 2.0 g per kg | 40% |
+  | Custom | the user sets g per kg | the user sets % |
+
+  Example: maintaining at 3,086 kcal and 73.2 kg with high carb gives 3,075 kcal, 145 g protein, 70 g fat and 465 g carbs.
+- Protein and carbs count 4 kcal per gram, fat 9.
+- Targets are kept with the date they start, so a past day shows the target it had.
+- Where a goal is set, the app says that its figures are estimates and not medical advice.
+
+### Weekly check-in
+
+- A week runs Monday to Sunday (Q21).
+- From Monday the check-in for the week just ended waits as a card on the Log tab until it is done. It never applies anything by itself.
+- It shows, in order:
+  1. The week's days, each as logged, partly logged or empty. Any day can be marked partly logged here (Q6).
+  2. Progress: the change in trend weight against the planned change, average intake against the target, and expenditure now.
+  3. Suggested target calories, which the user accepts or declines.
+- It makes no suggestion when the estimate is holding, or when fewer than 4 days of the week are usable; it says which.
+- When trend weight reaches the target weight, it proposes changing the goal to maintain.
+- The speed warning is repeated only when a suggestion crosses a line the user hasn't already accepted (Q23).
+- Declining keeps the current targets. Changing the goal between check-ins recalculates the targets at once.
+
+### Import
+
+- Ivan's history comes from his current app's export: each day's scale weight becomes a weigh-in, each day's calories and macros become one imported day total (Q11).
+- The import can be run again with each new export. It refreshes what it imported before (Q26).
+- It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
+- The export's own expenditure and trend figures are not stored.
+
+### Food database
+
+- UK products from Open Food Facts, kept apart from own foods, searched by name (Q12).
+- Only products with complete calories, protein, fat and carbs are kept.
+- Results show where a food comes from. The app credits Open Food Facts with a link.
+
+### Account and data
+
+- Sign-in is by a code sent to the user's email address (Q16).
+- The user can export all their data and delete their account.
+- The production database is backed up every night and the backups are kept 30 days (Q27).
+- Error reports contain no food or weight values (Q28).
+
+### Navigation and look
+
+- Four tabs: Log, Trends, Library (foods and recipes), Profile (Q32).
+- LiftBig's design: one accent colour, numbers in the condensed face, bottom tabs, bottom sheets, no floating button, touch targets of at least 44 px, text contrast of at least 4.5:1, dark by default with a light theme.
+- Protein, fat and carbs each have their own colour, the same everywhere.
+
+### Not in the MVP
+
+Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, public sign-up, Android through Play, targets that differ by day of the week.
