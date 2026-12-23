@@ -1,0 +1,205 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app-routing.module';
+import { authInterceptor } from './core/auth.interceptor';
+import { AuthService } from './core/auth.service';
+import { clearStoredSession, fakeToken } from './core/auth.testing';
+import { pageDriver, recordStorageWrites } from './shared/page.testing';
+
+/** The app's own routes, guards and pages; only the API is faked */
+describe('App navigation', () => {
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter(routes),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    http.verify();
+    clearStoredSession();
+  });
+
+  const page = () => pageDriver(harness.fixture);
+  const url = () => TestBed.inject(Router).url;
+  const el = (selector: string) => page().el(selector);
+  const settle = () => page().settle();
+  const open = async (to: string) => {
+    await harness.navigateByUrl(to);
+    await settle();
+  };
+  const noContent = { status: 204, statusText: 'No Content' };
+  const signedIn = () => ({
+    access_token: fakeToken(),
+    refresh_token: 'r1',
+    user: { id: 'u1', email: 'jane@example.com' },
+  });
+  /** Opens a page from Login's links, as a visitor does */
+  const openFromLogin = async (href: string) => {
+    await open('/login');
+    el(`app-login a[href="${href}"]`)!.click();
+    await settle();
+  };
+  const register = async () => {
+    await openFromLogin('/register');
+    page().fill({ email: 'jane@example.com', password: 'my secret', confirmPassword: 'my secret' });
+    page().submit();
+    http
+      .expectOne('/api/auth/register')
+      .flush({ verificationRequired: true, email: 'jane@example.com' }, { status: 201, statusText: 'Created' });
+    await settle();
+  };
+
+  // Confirming an address has nothing to show before one was given; /sign-in
+  // was the address of an earlier version
+  for (const path of ['/', '/log', '/trends', '/library', '/profile', '/no-such-page', '/verify-email', '/sign-in']) {
+    it(`sends a signed-out visitor from ${path} to Login`, async () => {
+      await open(path);
+      expect(url()).toBe('/login');
+      expect(el('app-login')).toBeTruthy();
+      expect(el('ion-tab-bar')).toBeNull();
+    });
+  }
+
+  for (const [path, tag] of [
+    ['/login', 'app-login'],
+    ['/register', 'app-register'],
+    ['/forgot-password', 'app-forgot-password'],
+  ]) {
+    it(`opens ${path} for a signed-out visitor, without a tab bar`, async () => {
+      await open(path);
+      expect(url()).toBe(path);
+      expect(el(tag)).toBeTruthy();
+      expect(el('ion-tab-bar')).toBeNull();
+    });
+  }
+
+  for (const [from, to, tag] of [
+    ['/', '/log', 'app-log'],
+    ['/log', '/log', 'app-log'],
+    ['/trends', '/trends', 'app-trends'],
+    ['/library', '/library', 'app-library'],
+    ['/profile', '/profile', 'app-profile'],
+    ['/no-such-page', '/log', 'app-log'],
+    // Signed in, the account screens have nothing to do
+    ['/login', '/log', 'app-log'],
+    ['/register', '/log', 'app-log'],
+    ['/verify-email', '/log', 'app-log'],
+    ['/forgot-password', '/log', 'app-log'],
+  ]) {
+    it(`takes a signed-in user from ${from} to ${to}, with the tab bar`, async () => {
+      TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
+      await open(from);
+      if (to === '/profile') http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
+      expect(url()).toBe(to);
+      expect(el(tag)).toBeTruthy();
+      expect(el('ion-tab-bar')).toBeTruthy();
+    });
+  }
+
+  it('logs in and lands on Log', async () => {
+    const written = recordStorageWrites();
+    await open('/');
+    page().fill({ email: 'jane@example.com', password: 'my secret' });
+    page().submit();
+    http.expectOne('/api/auth/login').flush(signedIn());
+    await settle();
+    expect(url()).toBe('/log');
+    expect(el('app-log')).toBeTruthy();
+    expect(el('ion-tab-bar')).toBeTruthy();
+    expect(written()).toContain('refresh_token');
+    expect(written()).not.toContain('my secret');
+  });
+
+  it('registers, confirms the address with the mailed code and lands on Log', async () => {
+    const written = recordStorageWrites();
+    await register();
+    // Without the address: a reload would put it in the server's request log
+    expect(url()).toBe('/verify-email');
+    expect(page().text('.verify-address')).toBe('jane@example.com');
+
+    page().fill({ code: '123456' });
+    const req = http.expectOne('/api/auth/verify-email');
+    expect(req.request.body).toEqual({ email: 'jane@example.com', code: '123456' });
+    req.flush(signedIn());
+    await settle();
+    expect(url()).toBe('/log');
+    expect(el('ion-tab-bar')).toBeTruthy();
+    expect(sessionStorage.getItem('pending-email')).toBeNull();
+    expect(written()).toContain('pending-email');
+    expect(written()).not.toContain('my secret');
+  });
+
+  it('sends a login with an unconfirmed address to confirm it', async () => {
+    await open('/login');
+    page().fill({ email: 'jane@example.com', password: 'my secret' });
+    page().submit();
+    http
+      .expectOne('/api/auth/login')
+      .flush({ code: 'EMAIL_NOT_VERIFIED', email: 'jane@example.com' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    expect(url()).toBe('/verify-email');
+    expect(page().text('.verify-address')).toBe('jane@example.com');
+  });
+
+  for (const [name, selector, to] of [
+    ['Back', 'ion-back-button', '/login'],
+    ['Use a different email', '.different-email', '/register'],
+  ]) {
+    it(`${name} on Check your email opens ${to} and forgets the address`, async () => {
+      await register();
+      expect(sessionStorage.getItem('pending-email')).toBe('jane@example.com');
+      page().click(selector);
+      await settle();
+      expect(url()).toBe(to);
+      expect(sessionStorage.getItem('pending-email')).toBeNull();
+    });
+  }
+
+  it('resets a forgotten password and returns to Login, the address filled in and never in the URL', async () => {
+    const written = recordStorageWrites();
+    await open('/login');
+    page().fill({ email: 'jane@example.com' });
+    page().click('app-login a[href="/forgot-password"]');
+    await settle();
+    expect(url()).toBe('/forgot-password');
+    expect(page().field('email')?.value).toBe('jane@example.com');
+    page().submit();
+    http.expectOne('/api/auth/forgot-password').flush(null, noContent);
+    await settle();
+
+    page().fill({ code: '123456', newPassword: 'new secret' });
+    page().submit();
+    http.expectOne('/api/auth/reset-password').flush(null, noContent);
+    await settle();
+    expect(url()).toBe('/login?passwordReset=1');
+    expect(page().text('[role="status"]')).toBe('Password reset. Log in with your new password.');
+    expect(page().field('email')?.value).toBe('jane@example.com');
+    expect(page().field('password')?.value).toBe('');
+    expect(TestBed.inject(AuthService).hasSession()).toBeFalse();
+    expect(written()).not.toContain('new secret');
+  });
+
+  it('signs out from Profile to Login, and the tabs are closed again', async () => {
+    TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
+    await open('/profile');
+    http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
+    el('app-profile .sign-out')!.click();
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(url()).toBe('/login');
+    await open('/log');
+    expect(url()).toBe('/login');
+  });
+});

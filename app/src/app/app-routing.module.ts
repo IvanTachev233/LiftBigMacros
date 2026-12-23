@@ -1,0 +1,48 @@
+import { NgModule } from '@angular/core';
+import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
+
+import { AuthGuard } from './core/auth.guard';
+import { SignedOutGuard } from './core/signed-out.guard';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'log', pathMatch: 'full' },
+  {
+    path: 'login',
+    canActivate: [SignedOutGuard],
+    loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'register',
+    canActivate: [SignedOutGuard],
+    loadComponent: () => import('./pages/register/register.page').then((m) => m.RegisterPage),
+  },
+  {
+    path: 'verify-email',
+    canActivate: [SignedOutGuard],
+    loadComponent: () => import('./pages/verify-email/verify-email.page').then((m) => m.VerifyEmailPage),
+  },
+  {
+    path: 'forgot-password',
+    canActivate: [SignedOutGuard],
+    loadComponent: () => import('./pages/forgot-password/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: '',
+    canActivate: [AuthGuard],
+    loadComponent: () => import('./pages/tabs/tabs.page').then((m) => m.TabsPage),
+    children: [
+      { path: 'log', loadComponent: () => import('./pages/log/log.page').then((m) => m.LogPage) },
+      { path: 'trends', loadComponent: () => import('./pages/trends/trends.page').then((m) => m.TrendsPage) },
+      { path: 'library', loadComponent: () => import('./pages/library/library.page').then((m) => m.LibraryPage) },
+      { path: 'profile', loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage) },
+    ],
+  },
+  // An unknown address opens Log instead of a blank page (draft — Ivan to confirm)
+  { path: '**', redirectTo: 'log' },
+];
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes, { preloadingStrategy: PreloadAllModules })],
+  exports: [RouterModule],
+})
+export class AppRoutingModule {}

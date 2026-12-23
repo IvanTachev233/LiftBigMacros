@@ -1,0 +1,35 @@
+<app-tab-header title="Profile" />
+
+<ion-content class="screen-tab" [fullscreen]="true">
+  <app-large-title title="Profile" />
+  <p class="text-secondary">Your goal and daily targets will be here.</p>
+
+  <section class="profile-section" aria-labelledby="preferences-heading">
+    <h2 class="eyebrow" id="preferences-heading">Preferences</h2>
+    <div class="settings-group">
+      <div class="setting-row stacked">
+        <span class="setting-label" id="theme-label">Theme</span>
+        <ion-segment
+          aria-labelledby="theme-label"
+          [value]="theme.setting()"
+          (ionChange)="theme.set($any($event).detail.value)"
+        >
+          <ion-segment-button value="dark"><ion-label>Dark</ion-label></ion-segment-button>
+          <ion-segment-button value="light"><ion-label>Light</ion-label></ion-segment-button>
+          <ion-segment-button value="system"><ion-label>System</ion-label></ion-segment-button>
+        </ion-segment>
+      </div>
+    </div>
+  </section>
+
+  <section class="profile-section" aria-labelledby="account-heading">
+    <h2 class="eyebrow" id="account-heading">Account</h2>
+    <div class="settings-group">
+      <div class="setting-row">
+        <span class="setting-label">Email</span>
+        <span class="profile-email">{{ user()?.email }}</span>
+      </div>
+      <button type="button" class="setting-row sign-out danger" (click)="signOut()">Sign out</button>
+    </div>
+  </section>
+</ion-content>
