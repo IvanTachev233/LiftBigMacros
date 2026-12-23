@@ -20,13 +20,35 @@ export const QUICK_EXPORT_COLUMNS: readonly string[] = [
   'Sodium (mg)',
 ];
 
+/** The columns of the sheets the reader uses in the app's full export. */
+export const FULL_EXPORT_COLUMNS = {
+  'Calories & Macros': [
+    'Date',
+    'Calories (kcal)',
+    'Fat (g)',
+    'Carbs (g)',
+    'Protein (g)',
+  ],
+  'Scale Weight': ['Date', 'Weight (kg)', 'Fat Percent'],
+  'Weight Trend': ['Date', 'Trend Weight (kg)'],
+  Expenditure: ['Date', 'Expenditure'],
+  'Partial Logging': ['Date', 'Partial Logging'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type FullExportSheet = keyof typeof FULL_EXPORT_COLUMNS;
+
 /** A date as the export stores it: a day count with a date style. */
 export interface DateCell {
   readonly serial: number;
 }
 
-/** A plain number, a text, a date, or `null` for a cell with no value. */
-export type FixtureCell = number | string | DateCell | null;
+/** A cell whose formula failed, with Excel's code for it such as `#DIV/0!`. */
+export interface ErrorCell {
+  readonly error: string;
+}
+
+/** A plain number, a text, a date, an error, or `null` for a cell with no value. */
+export type FixtureCell = number | string | DateCell | ErrorCell | null;
 
 /** Cells by column header. A column that isn't named gets an empty cell. */
 export type FixtureRow = Readonly<Record<string, FixtureCell>>;
@@ -41,7 +63,26 @@ export interface ExportFixture {
   readonly truncated?: XmlPart;
 }
 
-export type XmlPart = 'xl/workbook.xml' | 'xl/worksheets/sheet1.xml';
+export interface FullExportFixture {
+  /** Rows by sheet. A sheet that isn't named has its headers and no rows. */
+  readonly rows?: Readonly<
+    Partial<Record<FullExportSheet, readonly FixtureRow[]>>
+  >;
+  /** Headers by sheet, in order, where they differ from the export's own. */
+  readonly columns?: Readonly<
+    Partial<Record<FullExportSheet, readonly string[]>>
+  >;
+  /** Leaves these sheets out. */
+  readonly without?: readonly FullExportSheet[];
+  /** Adds sheets with these names and nothing on them, at the end. */
+  readonly otherSheets?: readonly string[];
+  /** Adds a `Quick Export` sheet with these rows. */
+  readonly quickExportRows?: readonly FixtureRow[];
+  /** Cuts this XML part off halfway. The zip around it stays whole. */
+  readonly truncated?: XmlPart;
+}
+
+export type XmlPart = 'xl/workbook.xml' | `xl/worksheets/sheet${number}.xml`;
 
 interface FixtureSheet {
   readonly name: string;
@@ -61,6 +102,13 @@ const FOOD_LOG: FixtureSheet = {
       'Calories (kcal)': 300,
     },
   ],
+};
+
+/** A sheet of the full export that the reader has no use for. */
+const STEPS: FixtureSheet = {
+  name: 'Steps',
+  columns: ['Date', 'Steps'],
+  rows: [{ Date: 'not a date', Steps: 'not a number' }],
 };
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -93,7 +141,7 @@ const STYLES = `${XML}
   </cellXfs>
 </styleSheet>`;
 
-/** A small made-up workbook in the layout of the export, as `.xlsx` bytes. */
+/** A small made-up workbook in the layout of the quick export, as `.xlsx` bytes. */
 export function buildExport({
   rows,
   columns = QUICK_EXPORT_COLUMNS,
@@ -103,6 +151,44 @@ export function buildExport({
   const sheets = quickExport
     ? [{ name: 'Quick Export', columns, rows }, FOOD_LOG]
     : [FOOD_LOG];
+  return buildWorkbook(sheets, truncated);
+}
+
+/** A small made-up workbook in the layout of the full export, as `.xlsx` bytes. */
+export function buildFullExport({
+  rows = {},
+  columns = {},
+  without = [],
+  otherSheets = [],
+  quickExportRows,
+  truncated,
+}: FullExportFixture): Buffer {
+  const names = Object.keys(FULL_EXPORT_COLUMNS) as FullExportSheet[];
+  const sheets: FixtureSheet[] = [
+    STEPS,
+    ...names
+      .filter((name) => !without.includes(name))
+      .map((name) => ({
+        name,
+        columns: columns[name] ?? FULL_EXPORT_COLUMNS[name],
+        rows: rows[name] ?? [],
+      })),
+    ...otherSheets.map((name) => ({ name, columns: [], rows: [] })),
+  ];
+  if (quickExportRows) {
+    sheets.push({
+      name: 'Quick Export',
+      columns: QUICK_EXPORT_COLUMNS,
+      rows: quickExportRows,
+    });
+  }
+  return buildWorkbook(sheets, truncated);
+}
+
+function buildWorkbook(
+  sheets: readonly FixtureSheet[],
+  truncated?: XmlPart,
+): Buffer {
   const strings: string[] = [];
   const sheetFiles: Record<string, Uint8Array> = {};
   sheets.forEach((sheet, i) => {
@@ -144,7 +230,7 @@ function contentTypesXml(sheets: readonly FixtureSheet[]): string {
 function workbookXml(sheets: readonly FixtureSheet[]): string {
   return `${XML}
 <workbook xmlns="${MAIN_NS}" xmlns:r="${REL_NS}">
-  <sheets>${sheets.map(({ name }, i) => `<sheet name="${name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
+  <sheets>${sheets.map(({ name }, i) => `<sheet name="${escapeXml(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>
 </workbook>`;
 }
 
@@ -191,6 +277,9 @@ function cellXml(ref: string, cell: FixtureCell, strings: string[]): string {
   }
   if (typeof cell === 'string') {
     return `<c r="${ref}" t="s"><v>${addString(strings, cell)}</v></c>`;
+  }
+  if ('error' in cell) {
+    return `<c r="${ref}" t="e"><v>${escapeXml(cell.error)}</v></c>`;
   }
   return `<c r="${ref}" t="n" s="${DATE_STYLE}"><v>${cell.serial.toFixed(1)}</v></c>`;
 }

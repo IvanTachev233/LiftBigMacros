@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { ExportLayoutError, readExport } from './export-reader';
 import {
   buildExport,
+  buildFullExport,
   QUICK_EXPORT_COLUMNS,
   type ExportFixture,
   type FixtureRow,
@@ -44,6 +45,7 @@ const FULL_DAY = {
   carbsG: 233.1,
   otherAppExpenditureKcal: 2511.5,
   otherAppTrendWeightKg: 70.25,
+  partlyLogged: null,
 };
 
 const NUMBER_COLUMNS = [
@@ -55,6 +57,22 @@ const NUMBER_COLUMNS = [
   ['Expenditure', 'otherAppExpenditureKcal'],
   ['Trend Weight (kg)', 'otherAppTrendWeightKg'],
 ] as const;
+
+/** What a process in the time zone reads: its offset and the days' dates. */
+function readInTimeZone(timeZone: string, file: Buffer): string {
+  const script = `
+          const { readExport } = require(${JSON.stringify(join(__dirname, 'export-reader.ts'))});
+          const file = Buffer.from(${JSON.stringify(file.toString('base64'))}, 'base64');
+          readExport(file).then((days) => console.log(JSON.stringify({
+            offsetMinutes: new Date(Date.UTC(2026, 0, 1)).getTimezoneOffset(),
+            dates: days.map((day) => day.date),
+          })));`;
+  return execFileSync(
+    process.execPath,
+    ['-r', 'ts-node/register/transpile-only', '-e', script],
+    { env: { ...process.env, TZ: timeZone }, encoding: 'utf8' },
+  );
+}
 
 /** The error for a file that must not read. */
 async function layoutError(fixture: ExportFixture): Promise<ExportLayoutError> {
@@ -182,18 +200,32 @@ describe('readExport', () => {
         const file = buildExport({
           rows: [{ Date: JAN_1 }, { Date: { serial: 46054 } }],
         });
-        const script = `
-          const { readExport } = require(${JSON.stringify(join(__dirname, 'export-reader.ts'))});
-          const file = Buffer.from(${JSON.stringify(file.toString('base64'))}, 'base64');
-          readExport(file).then((days) => console.log(JSON.stringify({
-            offsetMinutes: new Date(Date.UTC(2026, 0, 1)).getTimezoneOffset(),
-            dates: days.map((day) => day.date),
-          })));`;
-        const output = execFileSync(
-          process.execPath,
-          ['-r', 'ts-node/register/transpile-only', '-e', script],
-          { env: { ...process.env, TZ: timeZone }, encoding: 'utf8' },
-        );
+        const output = readInTimeZone(timeZone, file);
+
+        expect(JSON.parse(output)).toEqual({
+          offsetMinutes,
+          dates: ['2026-01-01', '2026-02-01'],
+        });
+      },
+      20_000,
+    );
+
+    it.each([
+      ['Pacific/Apia', -780],
+      ['America/Los_Angeles', 480],
+    ])(
+      'reads the same dates of a full export in %s, from cells and text',
+      (timeZone, offsetMinutes) => {
+        const file = buildFullExport({
+          rows: {
+            'Scale Weight': [{ Date: JAN_1, 'Weight (kg)': 70.6 }],
+            'Partial Logging': [
+              { Date: '01/02/2026', 'Partial Logging': 'No' },
+            ],
+          },
+        });
+
+        const output = readInTimeZone(timeZone, file);
 
         expect(JSON.parse(output)).toEqual({
           offsetMinutes,
