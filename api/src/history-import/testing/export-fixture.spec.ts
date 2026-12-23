@@ -1,5 +1,9 @@
-import { readSheet } from 'read-excel-file/node';
-import { buildExport, QUICK_EXPORT_COLUMNS } from './export-fixture';
+import readXlsxFile, { readSheet } from 'read-excel-file/node';
+import {
+  buildExport,
+  buildFullExport,
+  QUICK_EXPORT_COLUMNS,
+} from './export-fixture';
 
 describe('buildExport', () => {
   const file = buildExport({
@@ -26,5 +30,35 @@ describe('buildExport', () => {
 
     expect(header).toContain('Food Name');
     expect(await readSheet(file, 'Food Log')).toHaveLength(2);
+  });
+});
+
+describe('buildFullExport', () => {
+  it('builds a workbook with a sheet per series', async () => {
+    const sheets = await readXlsxFile(
+      buildFullExport({
+        rows: {
+          'Scale Weight': [{ Date: { serial: 46023 }, 'Weight (kg)': 70.6 }],
+          'Partial Logging': [{ Date: '01/01/2026', 'Partial Logging': 'No' }],
+        },
+        without: ['Expenditure'],
+      }),
+    );
+
+    expect(sheets.map(({ sheet }) => sheet)).toEqual([
+      'Steps',
+      'Calories & Macros',
+      'Scale Weight',
+      'Weight Trend',
+      'Partial Logging',
+    ]);
+    expect(sheets[2].data).toEqual([
+      ['Date', 'Weight (kg)', 'Fat Percent'],
+      [new Date('2026-01-01T00:00:00Z'), 70.6, null],
+    ]);
+    expect(sheets[4].data).toEqual([
+      ['Date', 'Partial Logging'],
+      ['01/01/2026', 'No'],
+    ]);
   });
 });
