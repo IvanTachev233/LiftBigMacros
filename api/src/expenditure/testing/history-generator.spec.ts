@@ -366,5 +366,54 @@ describe('generateHistory', () => {
         RangeError,
       );
     });
+
+    const water = { startDay: 60, buildDays: 3, offsetKg: -2 };
+    const step = { kind: 'step', fromKcal: 2500, toKcal: 2800 } as const;
+
+    it.each<[string, Partial<HistoryOptions>, string]>([
+      [
+        'a step on the first day, which leaves no day before it',
+        { expenditure: { ...step, stepDay: 0 } },
+        'stepDay is 1 or later, or there is no step: 0',
+      ],
+      [
+        'an empty list of removed weigh-ins',
+        { removeWeighIns: { kind: 'days', days: [] } },
+        'The list of removed days is empty',
+      ],
+      [
+        'an empty list of removed intake days',
+        { removeIntake: { kind: 'days', days: [] } },
+        'The list of removed days is empty',
+      ],
+      [
+        'a water event whose last day comes before its full offset',
+        { waterEvent: { ...water, lastDay: 61 } },
+        'waterEvent lasts 2 days and needs 3 to reach its full offset',
+      ],
+      [
+        'a water event cut short by the end of the history',
+        { waterEvent: { ...water, startDay: DAYS - 2 } },
+        'waterEvent lasts 2 days and needs 3 to reach its full offset',
+      ],
+    ])('rejects %s, and says why', (_case, changes, message) => {
+      const generating = () => generateHistory({ ...base, ...changes });
+      expect(generating).toThrow(RangeError);
+      expect(generating).toThrow(message);
+    });
+
+    it('accepts a step on the second day', () => {
+      const { truth } = generate({ expenditure: { ...step, stepDay: 1 } });
+      expect(truth[0].expenditureKcal).toBe(2500);
+      expect(truth[1].expenditureKcal).toBe(2800);
+    });
+
+    it('accepts a water event that reaches its full offset on its last day', () => {
+      const history = generate({
+        scaleNoiseKg: 0,
+        waterEvent: { ...water, lastDay: 62 },
+      });
+      expect(scaleOffsets(history)[62]).toBeCloseTo(-2, 9);
+    });
   });
 });

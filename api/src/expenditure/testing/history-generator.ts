@@ -9,7 +9,7 @@ export type ExpenditureSeries =
       readonly kind: 'step';
       readonly fromKcal: number;
       readonly toKcal: number;
-      /** The first day at `toKcal`. */
+      /** The first day at `toKcal`: 1 or later, so a day comes before it. */
       readonly stepDay: number;
     }
   | { readonly kind: 'series'; readonly kcal: readonly number[] };
@@ -36,7 +36,10 @@ export interface WaterEvent {
   readonly buildDays: number;
   /** Negative for a drop. */
   readonly offsetKg: number;
-  /** The last day with the offset. Left out, it stays to the end. */
+  /**
+   * The last day with the offset. Left out, it stays to the end. Either way
+   * the event lasts at least `buildDays`, so it reaches its full offset.
+   */
   readonly lastDay?: number;
 }
 
@@ -147,6 +150,9 @@ function expenditureSeries(
     case 'step': {
       const { fromKcal, toKcal, stepDay } = series;
       requireDay(stepDay, dayCount, 'stepDay');
+      if (stepDay === 0) {
+        throw new RangeError('stepDay is 1 or later, or there is no step: 0');
+      }
       return Array.from({ length: dayCount }, (_, i) =>
         i < stepDay ? fromKcal : toKcal,
       );
@@ -189,6 +195,12 @@ function waterOffsets(
   if (!Number.isInteger(buildDays) || buildDays < 1) {
     throw new RangeError(`buildDays is 1 day or more, not ${buildDays}`);
   }
+  const eventDays = lastDay - startDay + 1;
+  if (eventDays < buildDays) {
+    throw new RangeError(
+      `waterEvent lasts ${eventDays} days and needs ${buildDays} to reach its full offset`,
+    );
+  }
   for (let i = startDay; i <= lastDay; i++) {
     offsets[i] = offsetKg * Math.min((i - startDay + 1) / buildDays, 1);
   }
@@ -205,6 +217,9 @@ function removedDays(
     case undefined:
       return new Set();
     case 'days':
+      if (removal.days.length === 0) {
+        throw new RangeError('The list of removed days is empty');
+      }
       removal.days.forEach((day) => requireDay(day, dayCount, 'removed day'));
       return new Set(removal.days);
     case 'range': {
