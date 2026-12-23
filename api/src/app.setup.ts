@@ -1,8 +1,42 @@
-import { INestApplication } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  HttpException,
+  HttpStatus,
+  INestApplication,
+  Logger,
+  ValidationPipe,
+} from '@nestjs/common';
+import { BaseExceptionFilter } from '@nestjs/core';
+import { QueryFailedError } from 'typeorm';
+
+/**
+ * Logs a failed query by its error name, database code and text, which has
+ * placeholders for the values. Nest would log the whole error: the values
+ * (addresses, password hashes) and the database's message, which can repeat
+ * them. The caller gets the 500 Nest gives for any unexpected error.
+ */
+@Catch(QueryFailedError)
+class QueryFailedFilter extends BaseExceptionFilter {
+  private readonly databaseLogger = new Logger('Database');
+
+  catch(error: QueryFailedError, host: ArgumentsHost): void {
+    const { code } = error.driverError as { code?: string };
+    this.databaseLogger.error(
+      `${error.name} (${code ?? 'no code'}): ${error.query}`,
+    );
+    const statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
+    const body = { statusCode, message: 'Internal server error' };
+    super.catch(new HttpException(body, statusCode), host);
+  }
+}
 
 // What must be the same in production and in the e2e tests: main.ts and
 // test/e2e-app.ts both call this before the app listens.
 export function configureApp(app: INestApplication): void {
   // The built app is served from the same address (plan review Q24)
   app.setGlobalPrefix('api');
+  // Bodies are checked against their DTO; fields it doesn't name are dropped
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalFilters(new QueryFailedFilter(app.getHttpAdapter()));
 }
