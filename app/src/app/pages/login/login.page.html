@@ -1,0 +1,76 @@
+<ion-content class="auth-content">
+  <div class="auth-page">
+    <div class="auth-brand">
+      <span class="wordmark num">LiftBig <br />Macros<span class="wordmark-dot">.</span></span>
+      <!-- (wording: draft — Ivan to confirm) -->
+      <p class="auth-tagline">Know what you eat and what you burn.</p>
+    </div>
+
+    <form class="auth-form" [attr.inert]="submitting ? '' : null" (ngSubmit)="login()">
+      @if (notice) {
+        <p class="auth-notice" role="status">
+          <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+          {{ notice }}
+        </p>
+      }
+
+      <ion-input
+        class="input-field"
+        label="Email"
+        labelPlacement="stacked"
+        type="email"
+        name="email"
+        autocomplete="email"
+        [(ngModel)]="email"
+        placeholder="you@example.com"
+        required
+      ></ion-input>
+
+      <div class="password-field">
+        <ion-input
+          class="input-field password-input"
+          label="Password"
+          labelPlacement="stacked"
+          name="password"
+          autocomplete="current-password"
+          [type]="showPassword ? 'text' : 'password'"
+          [(ngModel)]="password"
+          placeholder="Your password"
+          required
+        >
+          <button
+            slot="end"
+            type="button"
+            class="password-toggle"
+            [attr.aria-pressed]="showPassword"
+            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            (click)="showPassword = !showPassword"
+          >
+            <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+          </button>
+        </ion-input>
+        <!-- After the field in tab order; shown at the right of its label -->
+        <a class="forgot-link" routerLink="/forgot-password" [state]="{ email: email.trim() }">Forgot password?</a>
+      </div>
+
+      @if (error) {
+        <p class="field-error" role="alert">
+          {{ error }}
+          @if (locked) {
+            <!-- (wording: draft — Ivan to confirm) -->
+            You can also <a routerLink="/forgot-password" [state]="{ email: email.trim() }">reset your password</a>.
+          }
+        </p>
+      }
+
+      <ion-button class="btn-primary" expand="block" type="submit" [disabled]="!email.trim() || !password || submitting">
+        @if (submitting) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        Log in
+      </ion-button>
+    </form>
+
+    <p class="auth-footer">New to LiftBig Macros? <a routerLink="/register">Create an account</a></p>
+  </div>
+</ion-content>

@@ -1,0 +1,50 @@
+# Where the theme comes from
+
+LiftBig Macros looks like LiftBig, so its theme and a few shared components are copies, not a restyling. When LiftBig's change, compare against the source below and copy them again.
+
+- **Source:** the public repository `IvanTachev233/LiftBig`, folder `liftbig-app/`
+- **Commit:** `78672d83e20c2f1c75386388753d21c68e6e992a`, on LiftBig's branch `L3a-Feature-Flags` and also contained in `origin/master`
+- Paths are the same in both apps unless noted.
+
+## Copied unchanged
+
+| What | Files |
+| --- | --- |
+| Theme | `src/theme/tokens.scss`, `variables.scss`, `_fonts.scss`, `_components.scss`, `_screens.scss` |
+| Fonts | `src/assets/fonts/`: 14 `.woff2` files (Geist, Barlow Condensed) and their licences, `OFL-Geist.txt` and `OFL-BarlowCondensed.txt` |
+| Components | `src/app/shared/ui/`: `code-field.component.ts`, `large-title.component.ts`, `tab-header.component.ts`, with `code-field.component.spec.ts` and `tab-header.spec.ts` |
+| Mailed codes | `src/app/core/email-code.ts` |
+| Tab bar styles | `src/app/pages/tabs/tabs.scss` |
+| Start-up and tests | `src/zone-flags.ts`, `src/polyfills.ts`, `src/test.ts`, `src/app/core/theme.service.spec.ts` |
+| Tool settings | `.browserslistrc`, `.editorconfig`, `.eslintrc.json`, `.nvmrc`, `karma.conf.js`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.spec.json` |
+
+`_components.scss` and `_screens.scss` are kept whole, so they also hold styles for components Macros doesn't have yet and for things it will never have, such as LiftBig's month headings in the workout history and the workout name field.
+
+## Copied and changed
+
+| File | Change |
+| --- | --- |
+| `src/global.scss` | Without the styles Macros has no use for: set inputs, section title, cards, date pickers, exercise names, the personal-best trophy, and the import of `_workout.scss`. The links in `.auth-footer` have a touch target of at least 44 px |
+| `src/app/core/theme.service.ts` | Without the native status bar; stores the choice under `macros-theme` |
+| `src/app/core/auth.service.ts` | Email and password only, with no name, role, consents or invitations; no waiting changes or sessions without a refresh token; takes over a session another tab renewed and ends with it when another tab signs out; asks the API for the signed-in user |
+| `src/app/core/auth.interceptor.ts` | Sends the token to this app's API only |
+| `src/app/core/token-store.ts` | `localStorage` only, without the native secure storage; can be read at once and tells when another tab signed out |
+| `src/app/core/auth.guard.ts`, `signed-out.guard.ts` | Only `/login` and `/log`, as there are no roles |
+| `src/app/core/auth.testing.ts` | Tokens without a role, with the user id as the subject; also clears a spec's stored session |
+| `src/app/core/auth.service.spec.ts`, `auth.interceptor.spec.ts`, `token-store.spec.ts` | Follow the changes to the files they test |
+| `src/app/pages/login/` | The email never goes in the URL, which the server logs, but in the navigation's state; errors show under the fields instead of in a toast (draft — Ivan to confirm). In `login.page.scss` "Forgot password?" has a touch target of 44 px |
+| `src/app/pages/register/` | Email and password only: no name, role, Terms or consents; passwords over 72 bytes are refused; errors show under the fields (draft — Ivan to confirm) |
+| `src/app/pages/verify-email/` | The address comes from `pending-email.ts` instead of the URL; without one it opens Login instead of Register (draft — Ivan to confirm) |
+| `src/app/pages/forgot-password/` | The email comes from and goes to Login in the navigation's state; passwords over 72 bytes are refused; the notice after "Resend code" promises less, as the API doesn't say when it skips a mail (draft — Ivan to confirm) |
+| The specs of these four pages | Follow the changes. On all four, the form can't be used while a request is running |
+| `src/app/pages/tabs/tabs.page.*` | From `athlete-tabs.page.*` and `tabs.page.spec.ts`, with Macros' four tabs and no resume bar |
+| `src/app/pages/profile/` | The theme and account rows of LiftBig's profile. In `profile.page.scss` the padding of `.setting-row` is `8px 16px` instead of `8px 10px 8px 16px`, as no row ends in an arrow |
+| `package.json`, `angular.json`, `src/index.html`, `src/main.ts`, `src/app/app.module.ts` | Without Capacitor, Sentry, charts, icons, the manifest and the extra build configurations; `ng serve` on port 4300 (draft — Ivan to confirm), because LiftBig's containers use 4200. The `test` script is a single headless run (`ng test --watch=false --browsers=ChromeHeadless`) instead of `ng test` |
+
+## Written for Macros
+
+`src/app/core/pending-email.ts` and its spec; `src/app/core/account-form.ts` (the checks and messages Login, Register and Reset password share); `src/app/core/wrong-tries.ts` and its spec (the messages after too many wrong passwords or codes); `src/app/shared/page.testing.ts` (the page specs' helper); the Log, Trends and Library pages in `src/app/pages/` with `empty-tabs.spec.ts`; `src/app/app-routing.module.ts` and its spec, on the pattern of LiftBig's; `src/app/pages/profile/profile.page.spec.ts`; `src/theme/theme.spec.ts`; `src/environments/environment.ts`; `proxy.conf.json`; `.gitignore`.
+
+## Left out
+
+`src/theme/_workout.scss`; the other components in `src/app/shared/ui/` (bottom sheet, chips, week strip, undo toast and the rest), which later tasks copy when a screen needs them; everything about workouts, programs, coaching, consents and offline saving.

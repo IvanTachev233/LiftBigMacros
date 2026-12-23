@@ -1,0 +1,118 @@
+import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
+import { AlertController } from '@ionic/angular';
+import { authInterceptor } from '../../core/auth.interceptor';
+import { AuthService } from '../../core/auth.service';
+import { clearStoredSession, fakeToken } from '../../core/auth.testing';
+import { ThemeService } from '../../core/theme.service';
+import { ProfilePage } from './profile.page';
+
+describe('ProfilePage', () => {
+  function create() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    const auth = TestBed.inject(AuthService);
+    auth.setSession(fakeToken({ email: 'jane@example.com' }), 'r1');
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.detectChanges();
+    const el = <T = HTMLElement>(selector: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector(selector) as T | null;
+    const http = TestBed.inject(HttpTestingController);
+    const email = () => {
+      fixture.detectChanges();
+      return el('.profile-email')?.textContent?.trim();
+    };
+    return { fixture, auth, el, http, email };
+  }
+
+  describe('the address', () => {
+    it("is the token's until the API answers, then the API's, asked for once with the token", () => {
+      const { http, email } = create();
+      expect(email()).toBe('jane@example.com');
+      const req = http.expectOne('/api/users/me');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.headers.get('Authorization')).toBe(`Bearer ${fakeToken({ email: 'jane@example.com' })}`);
+      req.flush({ id: 'u1', email: 'jane.new@example.com' });
+      expect(email()).toBe('jane.new@example.com');
+      http.verify();
+    });
+
+    it("stays the token's when the request fails on the network", () => {
+      const { auth, http, email } = create();
+      http.expectOne('/api/users/me').error(new ProgressEvent('offline'));
+      expect(email()).toBe('jane@example.com');
+      expect(auth.hasSession()).toBeTrue();
+    });
+
+    it('is not taken from an answer about someone who is no longer signed in', () => {
+      const { auth, http, email } = create();
+      const req = http.expectOne('/api/users/me');
+      auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
+      req.flush({ id: 'u1', email: 'jane.new@example.com' });
+      expect(email()).toBe('sam@example.com');
+    });
+
+    it('goes with the session when the API refuses both the token and its renewal', fakeAsync(() => {
+      const { auth, http, email } = create();
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const alertCreate = spyOn(TestBed.inject(AlertController), 'create').and.resolveTo({
+        present: () => Promise.resolve(),
+        onDidDismiss: () => Promise.resolve({}),
+      } as unknown as HTMLIonAlertElement);
+      const unauthorized = { status: 401, statusText: 'Unauthorized' };
+      http.expectOne('/api/users/me').flush({}, unauthorized);
+      http.expectOne('/api/auth/refresh').flush({}, unauthorized);
+      flushMicrotasks();
+      expect(auth.hasSession()).toBeFalse();
+      expect(email()).toBe('');
+      expect(alertCreate).toHaveBeenCalledOnceWith(jasmine.objectContaining({ header: 'Your session ended' }));
+      expect(navigate).toHaveBeenCalledOnceWith(['/login'], { replaceUrl: true });
+    }));
+  });
+
+  afterEach(clearStoredSession);
+
+  it('has the large title and the signed-in email', () => {
+    const { el } = create();
+    expect(el('app-large-title ion-title')?.textContent?.trim()).toBe('Profile');
+    expect(el('.profile-email')?.textContent?.trim()).toBe('jane@example.com');
+  });
+
+  it('shows the new email after someone else signs in', () => {
+    const { fixture, auth, el } = create();
+    auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
+    fixture.detectChanges();
+    expect(el('.profile-email')?.textContent?.trim()).toBe('sam@example.com');
+  });
+
+  it('offers Dark, Light and System, with the current theme selected', () => {
+    const { el } = create();
+    const segment = el<HTMLIonSegmentElement>('ion-segment');
+    expect(segment?.value).toBe('dark');
+    const options = Array.from(segment?.querySelectorAll('ion-segment-button') ?? []).map((b) => b.textContent?.trim());
+    expect(options).toEqual(['Dark', 'Light', 'System']);
+  });
+
+  it('applies the theme that is picked', () => {
+    const { el } = create();
+    const set = spyOn(TestBed.inject(ThemeService), 'set');
+    el('ion-segment')?.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'light' } }));
+    expect(set).toHaveBeenCalledOnceWith('light');
+  });
+
+  it('signs out', () => {
+    const { auth, el } = create();
+    const logout = spyOn(auth, 'logout');
+    const button = el<HTMLButtonElement>('button.sign-out');
+    expect(button?.textContent?.trim()).toBe('Sign out');
+    button?.click();
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+});

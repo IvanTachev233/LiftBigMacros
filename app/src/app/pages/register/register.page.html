@@ -1,0 +1,79 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/login" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="auth-content">
+  <div class="auth-page register-page">
+    <div class="auth-brand">
+      <h1 class="title-screen">Create account</h1>
+      <!-- (wording: draft — Ivan to confirm) -->
+      <p class="auth-tagline">Start tracking with LiftBig Macros.</p>
+    </div>
+
+    <form class="auth-form" [attr.inert]="submitting ? '' : null" (ngSubmit)="register()">
+      <ion-input
+        class="input-field"
+        label="Email"
+        labelPlacement="stacked"
+        type="email"
+        name="email"
+        autocomplete="email"
+        [(ngModel)]="form.email"
+        placeholder="you@example.com"
+        required
+      ></ion-input>
+
+      <ion-input
+        class="input-field password-input"
+        label="Password"
+        labelPlacement="stacked"
+        name="password"
+        autocomplete="new-password"
+        [type]="showPassword ? 'text' : 'password'"
+        [(ngModel)]="form.password"
+        placeholder="At least 6 characters"
+        required
+      >
+        <button
+          slot="end"
+          type="button"
+          class="password-toggle"
+          [attr.aria-pressed]="showPassword"
+          [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+          (click)="showPassword = !showPassword"
+        >
+          <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+        </button>
+      </ion-input>
+
+      <ion-input
+        class="input-field password-input"
+        label="Confirm password"
+        labelPlacement="stacked"
+        name="confirmPassword"
+        autocomplete="new-password"
+        [type]="showPassword ? 'text' : 'password'"
+        [(ngModel)]="form.confirmPassword"
+        placeholder="Repeat your password"
+        required
+      ></ion-input>
+
+      @if (passwordProblem || error) {
+        <p class="field-error" role="alert">{{ passwordProblem || error }}</p>
+      }
+
+      <ion-button class="btn-primary" expand="block" type="submit" [disabled]="!formValid || submitting">
+        @if (submitting) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        Create account
+      </ion-button>
+    </form>
+
+    <p class="auth-footer">Already have an account? <a routerLink="/login">Log in</a></p>
+  </div>
+</ion-content>

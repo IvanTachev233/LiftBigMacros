@@ -1,0 +1,59 @@
+// "Forgot password?" sits at the right end of the Password label row
+.password-field {
+  position: relative;
+}
+
+.forgot-link {
+  position: absolute;
+  top: 0;
+  right: 0;
+  // Above ion-input (z-index 2), whose label spans the row
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-left: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-decoration: none;
+
+  // A 44px target that ends where the password toggle's begins
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -15px 0 3px;
+    pointer-events: auto;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    border-radius: 8px;
+  }
+}
+
+// "reset your password", in the sentence after too many wrong passwords
+.field-error a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.auth-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--success-tint);
+  color: var(--success-text);
+  font-size: 14px;
+  line-height: 1.4;
+
+  ion-icon {
+    flex: none;
+    font-size: 20px;
+  }
+}
