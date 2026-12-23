@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-22 (M0 done, uncommitted: plan review Q1 to Q34, four decision records, spec, task rows for M1 to M8 and H; next M1a, and Ha's runbook for Ivan's setup steps)
+> **Last updated**: 2026-12-22 (M1a, M1b, M1e and M2a done, uncommitted: the `api/` package with the history generator, trend weight, the export reader and the NestJS skeleton with a local database; next M1c and M2b, and Ha's runbook for Ivan's setup steps)
 > **Updated by**: Claude Code
 
 ---
@@ -45,18 +45,18 @@ A module with no dependencies in `api/src/expenditure/`, proven on generated his
 
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
-| M1a | [lane:gate] `api/` as a bare TypeScript package (strict, eslint, Jest, Node from `.nvmrc`), and a generator of histories with a seed: a true expenditure series, intake, true weight by (intake − expenditure) / 7,700, scale weight with noise, days removed on request [tdd:required] | `npm test` and `npm run lint` pass in `api/`; the same seed gives the same history; in a 120-day history the true weight's change equals the summed (intake − expenditure) / 7,700 to 0.001 kg | M0c | cc:todo |
-| M1b | [lane:gate] Trend weight: time-aware exponential smoothing of scale weight alone, over gaps [tdd:required] | Tests: a flat 75 kg with ±1 kg noise gives a trend whose spread after day 14 is under 0.35 kg; a 10-day gap gives no jump larger than the next weigh-in's difference; a history with one weigh-in returns that value | M1a | cc:todo |
+| M1a | [lane:gate] `api/` as a bare TypeScript package (strict, eslint, Jest, Node from `.nvmrc`), and a generator of histories with a seed: a true expenditure series, intake, true weight by (intake − expenditure) / 7,700, scale weight with noise, days removed on request [tdd:required] | `npm test` and `npm run lint` pass in `api/`; the same seed gives the same history; in a 120-day history the true weight's change equals the summed (intake − expenditure) / 7,700 to 0.001 kg | M0c | cc:done (2026-12-22, uncommitted: `api/` on LiftBig's tool versions, TypeScript 5.9 strict, CommonJS; the generator in `api/src/expenditure/testing/` with the shared day type and date helpers in `day.ts`; 69 tests; the balance check holds to 1e-12 kg over 1,000 seeds. "±1 kg" is uniform noise (Ivan, 2026-12-22). The generator's option shapes are Claude's, draft — Ivan to confirm) |
+| M1b | [lane:gate] Trend weight: time-aware exponential smoothing of scale weight alone, over gaps [tdd:required] | Tests: for a flat 75 kg with ±1 kg noise over 120 days, the largest distance of the trend from 75 kg after day 14 is under 0.35 kg in the median history and under 0.6 kg in the worst, over 100 seeds (Ivan, 2026-12-22; the first target, "spread under 0.35 kg", could not be met by any smoothing constant, measured 0.565 kg worst and 0.303 kg median); a 10-day gap gives no jump larger than the next weigh-in's difference; a history with one weigh-in returns that value | M1a | cc:done (2026-12-22, uncommitted: `api/src/expenditure/trend-weight.ts`, a 10-day time constant, which trails a steady change of 0.5 kg a week by 0.68 kg; 17 tests) |
 | M1c | [lane:gate] The two-value filter per ADR 0002: missing weigh-ins, missing or unusable intake, less weight for outlying weigh-ins, the range, and the holding rule of Q22 [tdd:required] | Tests with the ADR's numbers: constant 2,500 with ±1 kg noise over 120 days, after day 28 average error under 100 kcal and bias under 30; a step to 2,800 within 150 kcal in 21 days; a 2 kg drop over 3 days moves it less than 150 kcal; half the intake days deleted (10 seeds) within 150 kcal of the full-data estimate; 10 days without weigh-ins holds with no jump on return; no result is ever `NaN` or negative | M1b | cc:todo |
 | M1d | [lane:gate] The comparison method (average intake minus the weight slope × 7,700 over 3 weeks) and two measures: average day-to-day change, and days to come within 150 kcal after a step [tdd:required] | A test shows the filter's day-to-day change is smaller than the comparison's on the constant case and its days-to-step no greater; both measures are printed by one script | M1c | cc:todo |
-| M1e | [lane:gate] Reader for Ivan's export in `import/` (the file type is found by looking at the real file; its library is looked up then): days with scale weight, calories, protein, fat, carbs, and the app's own expenditure and trend for comparison [tdd:required] | Tests on a small made-up file in the same layout: every column read, an empty cell is a missing value, a wrong layout fails with a message naming the column; no real data or file from `import/` is tracked by git | M1a, Ivan's export in `import/` | cc:todo |
+| M1e | [lane:gate] Reader for Ivan's export in `import/` (the file type is found by looking at the real file; its library is looked up then): days with scale weight, calories, protein, fat, carbs, and the app's own expenditure and trend for comparison [tdd:required] | Tests on a small made-up file in the same layout: every column read, an empty cell is a missing value, a wrong layout fails with a message naming the column; no real data or file from `import/` is tracked by git | M1a, Ivan's export in `import/` | cc:done (2026-12-22, uncommitted: the export is an `.xlsx` workbook, read with `read-excel-file` 9.3 from its daily sheet, columns found by header; `api/src/history-import/`, 70 tests on a workbook built in the test from made-up values; the real export reads without error; `git ls-files import` is empty) |
 | M1f | [lane:gate] Report on Ivan's history, written to `import/` and kept out of git: the forecast of trend-weight change over each following 2 and 4 weeks against what happened, and the difference from his current app's figure; final test numbers agreed [tdd:skip:spike-report] | Ivan has read the report; the average difference over the last three months is stated, and a gap above 150 kcal has a written cause; ADR 0002's targets are confirmed or changed by Ivan and the ADR is Accepted | M1c, M1d, M1e | cc:todo |
 
 ### M2 Skeleton (planned 2026-12-22)
 
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
-| M2a | [lane:gate] NestJS in `api/` around the engine: config, global prefix `api`, `GET /api/health`, TypeORM with Postgres and migrations only (no schema sync), a local Postgres in `docker-compose.yml`, `.env.example` [tdd:required] | Unit and e2e tests pass against a database built from the migrations; a migration drift check exits clean; the engine folder imports nothing outside itself (a lint rule or test proves it) | M1a | cc:todo |
+| M2a | [lane:gate] NestJS in `api/` around the engine: config, global prefix `api`, `GET /api/health`, TypeORM with Postgres and migrations only (no schema sync), a local Postgres in `docker-compose.yml`, `.env.example` [tdd:required] | Unit and e2e tests pass against a database built from the migrations; a migration drift check exits clean; the engine folder imports nothing outside itself (a lint rule or test proves it) | M1a | cc:done (2026-12-22, uncommitted: NestJS 11 and TypeORM 0.3 as LiftBig; `synchronize` always off; 9 e2e tests on a database built by the migration runner; `migration:check` clean, and shown to exit 1 with a throwaway entity; `api/src/engine-isolation.spec.ts` proves the engine rule. No entity or migration exists yet: the first comes with M2b. Postgres on port 5434, on this machine only, and the API on 3100 (Ivan, 2026-12-22)) |
 | M2b | [lane:gate] Sign-in copied from LiftBig (`liftbig-api/src/auth`, `email-codes`, `mail`): a code by email, sessions that refresh, no roles or coach invites; sign-up only for addresses on an allow-list read from the environment [tdd:required] | Tests: a listed address signs up and signs in; an unlisted one gets the same answer but no account and no mail; refresh rotation and reuse detection as in LiftBig's specs; without a mail key the code goes to the log; no address appears in the repository | M2a | cc:todo |
 | M2c | [lane:gate] Ionic and Angular app in `app/` with LiftBig's theme (`src/theme`, fonts) and the shared components it needs, their source commit noted in `app/THEME_SOURCE.md`; four tabs (Log, Trends, Library, Profile) with empty pages; sign-in screens; the API at `/api` [tdd:required] | `npm run lint`, `npm test` and `npm run build` pass in `app/`; signing in locally lands on Log; dark and light themes both render; component styles stay within the budget | M2b | cc:todo |
 | M2d | [lane:fast] Installable web app: service worker, manifest and icons; with no connection the app opens and says that saving isn't possible (Q5) [tdd:required] | A test covers the no-connection notice on a failed save; by hand in Chrome on Android: the production build offers "Install", opens from the home screen, and opens again in flight mode | M2c | cc:todo |
@@ -135,6 +135,17 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 - Before a second person uses the app: explicit consent for health-related data, a privacy policy and terms, a record of processing; revisit the single 1,500 kcal warning line (ADR 0004).
 - Barcode scanning (Q18).
 - Saving without a connection (Q5).
+- From the review of M1a, M1b, M1e and M2a (2026-12-22), each for the row named:
+  - M1f: the export now in `import/` covers a short time frame; the report needs at least the three months its row names.
+  - M1c: the generator accepts three options that do nothing (a step on day 0, an empty list of removed days, a water event that never reaches its full offset); reject them before the filter's tests rely on them.
+  - M2b: the engine-isolation check reads `.ts` files only and doesn't flag engine code importing its own `testing/` folder.
+  - M2f: run `npm run typecheck` in CI (nothing else type-checks spec files) and lint with `--max-warnings 0`; ESLint 9 is marked unsupported by npm, and the move to 10 is one to make together with LiftBig.
+  - M3a: Postgres `numeric` values arrive as text; convert them before the trend weight, which now refuses anything but a finite number.
+  - M5b: an uploaded export is passed to the reader as bytes, so every failure arrives as one error type; a day the export holds as 0 is read as 0, not as missing, and the import decides what that means; the reader's messages stay out of error reports.
+  - Hc or Hf: LiftBig's JSON logger for Cloud Run is not carried over yet.
+  - Ha: the local database image is `postgres:15-alpine`, as LiftBig; create the Neon projects on a version it stands in for, or change the image.
+  - `.gitignore`: a `*.xlsx` line would keep a copy of the export out of git wherever it is dropped.
+- NestJS 12 and TypeORM 1 are out; Macros stays on LiftBig's majors (11 and 0.3) and moves when LiftBig does.
 
 ---
 
@@ -169,6 +180,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-22 (M0 done: plan, review, records, spec and task rows; next M1a)
+- **Updated at**: 2026-12-22 (M1a, M1b, M1e and M2a done, uncommitted; next M1c and M2b)
 - **Last session owner**: Claude Code
-- **Branch**: main (no commits yet)
+- **Branch**: main

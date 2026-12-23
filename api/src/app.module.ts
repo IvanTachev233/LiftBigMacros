@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseConfig } from './config/database.config';
+import { HealthModule } from './health/health.module';
+
+@Module({
+  imports: [
+    // database.config.ts has already loaded .env into the environment
+    ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+    TypeOrmModule.forRoot(databaseConfig),
+    HealthModule,
+  ],
+})
+export class AppModule {}

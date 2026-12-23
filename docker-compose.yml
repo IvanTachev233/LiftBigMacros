@@ -1,0 +1,25 @@
+# Local stack for LiftBig Macros: the database. Settings come from .env next to
+# this file (git-ignored; copy .env.example), under the names the API reads, so
+# one file serves both.
+# The project name is pinned so the container and the postgres_data volume keep
+# the same names wherever the checkout is.
+name: liftbigmacros
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: liftbig_macros_db
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?set DB_USERNAME in .env, see .env.example}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.example}
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env, see .env.example}
+    ports:
+      # This machine only: the example password is public. Port 5434 (Ivan,
+      # 2026-12-22) is next to LiftBig's 5433
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+volumes:
+  postgres_data:
