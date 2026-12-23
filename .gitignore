@@ -7,6 +7,10 @@
 # Personal data: exports of a real food and weight history, used for the history
 # import and for checking the expenditure engine
 /import/
+# The same data wherever it lands: an export, or the report written from one
+*.xlsx
+history-report.md
+history-report.csv
 
 # Secrets and local-only files: never commit
 .env
