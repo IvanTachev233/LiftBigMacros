@@ -2,10 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-/** Every TypeScript file in a folder and its subfolders, as full paths. */
+/**
+ * Every TypeScript and JavaScript file in a folder and its subfolders, as full
+ * paths.
+ */
 export function sourceFilesIn(folder: string): string[] {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.ts'))
+    .filter((name) => /\.[cm]?[jt]sx?$/.test(name))
     .map((name) => join(folder, name));
 }
 
@@ -22,6 +25,32 @@ export function importsLeaving(
   return specifiersOf(file, text)
     .filter(({ literal, value }) => !literal || !stays(folder, file, value))
     .map(({ value }) => `${relative(folder, file)} imports ${value}`);
+}
+
+/**
+ * The imports of one file under a folder that load from a testing/ folder, as
+ * "<file> imports <specifier>". Specs and files inside testing/ may do so; the
+ * rest is what runs in production.
+ */
+export function importsOfTesting(
+  folder: string,
+  file: string,
+  text = readFileSync(file, 'utf8'),
+): string[] {
+  const name = relative(folder, file);
+  if (/\.spec\.[cm]?[jt]sx?$/.test(name) || inTesting(name)) return [];
+  return specifiersOf(file, text)
+    .filter(
+      ({ literal, value }) =>
+        literal &&
+        value.startsWith('.') &&
+        inTesting(relative(folder, resolve(dirname(file), value))),
+    )
+    .map(({ value }) => `${name} imports ${value}`);
+}
+
+function inTesting(path: string): boolean {
+  return path.split(sep).includes('testing');
 }
 
 function stays(folder: string, file: string, specifier: string): boolean {

@@ -1,7 +1,14 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { importsLeaving, sourceFilesIn } from '../test/engine-isolation';
+import {
+  importsLeaving,
+  importsOfTesting,
+  sourceFilesIn,
+} from '../test/engine-isolation';
 
-const ENGINE = join(__dirname, 'expenditure');
+const SRC = __dirname;
+const ENGINE = join(SRC, 'expenditure');
 
 // The engine is a folder that imports nothing from the framework, the database
 // or the rest of the API (plan review Q25), its specs and testing/ included.
@@ -24,6 +31,94 @@ describe('expenditure engine isolation', () => {
     );
 
     expect(leaving).toEqual([]);
+  });
+});
+
+// testing/ folders hold what only tests need (generators, fixtures); the build
+// leaves them out
+describe('testing/ folders', () => {
+  it('are used only from specs and testing/ itself, in all of src', () => {
+    const files = sourceFilesIn(SRC);
+    expect(files).toEqual(
+      expect.arrayContaining([
+        join(SRC, 'main.ts'),
+        join(SRC, 'auth', 'auth.service.ts'),
+        join(ENGINE, 'day.ts'),
+      ]),
+    );
+
+    expect(files.flatMap((file) => importsOfTesting(SRC, file))).toEqual([]);
+  });
+});
+
+describe('sourceFilesIn', () => {
+  it('finds every kind of TypeScript and JavaScript file, and nothing else', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'macros-engine-'));
+    const code = ['a.ts', 'b.tsx', 'c.mts', 'd.cts', 'e.js', 'f.mjs', 'g.cjs'];
+    try {
+      mkdirSync(join(folder, 'testing'));
+      for (const name of [...code, 'testing/h.ts', 'notes.md', 'data.json']) {
+        writeFileSync(join(folder, name), '');
+      }
+
+      expect(sourceFilesIn(folder).sort()).toEqual(
+        [...code, 'testing/h.ts'].map((name) => join(folder, name)),
+      );
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+});
+
+describe('importsOfTesting', () => {
+  const check = (text: string, file = 'expenditure/made-up.ts') =>
+    importsOfTesting(SRC, join(SRC, file), text);
+
+  it.each([
+    ['an import', `import { a } from './testing/a';`, './testing/a'],
+    [
+      'a type-only import',
+      `import type { A } from './testing/a';`,
+      './testing/a',
+    ],
+    ['the folder itself', `export * from './testing';`, './testing'],
+    ['a require call', `const a = require('./testing/a');`, './testing/a'],
+    [
+      'a detour',
+      `import '../expenditure/testing/a';`,
+      '../expenditure/testing/a',
+    ],
+  ])('reports %s', (_, text, specifier) => {
+    expect(check(text)).toEqual([
+      `expenditure/made-up.ts imports ${specifier}`,
+    ]);
+  });
+
+  it('reports it from any folder, and from src itself', () => {
+    const text = `import '../expenditure/testing/a';`;
+    for (const file of ['auth/made-up.ts', 'history-report/made-up.ts']) {
+      expect(check(text, file)).toEqual([
+        `${file} imports ../expenditure/testing/a`,
+      ]);
+    }
+    expect(check(`import './expenditure/testing/a';`, 'made-up.ts')).toEqual([
+      'made-up.ts imports ./expenditure/testing/a',
+    ]);
+    expect(check(`import '../testing/a';`, 'auth/dto/made-up.ts')).toEqual([
+      'auth/dto/made-up.ts imports ../testing/a',
+    ]);
+  });
+
+  it('allows it in specs and inside testing/', () => {
+    const text = `import './testing/a'; import '../expenditure/testing/a';`;
+    expect(check(text, 'auth/made-up.spec.ts')).toEqual([]);
+    expect(check(text, 'auth/made-up.targets.spec.ts')).toEqual([]);
+    expect(check(text, 'auth/testing/made-up.ts')).toEqual([]);
+  });
+
+  it('allows other files, and packages with such a name', () => {
+    expect(check(`import './day'; import './testing-notes';`)).toEqual([]);
+    expect(check(`import '@nestjs/testing';`)).toEqual([]);
   });
 });
 

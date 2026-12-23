@@ -10,7 +10,7 @@ A food and weight tracker in LiftBig's design language, hosted on Google Cloud w
 
 | # | Decision |
 | --- | --- |
-| Q1 | Built for Ivan alone, so that invited people can join later. No public sign-up. Consent and privacy texts are written before the second user. |
+| Q1 | Built for Ivan alone, so that invited people can join later. No public sign-up. Consent and privacy texts are written before the second user. (Changed by ADR 0005, 2026-12-23: anyone can register.) |
 | Q2 | The MVP is done when Ivan logs every day in Macros and no longer opens his current app. Both run side by side until then. |
 | Q3 | Separate from LiftBig for good: own repo, login and database. Shared: the design and the infrastructure code. |
 | Q4 | Same stack as LiftBig: NestJS, TypeORM, Postgres, Ionic and Angular. |
@@ -25,7 +25,7 @@ A food and weight tracker in LiftBig's design language, hosted on Google Cloud w
 | Q13 | The engine is judged on generated histories with a known answer and on how well it predicts Ivan's own trend-weight change. Agreement with his current app is reported, not required; a gap above about 150 kcal on average over three months is looked into before any screen is built. |
 | Q14 | Planning is public and lives here: `Plans.md` and `docs/` are committed, holding no secrets, personal data or material from the reference app. Decision records in `docs/adr/` from 0001, the build log in `docs/build-log.md`, product rules in `docs/spec.md`. `CLAUDE.md` files stay out of git. Separate from LiftBig's planning. |
 | Q15 | An installable web app first; Android through Play later from the same code. |
-| Q16 | Own accounts with LiftBig's mechanism (a code by email, sessions that refresh); only addresses on an allow-list can sign up. |
+| Q16 | Own accounts with LiftBig's mechanism (a code by email, sessions that refresh); only addresses on an allow-list can sign up. (Changed by ADR 0005, 2026-12-23: email and password, the code only to confirm and to reset, no allow-list.) |
 | Q17 | A production and a staging Google Cloud project from the start, built from Vision's bootstrap and the shared modules. |
 | Q18 | Barcode scanning is left out of the MVP; it is the first addition after the switch. |
 | Q19 | **No hard limits on the goal.** Target calories = expenditure ± speed × 7,700 / 7. When the user chooses a speed, the app shows a **warning** if the choice is aggressive, and the user may keep it (thresholds in Q23). |
@@ -76,7 +76,7 @@ Facts checked on 2026-12-22:
 | Account | Sign in (invited addresses only), export all data, delete the account; a nightly backup of the database |
 | Import | Ivan's history from his current app's export, repeatable until the switch |
 
-Out, for later: barcode scanning (first after the switch), photo or text logging, micronutrients, body-fat and step tracking, habit cards, offline saving, other units, generic-food datasets, a shared LiftBig login, public sign-up, Android through Play.
+Out, for later: barcode scanning (first after the switch), photo or text logging, micronutrients, body-fat and step tracking, habit cards, offline saving, other units, generic-food datasets, a shared LiftBig login, public sign-up (changed by ADR 0005: anyone can register), Android through Play.
 
 ## 5. Expenditure: the proposed method
 
@@ -141,7 +141,7 @@ Same tokens, fonts and principles as LiftBig ("Graphite + Signal"): one accent, 
 
 ## 8. Data model (outline)
 
-- `users`, `sessions`: as LiftBig. An allow-list of addresses that may sign up.
+- `users`, `sessions`: as LiftBig. An allow-list of addresses that may sign up. (Changed by ADR 0005: no allow-list.)
 - `foods`: source (`user` or `off`), owner, name, brand, barcode, per 100 g: kcal, protein, fat, carbs, fibre. Open Food Facts rows in their own table. `food_servings`: label and grams.
 - `recipes`, `recipe_ingredients`: food, amount; servings; optional cooked weight.
 - `log_entries`: user, local date, time, kind (food, recipe, quick), the amount, and a **copy of the name and the kcal / P / F / C at the time of logging**. Editing a food later doesn't rewrite history, and copying an entry copies these values.

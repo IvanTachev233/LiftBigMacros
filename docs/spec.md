@@ -6,7 +6,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 
 ### Who and when
 
-- The MVP is for Ivan alone. Only addresses on an allow-list can sign up (Q1, Q16).
+- The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist.
 - It is finished when Ivan logs every day in Macros and no longer opens his current app (Q2).
 
 ### Days and units
@@ -124,7 +124,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 
 ### Account and data
 
-- Sign-in is by a code sent to the user's email address (Q16).
+- The user registers with an email address and a password and logs in with the password. A six-digit code sent to the address confirms it once after registering, and resets a forgotten password (ADR 0005).
+- Five wrong passwords in a row lock login for that account for 15 minutes. After 15 wrong code entries in 24 hours no code of that kind is accepted or sent for the account until the 24 hours have passed (draft â€” Ivan to confirm).
 - The user can export all their data and delete their account.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).
@@ -137,4 +138,4 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 
 ### Not in the MVP
 
-Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, public sign-up, Android through Play, targets that differ by day of the week.
+Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, Android through Play, targets that differ by day of the week.
