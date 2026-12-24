@@ -58,7 +58,7 @@ Option A, with Option B built as the comparison it must beat, and Option C not u
 | Constant 2,500 kcal, weight noise ±1 kg, 120 days | after day 28: average error under 100 kcal, bias under 30 kcal |
 | Step from 2,500 to 2,800 | within 150 kcal of the new value in 21 days |
 | A 2 kg water drop over 3 days, nothing else changed (10 seeds) | estimate moves less than 150 kcal in the middle history and less than 300 in the worst (Ivan, 2026-12-24) |
-| Half the intake days deleted at random (10 seeds) | within 225 kcal of the full-data estimate (Ivan, 2026-12-24) |
+| Half the intake days deleted at random (10 seeds) | within 240 kcal of the full-data estimate (Ivan, 2026-12-24; 225 until task M1h, see below) |
 | One weigh-in 7 kg too high or too low | estimate moves less than 75 kcal (Ivan, 2026-12-24) |
 | No weigh-ins for 10 days | the estimate stays still, and there is no jump on return (reworded by Ivan, 2026-12-24: Q22's holding flag turns on only after 13 days without a weigh-in) |
 | Against Option B | steadier day to day, and no slower to a step in the middle one of 100 single histories (Ivan, 2026-12-24) |
@@ -73,6 +73,13 @@ What the four rows marked as Ivan's replaced, and what was measured (2026-12-24,
 - **Half the intake:** the first target of 150 measured 178 and 207. The distance comes from the rule of Q22, which holds the estimate while intake is missing; the limit of 225 is likewise set above what was measured.
 - **One wild weigh-in:** the row is new here. Claude's first limit in the tests was 50 and measured 50.3.
 - **No slower to a step:** on the mean estimate of 100 histories the filter is slower, 20 days against Option B's 10. In single histories it is faster, a median of 22 days against 59, because Option B's estimate rarely stays within 150 kcal once it gets there. A person lives one history, so the single histories are the reading.
+
+Measured again after tasks M1h and M1i (2026-12-24, algorithm version `filter-2`):
+
+- **Half the intake was missed again, and its limit is now 240.** With the intake window ending the day before, the worst of the 10 histories measures 195 kcal started too high and 233 started too low, against the limit of 225 set earlier the same day. Over 100 histories the mean hardly moved, from 94 to 92 kcal and from 97 to 96, while the worst rose from 312 to 359 and from 261 to 266. Ivan raised the limit to 240 (2026-12-24) and left the filter as it is. The new limit again sits just above what was measured, so it records what the filter does and does not show that it is good.
+- **One wild weigh-in was tested from one start only.** Started 300 kcal too high, the worst of 20 histories moves 50 kcal. Started 300 kcal too low it moves 185, in 1 case of 40, and it did so before M1h too: the wrong weigh-in changes when the shift rule acts. No test holds this. (open — Ivan)
+- **Sparse weigh-ins now have a test.** With weigh-ins on about 3 days in 7, the mean estimate of 100 histories is 137 and 138 kcal from the new value 28 days after the step, and the test holds it under 150. In single histories 65 and 63 of 100 are within 150 kcal by then, against 87 with a weigh-in every day. (draft — Ivan to confirm)
+- **Both rules were tried counting days:** the cap allowing 70 kcal for each day since the last weigh-in, and the shift rule needing its 3 weigh-ins within 4 days, which sparse weigh-ins seldom give it. (reading: draft — Ivan to confirm) With a weigh-in every day that changes nothing. The cap counting days helps on sparse weigh-ins, where the error on constant expenditure falls from 63 to 59 kcal and from 71 to 60, but it misses the target for the return from a gap, at 103 and 105 kcal against 75, a limit that is itself a draft. The shift rule counting days brings the sparse step to 125 and 122 kcal, but about doubles what 2 kg of water does on sparse weigh-ins: 368 and 317 kcal in the middle history, against 207 and 151. In the worst of 100 it does better, 469 and 437 against 504 and 506. Proposal: both rules keep counting weigh-ins. (draft — Ivan to confirm)
 
 ## Consequences
 

@@ -5,7 +5,7 @@ import {
 } from './estimate-input';
 
 /** Names the method and its settings. The API returns it with the estimates. */
-export const EXPENDITURE_ALGORITHM_VERSION = 'filter-1';
+export const EXPENDITURE_ALGORITHM_VERSION = 'filter-2';
 
 // The settings of the filter, the same for every history. The values are
 // Claude's: (draft — Ivan to confirm). They were chosen on generated histories
@@ -45,6 +45,9 @@ export const OUTLIER_DISTANCE = 2;
  *
  * A lower distance or fewer weigh-ins catch water sooner, and more often take
  * noise or a real change of expenditure for water, which slows a step.
+ *
+ * It counts weigh-ins, however many days they are apart. `CountDaysTrial` is the
+ * trial of counting days.
  */
 export const SHIFT_DISTANCE = 1.65;
 export const SHIFT_WEIGH_INS = 3;
@@ -54,7 +57,9 @@ export const SHIFT_WINDOW = 4;
  * The most one weigh-in moves the estimate. It mainly matters after a gap, when
  * the filter would otherwise lean hard on the first weigh-in back. Lower means
  * smaller jumps, and a slower recovery from a wrong starting figure or from a
- * hold. The shift rule can take back more than this at once.
+ * hold. The shift rule can take back more than this at once. It is the same
+ * however long ago the last weigh-in was; `CountDaysTrial` is the trial of
+ * allowing it for each day.
  *
  * This is a rule beyond ADR 0002, which asks for "no jump on return" and names
  * no way to get it. It was added after the tests of the return from a gap had
@@ -66,7 +71,9 @@ export const LARGEST_MOVE_KCAL = 70;
 
 /**
  * How far the starting figure is taken to be from the truth, as a standard
- * deviation. Higher leaves a wrong start sooner, on noisier first weeks.
+ * deviation. Higher widens the range of the first weeks, so that it holds the
+ * truth more often after a bad start. It doesn't leave a wrong start sooner:
+ * ADR 0006 has the figures.
  */
 export const START_UNCERTAINTY_KCAL = 300;
 
@@ -90,11 +97,28 @@ export const MISSING_INTAKE_UNCERTAINTY_KCAL = 400;
  */
 export const RANGE_WIDTH = 1.645;
 
-// Holding: the plan review's Q22, and Ivan's numbers.
+// Holding: the plan review's Q22, and Ivan's numbers. The 7 days of intake end
+// the day before the one estimated, because today's intake is never usable
+// (Ivan, 2026-12-24). The 14 days of weigh-ins include the day itself, so a
+// weigh-in entered today counts at once (draft — Ivan to confirm).
 const INTAKE_WINDOW_DAYS = 7;
 const MOST_DAYS_WITHOUT_INTAKE = 3;
 const WEIGH_IN_WINDOW_DAYS = 14;
 const FEWEST_WEIGH_INS = 2;
+
+/**
+ * The trial of task M1i: what the cap and the shift rule would do if they
+ * counted days and not weigh-ins. Only the tests and count-days-report.ts ask
+ * for it, and it goes away once Ivan has chosen. With a weigh-in every day it
+ * changes nothing. How each rule counts days is Claude's reading:
+ * (draft — Ivan to confirm)
+ */
+export interface CountDaysTrial {
+  /** The cap allows its kcal for each day since the previous weigh-in. */
+  readonly cap?: boolean;
+  /** The shift rule looks at the weigh-ins of the last `SHIFT_WINDOW` days. */
+  readonly shift?: boolean;
+}
 
 export interface ExpenditureEstimate {
   readonly estimateKcal: number;
@@ -118,16 +142,20 @@ export interface ExpenditureEstimate {
  * both values.
  *
  * `intakeKcal` is `null` on a day without usable intake: nothing logged, partly
- * logged, or today. Missing days can be `null` entries or left out, and the days
- * before the first one count as missing (draft — Ivan to confirm). Days must be
- * in ascending date order.
+ * logged, or today. A day's own intake never changes its estimate, only those of
+ * later days. Missing days can be `null` entries or left out, and the days before
+ * the first one count as missing (draft — Ivan to confirm). Days must be in
+ * ascending date order.
+ *
+ * `countDays` is the trial of task M1i. Leave it out.
  */
 export function estimateExpenditure(
   days: readonly DayInput[],
   options: ExpenditureOptions,
+  countDays: CountDaysTrial = {},
 ): ExpenditureEstimate[] {
   requireEstimateInput(days, options);
-  const filter = new ExpenditureFilter(options.startKcal);
+  const filter = new ExpenditureFilter(options.startKcal, countDays);
   return days.map((day, i) => {
     const gapDays = i > 0 ? daysBetween(days[i - 1].date, day.date) : 1;
     for (let missing = 1; missing < gapDays; missing++) {
@@ -138,6 +166,7 @@ export function estimateExpenditure(
 }
 
 interface RecentWeighIn {
+  readonly day: number;
   /** The way it was far off, 1 or -1, or 0 when it wasn't. */
   readonly direction: number;
   readonly kcalBefore: number;
@@ -163,7 +192,14 @@ class ExpenditureFilter {
   /** The last weigh-ins, for the shift rule. */
   private recent: RecentWeighIn[] = [];
 
-  constructor(startKcal: number) {
+  /** The days so far, and the one with the last weigh-in, for the trial. */
+  private day = 0;
+  private lastWeighInDay = 0;
+
+  constructor(
+    startKcal: number,
+    private readonly countDays: CountDaysTrial,
+  ) {
     this.kcal = startKcal;
   }
 
@@ -172,15 +208,20 @@ class ExpenditureFilter {
     intakeKcal: number | null,
   ): ExpenditureEstimate {
     this.passNight();
+    this.day += 1;
+    // The window gets yesterday here, and this day's own intake tomorrow.
+    const loggedDays = this.intakeWindow.addDay(
+      this.yesterdaysIntakeKcal !== null,
+    );
     this.yesterdaysIntakeKcal = intakeKcal;
     this.averageIntake.addDay(intakeKcal);
-    const loggedDays = this.intakeWindow.addDay(intakeKcal !== null);
     const weighIns = this.weighInWindow.addDay(scaleWeightKg !== null);
     const holding =
       INTAKE_WINDOW_DAYS - loggedDays > MOST_DAYS_WITHOUT_INTAKE ||
       weighIns < FEWEST_WEIGH_INS;
     if (scaleWeightKg !== null) {
       this.weighIn(scaleWeightKg, holding);
+      this.lastWeighInDay = this.day;
     }
 
     const reach = RANGE_WIDTH * Math.sqrt(this.kcalVariance);
@@ -243,9 +284,12 @@ class ExpenditureFilter {
     // nothing builds up to be let out when it ends.
     const freeGain = this.covariance / variance;
     const freeMoveKcal = Math.abs(freeGain * surpriseKg);
+    const largestMoveKcal =
+      LARGEST_MOVE_KCAL *
+      (this.countDays.cap ? this.day - this.lastWeighInDay : 1);
     const kcalGain = holding
       ? 0
-      : freeGain * Math.min(LARGEST_MOVE_KCAL / freeMoveKcal, 1);
+      : freeGain * Math.min(largestMoveKcal / freeMoveKcal, 1);
     const { weightVariance, covariance } = this;
     this.weightKg += weightGain * surpriseKg;
     this.kcal = Math.max(this.kcal + kcalGain * surpriseKg, 0);
@@ -267,6 +311,7 @@ class ExpenditureFilter {
   ): RecentWeighIn | undefined {
     const direction = distance > SHIFT_DISTANCE ? Math.sign(surpriseKg) : 0;
     this.recent.push({
+      day: this.day,
       direction,
       kcalBefore: this.kcal,
       varianceBefore: this.kcalVariance,
@@ -274,7 +319,11 @@ class ExpenditureFilter {
     if (this.recent.length > SHIFT_WINDOW) {
       this.recent.shift();
     }
-    const sameWay = this.recent.filter((w) => w.direction === direction);
+    const sameWay = this.recent.filter(
+      (w) =>
+        w.direction === direction &&
+        !(this.countDays.shift && this.day - w.day >= SHIFT_WINDOW),
+    );
     return direction !== 0 && sameWay.length >= SHIFT_WEIGH_INS
       ? sameWay[0]
       : undefined;
@@ -305,14 +354,14 @@ class RecentAverage {
 /** Counts on how many of the last days something happened. */
 class DayWindow {
   private readonly happened: boolean[];
-  private today = 0;
+  private next = 0;
   constructor(days: number) {
     this.happened = new Array<boolean>(days).fill(false);
   }
 
   addDay(happened: boolean): number {
-    this.happened[this.today] = happened;
-    this.today = (this.today + 1) % this.happened.length;
+    this.happened[this.next] = happened;
+    this.next = (this.next + 1) % this.happened.length;
     return this.happened.filter(Boolean).length;
   }
 }
