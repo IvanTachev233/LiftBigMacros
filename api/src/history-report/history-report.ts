@@ -222,12 +222,12 @@ function rules(exportDays: readonly ExportDay[], startKcal: number): string[] {
       '- Intake counts from the start day up to the day before the last, because a weigh-in comes before the food of its day.',
       `- A forecast is scored when at least ${shortest} days have usable intake, and there are at least ${LEAST_WEIGH_INS_AT_AN_END} weigh-ins in the ${END_DAYS} days up to the start day and up to the last day. Missing intake counts as the average of the stretch.`,
       '- Forecasts of all methods are scored on the same stretches.',
-      "- Nothing after the start day goes into its figure. That day's own food does: the holding rule counts whether it was logged, and the moving window takes it into its average, although the day was not over at the weigh-in.",
+      "- Nothing after the start day goes into its figure. That day's own food goes into the moving window's average, although the day was not over at the weigh-in. The filter uses it only from the next day on.",
       '- The moving window takes a slope from as few as 2 weigh-ins and nothing bounds it, so where weigh-ins are thin it can swing far. That favours the filter in the forecast tables.',
       '- It is not known whether the other app revised its exported figures with later data. If it did, that favours the app in the forecast tables.',
       `- The last three months are the last ${RECENT_DAYS} calendar days of the file.`,
       `- A gap is above the limit when it is more than ${GAP_LIMIT_KCAL} kcal (ADR 0002).`,
-      '- Holding: more than 3 of the last 7 days without usable intake, or fewer than 2 weigh-ins in the last 14 days (Q22).',
+      '- Holding: no usable intake on more than 3 of the 7 days before the day, or fewer than 2 weigh-ins in the 14 days up to and including it (Q22). That the 14 days include the day itself is a draft.',
     ].join('\n'),
   ];
 }

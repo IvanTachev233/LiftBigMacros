@@ -83,4 +83,16 @@ describe('dailySeries', () => {
       holding: true,
     });
   });
+
+  // Today is never usable, so it doesn't count as a fourth day without intake.
+  it('does not hold on the last day of the file with 3 of the 7 days before it unusable', () => {
+    const days = dailySeries(
+      exportOf(12, {
+        8: { intakeKcal: 0 },
+        9: { partlyLogged: true },
+        10: { intakeKcal: null },
+      }),
+    );
+    expect(days[11].holding).toBe(false);
+  });
 });

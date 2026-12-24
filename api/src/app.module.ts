@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { BodyDataModule } from './body-data/body-data.module';
 import { ClientModule } from './client/client.module';
 import { databaseConfig } from './config/database.config';
 import { FoodLogModule } from './food-log/food-log.module';
@@ -19,6 +20,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     HealthModule,
     AuthModule,
     UsersModule,
+    BodyDataModule,
     WeighInsModule,
     FoodsModule,
     FoodLogModule,

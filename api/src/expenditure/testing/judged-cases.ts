@@ -26,15 +26,22 @@ export const LIMITS = {
   water: 150,
   waterWorst: 300,
   /**
-   * Ivan, 2026-12-24: was 150, and measured 178 and 207. The distance comes
-   * from Q22's rule, which holds the estimate while intake is missing.
+   * Ivan, 2026-12-24: was 150, and measured 178 and 207; then 225, until the 7
+   * days of Q22's rule ended the day before (M1h) and it measured 195 and 233.
+   * The distance comes from that rule, which holds the estimate while intake is
+   * missing. The limit sits just above what was measured, as `waterWorst` does.
    */
-  halfIntake: 225,
+  halfIntake: 240,
   /**
    * One weigh-in 7 kg off. Ivan, 2026-12-24: was 50, Claude's number, and
    * measured 50.3.
    */
   wildWeighIn: 75,
+  /**
+   * With weigh-ins on about 3 days in 7: the distance of the mean estimate from
+   * the new value, 28 days after a step. (draft — Ivan to confirm)
+   */
+  sparseStep: 150,
   /**
    * The largest change from one day to the next that is not a jump, on the
    * return from a gap: half of the 150 kcal that ADR 0002 allows elsewhere.
@@ -87,6 +94,15 @@ export const waterCase: Partial<HistoryOptions> = {
 };
 export const halfCase: Partial<HistoryOptions> = {
   removeIntake: { kind: 'random', fraction: 0.5 },
+};
+/** One weigh-in this far off: a water event of one day. */
+export function wildCase(offsetKg: number): Partial<HistoryOptions> {
+  const oneDay = { startDay: EVENT_DAY, buildDays: 1, lastDay: EVENT_DAY };
+  return { waterEvent: { ...oneDay, offsetKg } };
+}
+/** Leaves weigh-ins on about 3 days in 7. */
+export const sparseCase: Partial<HistoryOptions> = {
+  removeWeighIns: { kind: 'random', fraction: 0.57 },
 };
 /** The last of 10 days without a weigh-in. */
 export const GAP_LAST_DAY = EVENT_DAY + 9;

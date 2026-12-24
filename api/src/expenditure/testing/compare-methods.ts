@@ -1,5 +1,6 @@
 import { estimateExpenditure } from '../expenditure-filter';
 import { estimateByMovingWindow } from '../moving-window';
+import { countDaysReport } from './count-days-report';
 import { decisionReport } from './decision-report';
 import type { HistoryOptions } from './history-generator';
 import {
@@ -14,12 +15,14 @@ import {
   HISTORIES,
   LIMITS,
   RETURN_HISTORIES,
+  sparseCase,
   startedAt,
   STARTS,
   STEP,
   stepCase,
   TRUE_KCAL,
   waterCase,
+  wildCase,
   type Method,
 } from './judged-cases';
 import {
@@ -35,8 +38,8 @@ import {
 } from './measures';
 
 // Prints the filter and the comparison side by side on the histories of
-// ADR 0002: the two measures, every target with its limit, and the figures
-// behind Ivan's decisions on the targets. From api/:
+// ADR 0002: the two measures, every target with its limit, the figures behind
+// Ivan's decisions on the targets, and the trial of task M1i. From api/:
 //   npx ts-node src/expenditure/testing/compare-methods.ts
 
 /** One number for each history, and the statistic a target is read as. */
@@ -45,11 +48,13 @@ interface Measured {
   readonly perSeed: readonly number[];
 }
 
-interface Case {
+export interface Case {
   readonly name: string;
   readonly statistic: string;
   /** Under this, or `null` for a measure without a target. */
   readonly limit: number | null;
+  /** What ADR 0002 asks of the filter against the moving window, if it does. */
+  readonly againstWindow?: 'less' | 'no more';
   readonly measure: (estimator: Estimator) => Measured;
 }
 
@@ -58,6 +63,7 @@ const CASES: readonly Case[] = [
     name: 'Day-to-day change, constant case',
     statistic: 'mean of 100, days 29-120',
     limit: null,
+    againstWindow: 'less',
     measure: (estimator) => {
       const perSeed = settled(estimator, HISTORIES, constantCase).map(
         dayToDayChange,
@@ -69,6 +75,7 @@ const CASES: readonly Case[] = [
     name: 'Days to within 150 of a step',
     statistic: 'median of 100, to stay',
     limit: null,
+    againstWindow: 'no more',
     measure: (estimator) => {
       const perSeed = stepDays(estimator);
       return { agreed: median(perSeed), perSeed };
@@ -174,6 +181,34 @@ const CASES: readonly Case[] = [
         ),
       ),
   },
+  {
+    name: 'Weigh-in 7 kg off: farthest move',
+    statistic: 'worst of 20, up and down',
+    limit: LIMITS.wildWeighIn,
+    measure: (estimator) =>
+      worst(
+        [7, -7].flatMap((offsetKg) =>
+          againstPlain(estimator, wildCase(offsetKg), RETURN_HISTORIES).map(
+            largestAbsolute,
+          ),
+        ),
+      ),
+  },
+  {
+    name: 'Sparse step: distance on day 28',
+    statistic: 'mean of 100',
+    limit: LIMITS.sparseStep,
+    measure: (estimator) => {
+      const errors = estimatesOver(HISTORIES, estimator, {
+        ...stepCase,
+        ...sparseCase,
+      }).map((estimates) => estimates[EVENT_DAY + 28] - STEP.newKcal);
+      return {
+        agreed: Math.abs(mean(errors)),
+        perSeed: errors.map(Math.abs),
+      };
+    },
+  },
 ];
 
 const METHODS: readonly (readonly [string, Method])[] = [
@@ -201,14 +236,15 @@ function constantErrors(estimator: Estimator): number[][] {
   );
 }
 
-/** Each of 10 histories minus the same seed with nothing changed. */
+/** Each history minus the same seed with nothing changed. */
 function againstPlain(
   estimator: Estimator,
   changes: Partial<HistoryOptions>,
+  count: number = EVENT_HISTORIES,
 ): number[][] {
-  const plain = estimatesOver(EVENT_HISTORIES, estimator, constantCase);
-  return estimatesOver(EVENT_HISTORIES, estimator, changes).map(
-    (estimates, i) => differences(estimates, plain[i]),
+  const plain = estimatesOver(count, estimator, constantCase);
+  return estimatesOver(count, estimator, changes).map((estimates, i) =>
+    differences(estimates, plain[i]),
   );
 }
 
@@ -254,7 +290,8 @@ function report(): string {
   const lines = [
     'All values in kcal, but for the days to a step.',
     'agreed: the statistic named. median, worst: over the single histories.',
-    'The limits are those of ADR 0002; 75 kcal on return is a draft.',
+    'The limits are those of ADR 0002; 75 kcal on return and the sparse step are drafts.',
+    'Sparse: weigh-ins on about 3 days in 7.',
   ];
   for (const [start, startKcal] of STARTS) {
     lines.push(
@@ -285,4 +322,6 @@ function report(): string {
   return lines.join('\n');
 }
 
-console.log(`${report()}\n\n${decisionReport(METHODS)}`);
+console.log(
+  [report(), decisionReport(METHODS), countDaysReport(CASES)].join('\n\n'),
+);

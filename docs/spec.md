@@ -94,6 +94,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - At rest: 10 × weight in kg + 6.25 × height in cm − 5 × age, plus 5 for a man or minus 161 for a woman. The start is that times the activity level: 1.2 mostly sitting, 1.375 lightly active, 1.55 moderately active, 1.725 very active, 1.9 extremely active. Example: a man of 30, 180 cm and 80 kg, moderately active: 1,780 × 1.55 = 2,759 kcal. (draft — Ivan to confirm: this formula and these levels)
   - The formula is only the start. From then on the estimate moves by intake and weight, and nobody types a starting figure. With an imported history it starts from the formula on the history's first day. (draft — Ivan to confirm)
   - The app keeps sex, year of birth, height and activity level, and the user can correct them in Profile. Height is 100 to 250 cm and age 18 to 100. (draft — Ivan to confirm)
+  - Height has at most one decimal place. Age is the calendar year minus the year of birth, so it can be a year too high before the birthday. The start is a whole number of kcal. The four values are saved together, never one at a time. (draft — Ivan to confirm)
 
 ### Goal and targets
 

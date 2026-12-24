@@ -3,6 +3,7 @@ import {
   estimateExpenditure,
   EXPENDITURE_DRIFT_KCAL,
   RANGE_WIDTH,
+  type CountDaysTrial,
   type ExpenditureEstimate,
 } from './expenditure-filter';
 import type { History, HistoryOptions } from './testing/history-generator';
@@ -16,6 +17,7 @@ import {
   seeds,
   STARTS,
   TRUE_KCAL,
+  waterCase,
 } from './testing/judged-cases';
 import {
   differences,
@@ -128,7 +130,8 @@ describe('estimateExpenditure', () => {
     expect(Math.abs(mean(settled) - TRUE_KCAL)).toBeLessThan(50);
   });
 
-  // The limit is Ivan's, 2026-12-24.
+  // The limit is Ivan's, 2026-12-24. Started 300 kcal too high only: started too
+  // low, 1 case of the 40 moves 185 kcal, which ADR 0002 leaves open.
   it('moves less than 75 kcal for one weigh-in 7 kg too high or too low', () => {
     const TYPO_DAY = 60;
     const farthest = SEEDS.flatMap((seed) =>
@@ -197,33 +200,33 @@ describe('estimateExpenditure', () => {
 
   describe('holding (Q22)', () => {
     // Days before the first one given have no intake and no weigh-in, so every
-    // history starts by holding until its fourth usable day.
+    // history starts by holding until it has four usable days behind it.
     // (draft — Ivan to confirm)
-    const OPENING = [0, 1, 2];
+    const OPENING = [0, 1, 2, 3];
 
-    it('holds for the first 3 days of a history with nothing missing', () => {
+    it('holds for the first 4 days of a history with nothing missing', () => {
       expect(holdingDays(historyOf().days)).toEqual(OPENING);
     });
 
-    it('does not hold with 3 of the last 7 days without intake', () => {
+    it('does not hold without intake on 3 of the 7 days before', () => {
       const { days } = historyOf({
         removeIntake: { kind: 'days', days: [44, 45, 46] },
       });
       expect(holdingDays(days)).toEqual(OPENING);
     });
 
-    it('holds with 4 of the last 7 days without intake, until one leaves the 7 days', () => {
+    it('holds without intake on 4 of the 7 days before, until one leaves the 7 days', () => {
       const { days } = historyOf({
         removeIntake: { kind: 'days', days: [43, 44, 45, 46] },
       });
-      expect(holdingDays(days)).toEqual([...OPENING, 46, 47, 48, 49]);
+      expect(holdingDays(days)).toEqual([...OPENING, 47, 48, 49, 50]);
     });
 
     it('counts days without intake that are not next to each other', () => {
       const { days } = historyOf({
         removeIntake: { kind: 'days', days: [40, 42, 44, 46] },
       });
-      expect(holdingDays(days)).toEqual([...OPENING, 46]);
+      expect(holdingDays(days)).toEqual([...OPENING, 47]);
     });
 
     it('does not hold with 2 weigh-ins in the last 14 days, and holds with 1', () => {
@@ -239,22 +242,98 @@ describe('estimateExpenditure', () => {
       const gone = range(43, 46);
       const { days } = historyOf();
       const flags = estimate(leaveOut(days, gone)).map((day) => day.holding);
-      // Day 47 is at index 43. Days 47 to 49 still have 4 missing.
+      // Day 47 is at index 43. Days 47 to 50 have 4 missing in the 7 before.
       expect(flags.slice(41, 48)).toEqual([
         false,
         false,
         true,
         true,
         true,
-        false,
+        true,
         false,
       ]);
     });
 
     it('stays on the starting figure while the first days hold', () => {
-      const opening = kcalOf(estimate(historyOf().days)).slice(0, 4);
-      expect(opening.slice(0, 3)).toEqual([START_KCAL, START_KCAL, START_KCAL]);
-      expect(opening[3]).not.toBe(START_KCAL);
+      const opening = kcalOf(estimate(historyOf().days)).slice(0, 5);
+      expect(opening.slice(0, 4)).toEqual([
+        START_KCAL,
+        START_KCAL,
+        START_KCAL,
+        START_KCAL,
+      ]);
+      expect(opening[4]).not.toBe(START_KCAL);
+    });
+
+    // Today's intake is never usable, so the 7 days of intake end yesterday.
+    // Ivan, 2026-12-24.
+    it('never changes a day by its own intake, on any day of a history with gaps', () => {
+      const { days } = historyOf({
+        removeIntake: { kind: 'random', fraction: 0.4 },
+        removeWeighIns: { kind: 'random', fraction: 0.3 },
+      });
+      const estimates = estimate(days);
+      days.forEach((day, i) => {
+        const changed = [
+          ...days.slice(0, i),
+          { ...day, intakeKcal: day.intakeKcal === null ? 4000 : null },
+        ];
+        expect(estimate(changed)[i]).toEqual(estimates[i]);
+      });
+    });
+
+    describe('today, the last day of a history, whose intake is not usable yet', () => {
+      const TODAY = 60;
+      const upToToday = (
+        withoutIntake: readonly number[],
+        changed: Partial<HistoryOptions> = {},
+      ) =>
+        historyOf({
+          ...changed,
+          days: TODAY + 1,
+          removeIntake: { kind: 'days', days: [...withoutIntake, TODAY] },
+        }).days;
+      const holdsToday = (days: readonly DayInput[]) =>
+        estimate(days)[TODAY].holding;
+
+      it('does not hold when every day up to yesterday is logged', () => {
+        expect(holdsToday(upToToday([]))).toBe(false);
+      });
+
+      it('does not hold without intake on 3 of the 7 days before today', () => {
+        expect(holdsToday(upToToday([57, 58, 59]))).toBe(false);
+      });
+
+      it('holds without intake on 4 of the 7 days before today', () => {
+        // Day 53 is the first of the 7.
+        expect(holdsToday(upToToday([53, 55, 57, 59]))).toBe(true);
+      });
+
+      it.each([
+        ['3', [57, 58, 59]],
+        ['4', [53, 55, 57, 59]],
+      ])(
+        'gives the same estimate once its own intake is known, without intake on %s of the 7 days before',
+        (_count, withoutIntake) => {
+          const days = upToToday(withoutIntake);
+          const known = days.map((day, i) =>
+            i === TODAY ? { ...day, intakeKcal: 4000 } : day,
+          );
+          expect(estimate(known)[TODAY]).toEqual(estimate(days)[TODAY]);
+        },
+      );
+
+      it('counts a weigh-in entered today in the 14 days', () => {
+        // Day 47 is the first of the 14, and day 50 has the only other weigh-in.
+        // That the 14 include today: (draft — Ivan to confirm).
+        const without = range(40, 59).filter((i) => i !== 50);
+        const holdsWithout = (gone: readonly number[]) =>
+          holdsToday(
+            upToToday([], { removeWeighIns: { kind: 'days', days: gone } }),
+          );
+        expect(holdsWithout(without)).toBe(false);
+        expect(holdsWithout([...without, TODAY])).toBe(true);
+      });
     });
 
     const GAP = { kind: 'range', firstDay: 60, lastDay: 89 } as const;
@@ -321,10 +400,9 @@ describe('estimateExpenditure', () => {
     });
   });
 
-  // ADR 0002's table asks for "holding" here. By Q22's rule the flag stays off:
-  // after 10 days without a weigh-in the last 14 days still have 4. So this
-  // tests that the estimate stays still, and Ivan settles the wording.
-  // (draft — Ivan to confirm)
+  // ADR 0002 asks that the estimate stays still here, as Ivan reworded it on
+  // 2026-12-24. The flag of Q22 stays off: after 10 days without a weigh-in the
+  // last 14 days still have 4.
   describe('over 10 days without weigh-ins after daily ones', () => {
     const [FIRST, LAST] = [EVENT_DAY, GAP_LAST_DAY];
     const estimatesOf = (seed: number) =>
@@ -348,6 +426,110 @@ describe('estimateExpenditure', () => {
       );
       expect(largestAbsolute(onReturn)).toBeGreaterThan(0);
       expect(largestAbsolute(onReturn)).toBeLessThan(LIMITS.return);
+    });
+  });
+
+  // It goes away with the trial, once Ivan has chosen.
+  describe('the trial of rules that count days (M1i)', () => {
+    const estimateCounting = (
+      days: readonly DayInput[],
+      countDays: CountDaysTrial,
+    ) => estimateExpenditure(days, { startKcal: START_KCAL }, countDays);
+
+    it.each<CountDaysTrial>([
+      { cap: true },
+      { shift: true },
+      { cap: true, shift: true },
+    ])(
+      'changes nothing when there is a weigh-in every day, with %j',
+      (trial) => {
+        // Chosen to set off the two rules: water that stays off the shift rule,
+        // wild weigh-ins and intake back after 100 days the cap.
+        const cases: Partial<HistoryOptions>[] = [
+          waterCase,
+          { scaleNoiseKg: 5 },
+          { removeIntake: { kind: 'range', firstDay: 5, lastDay: 104 } },
+        ];
+        for (const changed of cases) {
+          for (const seed of SEEDS) {
+            const { days } = historyOf({ ...changed, seed });
+            expect(estimateCounting(days, trial)).toEqual(estimate(days));
+          }
+        }
+      },
+    );
+
+    it.each<CountDaysTrial>([{ shift: true }, { cap: true, shift: true }])(
+      'counts calendar days, not the days given, with %j',
+      (trial) => {
+        // 3 kg less on days 60, 62 and 64, and nothing at all on 61 and 63:
+        // 3 rows in a row when those are left out, but 5 days.
+        const empty = [61, 63];
+        const days = range(0, 70).map((i) => ({
+          date: addDays(START_DATE, i),
+          scaleWeightKg: empty.includes(i) ? null : i < 60 ? 75 : 72,
+          intakeKcal: empty.includes(i) ? null : TRUE_KCAL,
+        }));
+        const estimates = estimateCounting(days, trial);
+        expect(estimateCounting(leaveOut(days, empty), trial)).toEqual(
+          leaveOut(estimates, empty),
+        );
+        expect(estimates).not.toEqual(estimate(days));
+      },
+    );
+
+    // A year of weigh-ins at 75 kg without intake holds the estimate, while its
+    // range widens so far that only the cap limits the first move after it.
+    // Intake is back for 4 days before BACK, which is the first day not to hold.
+    // Food at the estimate itself keeps 75 kg the prediction, so 1 kg more on
+    // BACK takes the estimate down by just what the cap allows.
+    describe.each([1, 2, 3])('on a weigh-in %i days after the last', (gap) => {
+      const BACK = 369;
+      const days = range(0, BACK).map((i) => ({
+        date: addDays(START_DATE, i),
+        scaleWeightKg: i === BACK ? 76 : i > BACK - gap && i < BACK ? null : 75,
+        intakeKcal: i < BACK - 4 ? null : START_KCAL,
+      }));
+
+      it.each<[string, CountDaysTrial, number]>([
+        ['70 kcal, counting weigh-ins', {}, 70],
+        ['70 kcal, when only the shift rule counts days', { shift: true }, 70],
+        ['70 kcal for each day, counting days', { cap: true }, 70 * gap],
+      ])('moves %s', (_moves, trial, kcal) => {
+        const estimates = kcalOf(estimateCounting(days, trial));
+        expect(estimates[BACK - 1]).toBe(START_KCAL);
+        expect(estimates[BACK]).toBeCloseTo(START_KCAL - kcal, 6);
+      });
+    });
+
+    // 75 kg and food without noise, then 3 kg less from day 60 on. When the
+    // shift rule takes that for water, the estimate goes back to day 59's.
+    describe('after three weigh-ins far off the same way', () => {
+      const backTo59 = (offDays: readonly number[], trial: CountDaysTrial) => {
+        const last = offDays[offDays.length - 1];
+        const days = range(0, last).map((i) => ({
+          date: addDays(START_DATE, i),
+          scaleWeightKg: i < 60 ? 75 : offDays.includes(i) ? 72 : null,
+          intakeKcal: TRUE_KCAL,
+        }));
+        const kcal = kcalOf(estimateCounting(days, trial));
+        expect(kcal[last - 1]).not.toBe(kcal[59]);
+        return kcal[last] === kcal[59];
+      };
+
+      it('takes them for water when they are within 4 days, counting either', () => {
+        expect(backTo59([60, 61, 63], {})).toBe(true);
+        expect(backTo59([60, 61, 63], { shift: true })).toBe(true);
+      });
+
+      it.each([[[60, 62, 64]], [[60, 61, 64]], [[60, 63, 67]]])(
+        'takes them for water on days %j, over more than 4 days, counting weigh-ins but not counting days',
+        (offDays) => {
+          expect(backTo59(offDays, {})).toBe(true);
+          expect(backTo59(offDays, { cap: true })).toBe(true);
+          expect(backTo59(offDays, { shift: true })).toBe(false);
+        },
+      );
     });
   });
 

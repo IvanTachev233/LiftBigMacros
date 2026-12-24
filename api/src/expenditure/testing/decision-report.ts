@@ -13,6 +13,7 @@ import {
   LIMITS,
   RETURN_HISTORIES,
   seeds,
+  sparseCase,
   startedAt,
   STARTS,
   STEP,
@@ -36,10 +37,6 @@ const DAY_COUNT = 120;
 
 const twoInSevenCase: Partial<HistoryOptions> = {
   removeIntake: { kind: 'random', fraction: 0.3 },
-};
-/** Leaves weigh-ins on about 3 days in 7. */
-const sparseWeighIns: Partial<HistoryOptions> = {
-  removeWeighIns: { kind: 'random', fraction: 0.57 },
 };
 
 type Methods = readonly (readonly [string, Method])[];
@@ -159,13 +156,13 @@ function returnRows(): Row[] {
 
 function sparseRows(): Row[] {
   const onDay21 = (estimator: Estimator) =>
-    estimatesOver(HISTORIES, estimator, { ...stepCase, ...sparseWeighIns }).map(
+    estimatesOver(HISTORIES, estimator, { ...stepCase, ...sparseCase }).map(
       (estimates) => estimates[EVENT_DAY + 21] - STEP.newKcal,
     );
   return [
     {
       name: 'constant case: error, days 29-120',
-      measure: errorOver(100, sparseWeighIns, DAY_29, DAY_COUNT),
+      measure: errorOver(100, sparseCase, DAY_29, DAY_COUNT),
     },
     {
       name: 'step: distance of the mean estimate on day 21',
