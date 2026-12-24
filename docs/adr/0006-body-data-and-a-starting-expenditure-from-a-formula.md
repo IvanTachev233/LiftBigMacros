@@ -58,3 +58,25 @@ Option C (Ivan, 2026-12-24).
 - What a user chooses who fits neither of the formula's two values is open, and so is what happens to a running estimate when body data is corrected later. Task M5e proposes both.
 - Calorie targets for someone under 18 are refused by the age limit, which also keeps the app out of advice it shouldn't give.
 - New tasks M5e (the data and the formula) and M5f (the setup screen); M5a starts from the formula and M6a uses the two warning lines.
+
+## What task M5e measured and proposes (2026-12-24)
+
+Everything here is for Ivan to decide. The figures come from 100 generated histories of 120 days, with a true expenditure of 2,500 kcal and ±1 kg of noise, on the filter as task M1h left it (`filter-2`).
+
+**How far the formula can miss.** In [one study of 337 adults](https://pubmed.ncbi.nlm.nih.gov/23631843/) the resting figure was within 10% of the measured one for 82% of people, and for fewer of the obese ones. For the example man above, 10% at rest is 276 kcal a day once multiplied by his activity level. Rating the activity one level off is 312 kcal by itself, as the levels are all 0.175 apart. Both together come to 556 to 619 kcal.
+
+**Whether the filter covers that.** It takes the start to be 300 kcal off, as one standard deviation, and the tests start 300 kcal off.
+
+| The start is off by | Median day from which the estimate stays within 150 kcal | Truth inside the range, days 5 to 28 | The same, days 29 to 56 | Mean error, days 29 to 56 |
+| --- | --- | --- | --- | --- |
+| 300 kcal | 27 to 28 | 90 to 96% | 97 to 99% | 59 to 61 kcal |
+| 450 kcal | 31 to 32 | 70 to 83% | 94 to 96% | 68 to 76 kcal |
+| 600 kcal | 33 to 34 | 39 to 49% | 91 to 93% | 85 to 89 kcal |
+
+So 300 kcal covers either miss alone, and not both at once. After 8 weeks the start no longer matters in any of these rows. Taking the start to be 450 kcal off would hold the truth on 65 to 74% of days 5 to 28 for a miss of 600, and would find it 2 to 3 days later, not sooner. Proposal: keep 300 kcal, and let task M5a choose the width of range for "confident" with these misses in mind, so that the first weeks show as "updating". (draft — Ivan to confirm)
+
+**Someone who fits neither of the formula's two values.** The two are 166 kcal apart at rest, which is 199 to 315 kcal a day with the activity level. Proposal: keep two values, and have the setup screen (M5f) ask which of the two figures the formula should use, saying that the answer sets only the start and the warning line for a low target. A third value halfway between would be at most 158 kcal from either, and would need a warning line of its own. (draft — Ivan to confirm)
+
+**Correcting body data later.** Only the data is stored, so a correction changes the start and with it every past estimate, the early ones most. A start 300 kcal higher moves the estimate by 203 kcal on day 14, 72 on day 28, 9 on day 56 and nothing by day 120. Proposal: accept that, and store no starting figure. (draft — Ivan to confirm)
+
+**The age limit goes by calendar year.** Only the year of birth is stored, so someone who turns 18 later in the year is let in at 17, and the point above about targets for someone under 18 doesn't hold for them until their birthday. Asking for 19 by calendar year would close the gap, and would refuse some people who are 18. (open — Ivan)
