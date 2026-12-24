@@ -1,6 +1,6 @@
 # 0002. The expenditure method and how it is judged
 
-- **Status:** Accepted (Ivan, 2026-12-24. The method was Claude's proposal, accepted by Ivan in outline in the plan review of 2026-12-22; he set or confirmed the targets on 2026-12-24 after the report of task M1f)
+- **Status:** Accepted (Ivan, 2026-12-24. The method was Claude's proposal, accepted by Ivan in outline in the plan review of 2026-12-22; he set or confirmed the targets on 2026-12-24 after the report of task M1f. How the estimate starts was changed by [0006](0006-body-data-and-a-starting-expenditure-from-a-formula.md))
 - **Date:** 2026-12-22
 
 ## Context
