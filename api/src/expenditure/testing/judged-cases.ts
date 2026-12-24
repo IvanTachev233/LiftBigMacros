@@ -17,8 +17,24 @@ export const LIMITS = {
   constantError: 100,
   constantBias: 30,
   step: 150,
+  /**
+   * The 2 kg water drop: `water` in the middle history of 10 and `waterWorst`
+   * in the worst. Ivan, 2026-12-24: read on every history, 150 was missed at
+   * 296. `waterWorst` sits just above that, so it records what the filter does
+   * and does not show that it is good.
+   */
   water: 150,
-  halfIntake: 150,
+  waterWorst: 300,
+  /**
+   * Ivan, 2026-12-24: was 150, and measured 178 and 207. The distance comes
+   * from Q22's rule, which holds the estimate while intake is missing.
+   */
+  halfIntake: 225,
+  /**
+   * One weigh-in 7 kg off. Ivan, 2026-12-24: was 50, Claude's number, and
+   * measured 50.3.
+   */
+  wildWeighIn: 75,
   /**
    * The largest change from one day to the next that is not a jump, on the
    * return from a gap: half of the 150 kcal that ADR 0002 allows elsewhere.

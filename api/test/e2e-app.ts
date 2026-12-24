@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { AbstractLoader, ExpressLoader } from '@nestjs/serve-static';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
@@ -25,6 +26,10 @@ export async function createE2eApp(): Promise<INestApplication<App>> {
     .useFactory({ factory: () => connectE2eDatabase() })
     .overrideProvider(MailService)
     .useValue(new InMemoryMailTransport())
+    // The module picks its loader before a testing module has an HTTP server,
+    // and would take the one that serves nothing
+    .overrideProvider(AbstractLoader)
+    .useValue(new ExpressLoader())
     .compile();
 
   const app = moduleRef.createNestApplication<INestApplication<App>>();

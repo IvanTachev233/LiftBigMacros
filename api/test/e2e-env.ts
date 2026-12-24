@@ -7,3 +7,7 @@ process.env.MAIL_FROM = '';
 process.env.JWT_ACCESS_TTL = '';
 process.env.REFRESH_IDLE_DAYS = '';
 process.env.REFRESH_ABSOLUTE_DAYS = '';
+// No built app, so that a path outside /api is a 404; client.e2e-spec.ts sets
+// its own folder. Empty would mean the default, api/client, which can hold one;
+// nothing can be inside this file.
+process.env.CLIENT_DIR = `${__filename}/no-app`;

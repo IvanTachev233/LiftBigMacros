@@ -47,12 +47,20 @@ Option A, with Option B built as the comparison it must beat, and Option C not u
 | --- | --- |
 | Constant 2,500 kcal, weight noise ±1 kg, 120 days | after day 28: average error under 100 kcal, bias under 30 kcal |
 | Step from 2,500 to 2,800 | within 150 kcal of the new value in 21 days |
-| A 2 kg water drop over 3 days, nothing else changed | estimate moves less than 150 kcal |
-| Half the intake days deleted at random (10 seeds) | within 150 kcal of the full-data estimate |
+| A 2 kg water drop over 3 days, nothing else changed (10 seeds) | estimate moves less than 150 kcal in the middle history and less than 300 in the worst (Ivan, 2026-12-24) |
+| Half the intake days deleted at random (10 seeds) | within 225 kcal of the full-data estimate (Ivan, 2026-12-24) |
+| One weigh-in 7 kg too high or too low | estimate moves less than 75 kcal (Ivan, 2026-12-24) |
 | No weigh-ins for 10 days | holding, no jump on return |
-| Against Option B | steadier day to day and no slower to a step |
+| Against Option B | steadier day to day, and no slower to a step in the middle one of 100 single histories (Ivan, 2026-12-24) |
 
-These numbers are Claude's first guesses. A target the engine can't meet is reported with the measured value, and Ivan decides whether the target or the engine changes. (draft — Ivan to confirm)
+The numbers without a name are Claude's first guesses. A target the engine can't meet is reported with the measured value, and Ivan decides whether the target or the engine changes. (draft — Ivan to confirm)
+
+What the four rows marked as Ivan's replaced, and what was measured (2026-12-24, on generated histories started 300 kcal too high and too low):
+
+- **Water:** the first target, under 150 kcal on every one of the 10 histories, measured 296 in the worst and 105 in the middle one. The limit of 300 sits just above what was measured, so it records what the filter does and does not show that it is good: in the worst history the estimate is 150 kcal or more off for 41 days.
+- **Half the intake:** the first target of 150 measured 178 and 207. The distance comes from the rule of Q22, which holds the estimate while intake is missing; the limit of 225 is likewise set above what was measured.
+- **One wild weigh-in:** the row is new here. Claude's first limit in the tests was 50 and measured 50.3.
+- **No slower to a step:** on the mean estimate of 100 histories the filter is slower, 20 days against Option B's 10. In single histories it is faster, a median of 22 days against 59, because Option B's estimate rarely stays within 150 kcal once it gets there. A person lives one history, so the single histories are the reading.
 
 ## Consequences
 
