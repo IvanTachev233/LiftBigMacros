@@ -29,7 +29,7 @@ import {
   type Estimator,
 } from './measures';
 
-/** What Ivan needs to decide about the targets of ADR 0002 that aren't met. */
+/** The figures behind Ivan's decisions on the targets of ADR 0002. */
 
 const DAY_61 = 60;
 const DAY_COUNT = 120;

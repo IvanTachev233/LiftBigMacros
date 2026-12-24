@@ -20,12 +20,15 @@ import {
   largestAbsolute,
   mean,
   meanAbsolute,
+  median,
 } from './testing/measures';
 
 // The targets of ADR 0002. The limits are the ADR's. Which statistic each one
 // is read as is in the test's name or the comment above it, and is a draft:
-// (draft — Ivan to confirm). A target the filter can't meet stays as it is and
-// fails, until Ivan decides whether the target or the filter changes.
+// (draft — Ivan to confirm). The water and half-intake targets are not drafts:
+// Ivan set their limits and readings on 2026-12-24. A target the filter can't
+// meet stays as it is and fails, until Ivan decides whether the target or the
+// filter changes.
 
 // The start is never the true value, which would hand the filter the answer.
 // The two starts are measured apart: together, their errors would cancel.
@@ -68,17 +71,21 @@ describe.each(STARTS)(
 
     // The drop stays to the end of the history. Each history is compared with
     // the same seed without the drop, so noise is not counted as movement.
-    it('moves less than 150 kcal on every day of each of 10 histories when 2 kg of water goes over 3 days', () => {
+    // The limits and the reading are Ivan's, 2026-12-24: the farthest move on
+    // any day of a history, in the middle one of the 10 and in the worst.
+    it('moves less than 150 kcal in the middle history of 10 and less than 300 in the worst, when 2 kg of water goes over 3 days', () => {
       const farthest = seeds(EVENT_HISTORIES).map((seed) => {
         const dropped = historyOf(seed, waterCase);
         return largestAbsolute(
           differences(filter(dropped.days), filter(historyOf(seed).days)),
         );
       });
-      expect(Math.max(...farthest)).toBeLessThan(LIMITS.water);
+      expect(median(farthest)).toBeLessThan(LIMITS.water);
+      expect(Math.max(...farthest)).toBeLessThan(LIMITS.waterWorst);
     });
 
-    it('is within 150 kcal of the full-data estimate with half the intake days removed, as the mean absolute difference over days 29 to 120 in each of 10 histories', () => {
+    // The limit is Ivan's, 2026-12-24.
+    it('is within 225 kcal of the full-data estimate with half the intake days removed, as the mean absolute difference over days 29 to 120 in each of 10 histories', () => {
       const perHistory = seeds(EVENT_HISTORIES).map((seed) => {
         const half = historyOf(seed, halfCase);
         return meanAbsolute(

@@ -35,8 +35,8 @@ import {
 } from './measures';
 
 // Prints the filter and the comparison side by side on the histories of
-// ADR 0002: the two measures, every target with its limit, and what Ivan needs
-// to decide about the targets that are not met. From api/:
+// ADR 0002: the two measures, every target with its limit, and the figures
+// behind Ivan's decisions on the targets. From api/:
 //   npx ts-node src/expenditure/testing/compare-methods.ts
 
 /** One number for each history, and the statistic a target is read as. */
@@ -67,15 +67,24 @@ const CASES: readonly Case[] = [
   },
   {
     name: 'Days to within 150 of a step',
-    statistic: 'mean curve of 100, to stay',
+    statistic: 'median of 100, to stay',
     limit: null,
     measure: (estimator) => {
-      const series = estimatesOver(HISTORIES, estimator, stepCase);
-      return {
-        agreed: daysToStep(meanSeries(series), STEP),
-        perSeed: series.map((estimates) => daysToStep(estimates, STEP)),
-      };
+      const perSeed = stepDays(estimator);
+      return { agreed: median(perSeed), perSeed };
     },
+  },
+  {
+    name: 'The same, on the mean estimate',
+    statistic: 'mean curve of 100, to stay',
+    limit: null,
+    measure: (estimator) => ({
+      agreed: daysToStep(
+        meanSeries(estimatesOver(HISTORIES, estimator, stepCase)),
+        STEP,
+      ),
+      perSeed: stepDays(estimator),
+    }),
   },
   {
     name: 'Constant 2,500: absolute error',
@@ -117,10 +126,18 @@ const CASES: readonly Case[] = [
   },
   {
     name: 'Water, -2 kg: farthest move',
-    statistic: 'worst of 10',
+    statistic: 'median of 10',
     limit: LIMITS.water,
-    measure: (estimator) =>
-      worst(againstPlain(estimator, waterCase).map(largestAbsolute)),
+    measure: (estimator) => {
+      const perSeed = waterMoves(estimator);
+      return { agreed: median(perSeed), perSeed };
+    },
+  },
+  {
+    name: 'Water, -2 kg: farthest move',
+    statistic: 'worst of 10',
+    limit: LIMITS.waterWorst,
+    measure: (estimator) => worst(waterMoves(estimator)),
   },
   {
     name: 'Half the intake: from full data',
@@ -193,6 +210,18 @@ function againstPlain(
   return estimatesOver(EVENT_HISTORIES, estimator, changes).map(
     (estimates, i) => differences(estimates, plain[i]),
   );
+}
+
+/** In each of 100 histories, the days to come within 150 kcal of the step. */
+function stepDays(estimator: Estimator): number[] {
+  return estimatesOver(HISTORIES, estimator, stepCase).map((estimates) =>
+    daysToStep(estimates, STEP),
+  );
+}
+
+/** In each of 10 histories, the farthest the water drop moves the estimate. */
+function waterMoves(estimator: Estimator): number[] {
+  return againstPlain(estimator, waterCase).map(largestAbsolute);
 }
 
 function worst(perSeed: readonly number[]): Measured {
