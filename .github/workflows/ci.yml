@@ -1,0 +1,205 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the run of the older one. Every push to
+# main is checked to the end: run_id is a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Path filtering happens here, not under `on:`: a workflow skipped by `paths`
+  # leaves its checks pending, which would block PRs that require ci-ok.
+  changes:
+    name: Changed parts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      app: ${{ steps.diff.outputs.app }}
+      image: ${{ steps.diff.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base=$PR_BASE head=$PR_HEAD ;;
+            push) base=$PUSH_BEFORE head=$GITHUB_SHA ;;
+            *) base='' head='' ;;
+          esac
+          # An unknown base (a new or force-pushed branch) checks everything
+          api=true app=true image=true
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # --no-renames lists a moved file under its old folder too; without
+            # quotePath=false a path with an accent starts with a quote
+            changed=$(git -c core.quotePath=false diff --name-only --no-renames "$base...$head")
+            # What the jobs themselves are made of
+            ci='\.github/(workflows|scripts)/'
+            grep -qE "^(api/|$ci)" <<<"$changed" || api=false
+            grep -qE "^(app/|$ci)" <<<"$changed" || app=false
+            grep -qE "^(api/|app/|Dockerfile$|\.dockerignore$|$ci)" <<<"$changed" || image=false
+          fi
+          echo "api=$api" | tee -a "$GITHUB_OUTPUT"
+          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+          echo "image=$image" | tee -a "$GITHUB_OUTPUT"
+
+  api:
+    name: API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres:
+        image: postgres:15-alpine # same as docker-compose.yml
+        env:
+          POSTGRES_USER: liftbig_macros_ci
+          POSTGRES_DB: liftbig_macros
+          POSTGRES_HOST_AUTH_METHOD: trust # throwaway CI database: any password connects
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U liftbig_macros_ci -d liftbig_macros"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: liftbig_macros_ci
+      DB_NAME: liftbig_macros
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: api/.nvmrc # same major as the Dockerfile
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Audit all dependencies # fails on high or critical advisories
+        run: npm audit --audit-level=high
+      - name: Throwaway secrets # the API won't start without them
+        run: |
+          echo "JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+          echo "DB_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Lint (no --fix)
+        run: npm run lint -- --max-warnings 0
+      - name: Type check # the build leaves out the spec files
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Migrations build the empty database
+        run: npm run migration:run
+      - name: Entities match the migrations # fails when an entity change has no migration
+        id: drift
+        run: npm run migration:check
+      - name: Unit tests, none skipped
+        run: node ../.github/scripts/jest-no-skips.mjs test
+      # Also after failing unit tests, so that one run shows every failure
+      # (draft — Ivan to confirm)
+      - name: e2e tests, none skipped
+        if: ${{ !cancelled() && steps.drift.outcome == 'success' }}
+        run: node ../.github/scripts/jest-no-skips.mjs test:e2e
+
+  app:
+    name: App
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    uses: ./.github/workflows/app.yml
+
+  # Only checks that the image builds; nothing is pushed
+  image:
+    name: Image
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build .
+
+  # On every run: the repository is public, and this spec reads all of its files,
+  # docs/ and Plans.md too, which the path-filtered API job would not run for.
+  # It asks git which files there are, not for their history.
+  addresses:
+    name: No personal addresses
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: api/.nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Read every file
+        run: node ../.github/scripts/jest-no-skips.mjs test src/auth/no-addresses.spec.ts
+
+  # On every run: a secret can be in any file. It reads the commits of the pull
+  # request or push, so one that was added and removed again is found too.
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # to list the pull request's commits
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A repository owned by an organisation would also need GITLEAKS_LICENSE
+          # The result is in the log; a comment would need write access
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  # The one required check: passes when every job it needs passed. Only the three
+  # that `changes` can leave out may be skipped instead.
+  ci-ok:
+    if: always()
+    needs: [changes, api, app, image, addresses, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'all(to_entries[];
+            .value.result == "success" or
+            (.value.result == "skipped" and (.key | IN("api", "app", "image")))
+          )' <<<"$NEEDS"

@@ -1,0 +1,35 @@
+version: 2
+updates:
+  # Minor and patch updates are grouped by dependency type. Whether a group is
+  # one PR for both projects or one for each, the first run will show. Majors are
+  # not grouped, since they usually need code changes.
+  - package-ecosystem: npm
+    directories:
+      - /api
+      - /app
+    schedule:
+      interval: weekly
+    groups:
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: / # checks .github/workflows; actions are pinned by SHA with the version as a comment
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The Node major moves in one change across both .nvmrc files and the Dockerfile
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
