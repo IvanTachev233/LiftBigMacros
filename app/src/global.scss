@@ -42,6 +42,7 @@
 /* Geist and Barlow Condensed, shipped in assets/fonts (after the imports,
    which must come first) */
 @include meta.load-css("theme/fonts");
+@include meta.load-css("theme/macro-colours");
 
 /* Global Typography Fixes */
 /* This ensures that raw HTML elements correctly switch to white on dark mode and black on light mode */

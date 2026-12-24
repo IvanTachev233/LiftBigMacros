@@ -1,0 +1,28 @@
+// Protein, fat and carbs, the same everywhere: chart lines and the segments of
+// the totals bar. They are fills on --surface and --bg, not text colours.
+// Macros' own; the token files next to it are copies of LiftBig's.
+//
+// In normal vision, blue, violet and pink keep away from the colours that
+// already mean something: the orange accent (--accent, --accent-text), the red
+// errors (--danger, --danger-text), the amber warnings (--pr-text) and the green
+// of success (--success, --success-text). Weak spot: with blue-yellow colour
+// blindness (tritanopia) the light theme's protein blue looks close to
+// --success-text, so don't tell those two apart by colour alone.
+//
+// Violet is the lightest, as it is meant to sit between the other two in the
+// totals bar (task M4b), so that neighbours there also differ in lightness
+// (draft — Ivan to confirm).
+//
+// macro-colours.spec.ts checks contrast and colour blindness for both themes.
+:root {
+  --macro-protein: #226fe8; // (draft — Ivan to confirm)
+  --macro-fat: #a48aea; // (draft — Ivan to confirm)
+  --macro-carbs: #be3aa4; // (draft — Ivan to confirm)
+}
+
+// Deeper, as they lie on white
+:root[data-theme='light'] {
+  --macro-protein: #1d56b8; // (draft — Ivan to confirm)
+  --macro-fat: #9271de; // (draft — Ivan to confirm)
+  --macro-carbs: #951f74; // (draft — Ivan to confirm)
+}
