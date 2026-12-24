@@ -13,12 +13,14 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Kilograms, grams and kilocalories only, in storage and on screen (Q9).
 - A day is a calendar date in the user's own day. It is stored as a date, never worked out from a timestamp.
+- A date is between 1900 and 2199, for a weigh-in, a log entry and a day alike. (draft — Ivan to confirm)
 - Every entry has a time of day. A new entry takes the current time, which can be changed (Q29).
 
 ### Weigh-ins
 
 - One weigh-in per day, for any day. A second one for the same day replaces the first (Q29).
 - A weigh-in is between 20 and 400 kg, to one decimal place. (draft — Ivan to confirm)
+- One weight series covers at most 7,320 days (about twenty years); without a start date it is the last 7,320 days up to its end. (draft — Ivan to confirm)
 
 ### Food log
 
@@ -28,15 +30,23 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - **An entry keeps a copy of its name and of its calories, protein, fat and carbs at the moment it is logged.** Editing or deleting the food or recipe later never changes a past day (Q30, Q31).
 - Every add, copy and delete can be undone from a short notice (Q29).
 - Saving needs a connection. Without one the app opens, shows the last loaded day, and says that saving isn't possible (Q5).
+- An entry's time is hours and minutes. Entries at the same time keep the order they were added in. (draft — Ivan to confirm)
+- A food is logged by weight, 0.1 to 10,000 g, or by servings, 0.01 to 100 of them and at most 10,000 g. Typed grams, calories and macros have at most one decimal place, serving counts two. (draft — Ivan to confirm)
+- An entry's calories and macros are worked out once, rounded to one decimal place, and the day's totals add those rounded values. Changing an entry's amount works them out again from the entry's own copy. (draft — Ivan to confirm)
+- A day can be marked partly logged whether or not it has entries. (draft — Ivan to confirm)
 
 ### Quick add
 
 - Calories, with optional protein, fat, carbs and name.
+- 0 to 10,000 kcal and 0 to 1,000 g of each macro; a name of up to 100 characters. A macro left out stays empty on the entry and counts as 0 in the day's totals. (draft — Ivan to confirm)
 
 ### Own foods
 
 - Entered per 100 g, or per serving with the serving's weight; stored per 100 g with named servings (Q31).
+- A food needs calories, protein, fat and carbs. Its values are for 0.1 to 5,000 g and come to at most 1,000 kcal and 100 g of each macro per 100 g. Names are 1 to 100 characters. (draft — Ivan to confirm)
+- At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (draft — Ivan to confirm)
 - Recent and frequent foods come first when adding.
+- Recent and frequent are worked out from the last 1,000 foods logged, 20 of each: recent by when a food was last added to the log, frequent by how often. (draft — Ivan to confirm)
 - A product from the food database can be copied into own foods to correct it (Q31).
 
 ### Recipes
