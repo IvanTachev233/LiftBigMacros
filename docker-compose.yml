@@ -1,6 +1,8 @@
-# Local stack for LiftBig Macros: the database. Settings come from .env next to
-# this file (git-ignored; copy .env.example), under the names the API reads, so
-# one file serves both.
+# Local stack for LiftBig Macros: the database, and the app with its API in one
+# container. For development start the database alone:
+# docker compose up -d postgres. Settings come from .env next to this file
+# (git-ignored; copy .env.example), under the names the API reads, so one file
+# serves both.
 # The project name is pinned so the container and the postgres_data volume keep
 # the same names wherever the checkout is.
 name: liftbigmacros
@@ -20,6 +22,29 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: always
+
+  # The image that is deployed: the API with the built app beside /api
+  app:
+    build: .
+    container_name: liftbig_macros_app
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME in .env, see .env.example}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.example}
+      DB_NAME: ${DB_NAME:?set DB_NAME in .env, see .env.example}
+      # Not required here, as that would also stop `docker compose up postgres`
+      # without it. The API refuses to start and names it.
+      JWT_SECRET: ${JWT_SECRET:-}
+    ports:
+      # This machine only, as above. 3200 leaves 3100 to the API in development
+      # (draft — Ivan to confirm)
+      - "127.0.0.1:3200:3100"
+    depends_on:
+      - postgres
+    # A new database can take longer to start than the API waits for it
+    # (draft — Ivan to confirm)
+    restart: on-failure:5
 
 volumes:
   postgres_data:

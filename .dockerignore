@@ -1,0 +1,58 @@
+# What the image build may see. Everything at the root is left out unless it is
+# named here, so import/, reference/, docs/, .git and the settings of editors
+# and agents stay out, and so does anything added later.
+*
+!api
+!app
+
+# Inside api/ and app/: secrets and personal data. .npmrc can hold a token; if a
+# project ever needs one to install, let in that file alone.
+**/.env*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.tfvars
+**/*.tfstate
+**/*.tfstate.*
+**/*.keystore
+**/*.jks
+**/keystore.properties
+**/*.sql
+**/*.zip
+**/*.xlsx
+# The report written from a real history; not history-report.ts, its source
+**/history-report.md
+**/history-report.csv
+
+# Dependencies and build output (both are made again inside the image)
+**/node_modules
+**/dist
+**/coverage
+**/out-tsc
+**/*.tsbuildinfo
+app/www
+app/.angular
+api/client
+
+# Files neither build needs: tests, docs, local state
+api/test
+api/src/**/testing
+**/*.spec.ts
+**/*.md
+**/*.log
+**/.DS_Store
+**/.git
+**/.claude
+**/.agents
+**/.codex
+**/.cursor
+**/.trail
+**/.harness*
+**/.serena
+**/.gemini
+**/.aider*
+**/.continue
+**/.windsurf*
+**/.mcp.json
+**/.vscode
+**/.idea

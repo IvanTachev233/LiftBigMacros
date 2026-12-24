@@ -28,6 +28,7 @@ dist/
 coverage/
 Plans.md.bak.*
 /out/
+/api/client/
 .DS_Store
 
 # AI tools: settings, state, worktrees and instruction files, at any depth
