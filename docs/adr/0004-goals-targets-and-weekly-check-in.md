@@ -1,6 +1,6 @@
 # 0004. Goals, targets and the weekly check-in
 
-- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22; this record's wording awaits his confirmation)
+- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22. He accepted the wording on 2026-12-24 except the warning lines, which he is revisiting; the record is accepted once those are settled)
 - **Date:** 2026-12-22
 
 ## Context

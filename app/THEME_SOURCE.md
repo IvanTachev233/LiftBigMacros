@@ -32,10 +32,10 @@ LiftBig Macros looks like LiftBig, so its theme and a few shared components are 
 | `src/app/core/auth.guard.ts`, `signed-out.guard.ts` | Only `/login` and `/log`, as there are no roles |
 | `src/app/core/auth.testing.ts` | Tokens without a role, with the user id as the subject; also clears a spec's stored session |
 | `src/app/core/auth.service.spec.ts`, `auth.interceptor.spec.ts`, `token-store.spec.ts` | Follow the changes to the files they test |
-| `src/app/pages/login/` | The email never goes in the URL, which the server logs, but in the navigation's state; errors show under the fields instead of in a toast (draft — Ivan to confirm). In `login.page.scss` "Forgot password?" has a touch target of 44 px |
-| `src/app/pages/register/` | Email and password only: no name, role, Terms or consents; passwords over 72 bytes are refused; errors show under the fields (draft — Ivan to confirm) |
-| `src/app/pages/verify-email/` | The address comes from `pending-email.ts` instead of the URL; without one it opens Login instead of Register (draft — Ivan to confirm) |
-| `src/app/pages/forgot-password/` | The email comes from and goes to Login in the navigation's state; passwords over 72 bytes are refused; the notice after "Resend code" promises less, as the API doesn't say when it skips a mail (draft — Ivan to confirm) |
+| `src/app/pages/login/` | The email never goes in the URL, which the server logs, but in the navigation's state; errors show under the fields instead of in a toast (confirmed by Ivan, 2026-12-24). In `login.page.scss` "Forgot password?" has a touch target of 44 px |
+| `src/app/pages/register/` | Email and password only: no name, role, Terms or consents; passwords over 72 bytes are refused; errors show under the fields (confirmed by Ivan, 2026-12-24) |
+| `src/app/pages/verify-email/` | The address comes from `pending-email.ts` instead of the URL; without one it opens Login instead of Register (confirmed by Ivan, 2026-12-24) |
+| `src/app/pages/forgot-password/` | The email comes from and goes to Login in the navigation's state; passwords over 72 bytes are refused; the notice after "Resend code" promises less, as the API doesn't say when it skips a mail (confirmed by Ivan, 2026-12-24) |
 | The specs of these four pages | Follow the changes. On all four, the form can't be used while a request is running |
 | `src/app/pages/tabs/tabs.page.*` | From `athlete-tabs.page.*` and `tabs.page.spec.ts`, with Macros' four tabs and no resume bar |
 | `src/app/pages/profile/` | The theme and account rows of LiftBig's profile. In `profile.page.scss` the padding of `.setting-row` is `8px 16px` instead of `8px 10px 8px 16px`, as no row ends in an arrow |

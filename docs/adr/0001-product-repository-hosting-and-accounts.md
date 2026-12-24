@@ -1,6 +1,6 @@
 # 0001. Product, repository, hosting and accounts
 
-- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22; this record's wording awaits his confirmation)
+- **Status:** Accepted (Ivan, 2026-12-24; the decisions are his, from the plan review of 2026-12-22. The accounts line was changed by [0005](0005-accounts-password-sign-in-and-open-registration.md))
 - **Date:** 2026-12-22
 
 ## Context
@@ -41,7 +41,7 @@ Option A (Ivan, 2026-12-22).
 - **Backups** (Q27): a nightly dump of the production database to a private bucket, kept 30 days.
 - **Planning** (Q14): `Plans.md` and `docs/` are public and live here, separate from LiftBig's. They hold no secrets, personal data or material from the reference app. `CLAUDE.md` files stay out of git.
 
-Main reason: the value is the expenditure engine and daily use, and reusing what LiftBig has is the shortest way there without tying the two products' data together. (draft — Ivan to confirm)
+Main reason: the value is the expenditure engine and daily use, and reusing what LiftBig has is the shortest way there without tying the two products' data together.
 
 ## Consequences
 

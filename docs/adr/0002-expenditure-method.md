@@ -1,6 +1,6 @@
 # 0002. The expenditure method and how it is judged
 
-- **Status:** Proposed (the method is Claude's proposal, accepted by Ivan in outline in the plan review of 2026-12-22; the numbers are confirmed in task M1f)
+- **Status:** Accepted (Ivan, 2026-12-24. The method was Claude's proposal, accepted by Ivan in outline in the plan review of 2026-12-22; he set or confirmed the targets on 2026-12-24 after the report of task M1f)
 - **Date:** 2026-12-22
 
 ## Context
@@ -36,7 +36,17 @@ Option A, with Option B built as the comparison it must beat, and Option C not u
 - **A usable day** (Q6): at least one entry, not marked partly logged, and not today.
 - **Missing intake:** the average of recently logged days, with extra uncertainty.
 - **Outliers:** a weigh-in far from the prediction is given less weight.
-- **Holding** (Q22): the estimate stops moving when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days.
+- **Two rules beyond that**, added while building and kept by Ivan, 2026-12-24:
+  - **The shift rule.** Less weight for an outlier can't deal with water that stays off, because every later weigh-in is just as far away. When 3 of the last 4 weigh-ins are more than 1.65 standard deviations from the prediction in the same direction, the weight is taken to have shifted: it restarts from the latest weigh-in, and expenditure goes back to where it was before the first of them. It cuts a typical water swing from about 500 to about 50 kcal, and it sometimes delays a real change. After a shift the weight restarts from a single weigh-in, which Ivan accepted for now.
+  - **The cap.** One weigh-in moves the estimate by at most 70 kcal. It mainly matters after a gap, when the filter would otherwise lean hard on the first weigh-in back. Its value sits just under the 75 kcal the tests call a jump, so those tests don't show that the filter would do well without it; the week after a gap can still move 148 kcal in all.
+  - Both count weigh-ins, not days. Whether they should count days is part of task M1i.
+- **Holding** (Q22): the estimate stops moving when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. The 7 days of intake end the day before the day estimated (Ivan, 2026-12-24; task M1h), because today's intake is never usable.
+- **The range and three states** (Ivan, 2026-12-24, as in the app he uses now). Every day's estimate comes with a range, the one meant to hold true expenditure on 9 days out of 10, and the range is shown in every state. The state says how far the figure can be trusted:
+  - **On pause:** the estimate is holding. It doesn't move, and waits for more data.
+  - **Updating:** there is enough data for the estimate to move, but the range is still wide.
+  - **Confident:** the range is narrow enough to set calories by. Even then the figure may still be on its way to a new value, which is why the range stays.
+
+  The width of range that divides updating from confident is not part of this record. Task M5a measures the widths on the generated histories and on Ivan's own and proposes the number to him, and `docs/spec.md` holds it.
 - **Start** (Q22): from the imported history; a user without one types a starting figure. No age, sex or height.
 - **Trend weight** is a time-aware exponential smoothing of scale weight alone.
 - **Nothing is stored:** estimates are recomputed from the log on each read, and the response names the algorithm version.
@@ -50,10 +60,12 @@ Option A, with Option B built as the comparison it must beat, and Option C not u
 | A 2 kg water drop over 3 days, nothing else changed (10 seeds) | estimate moves less than 150 kcal in the middle history and less than 300 in the worst (Ivan, 2026-12-24) |
 | Half the intake days deleted at random (10 seeds) | within 225 kcal of the full-data estimate (Ivan, 2026-12-24) |
 | One weigh-in 7 kg too high or too low | estimate moves less than 75 kcal (Ivan, 2026-12-24) |
-| No weigh-ins for 10 days | holding, no jump on return |
+| No weigh-ins for 10 days | the estimate stays still, and there is no jump on return (reworded by Ivan, 2026-12-24: Q22's holding flag turns on only after 13 days without a weigh-in) |
 | Against Option B | steadier day to day, and no slower to a step in the middle one of 100 single histories (Ivan, 2026-12-24) |
 
-The numbers without a name are Claude's first guesses. A target the engine can't meet is reported with the measured value, and Ivan decides whether the target or the engine changes. (draft — Ivan to confirm)
+The numbers without a name were Claude's first guesses. Ivan confirmed them on 2026-12-24 as the tests read them: each statistic as named in its test, every history started 300 kcal off the truth, and the step read on the mean estimate of 100 histories. In single histories 56 to 62 of 100 are within 150 kcal of the step at 21 days, and 87 at 28. A target the engine can't meet is reported with the measured value, and Ivan decides whether the target or the engine changes.
+
+Not covered yet: with weigh-ins on about 3 days in 7 the step is 185 to 193 kcal short at 21 days, and no test holds the filter to anything there. Task M1i adds the test (Ivan, 2026-12-24).
 
 What the four rows marked as Ivan's replaced, and what was measured (2026-12-24, on generated histories started 300 kcal too high and too low):
 
