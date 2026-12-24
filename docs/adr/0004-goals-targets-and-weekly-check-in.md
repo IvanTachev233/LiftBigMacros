@@ -1,6 +1,6 @@
 # 0004. Goals, targets and the weekly check-in
 
-- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22; this record's wording awaits his confirmation)
+- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22. He accepted the wording on 2026-12-24 and settled the low line the same day, in [0006](0006-body-data-and-a-starting-expenditure-from-a-formula.md); the three other warning lines wait for his confirmation)
 - **Date:** 2026-12-22
 
 ## Context
@@ -30,7 +30,7 @@ Option B (Ivan, 2026-12-22).
 
 - **Goal** (Q7): gain, lose or maintain, with a target weight and a speed in kg a week.
 - **Target calories** (Q7, Q19): expenditure ± speed × 7,700 / 7, rounded to 25 kcal. The 7,700 kcal per kg figure (the "3,500 kcal per pound" rule) is a planning shortcut, not a law; the check-in corrects for it each week.
-- **No hard limits** (Q19). A **warning** shows when the speed is chosen (Q23) if it means losing faster than 1% of body weight a week, gaining faster than 0.5%, or a target more than 25% below expenditure or under 1,500 kcal. It names the line crossed and lets the user continue. The check-in repeats it only when a new suggestion crosses a line not already accepted.
+- **No hard limits** (Q19). A **warning** shows when the speed is chosen (Q23) if it means losing faster than 1% of body weight a week, gaining faster than 0.5%, or a target more than 25% below expenditure or under a low line: 1,500 kcal for a man and 1,200 for a woman (Ivan, 2026-12-24, record 0006; one figure of 1,500 before that). It names the line crossed and lets the user continue. The check-in repeats it only when a new suggestion crosses a line not already accepted.
 - **Macro styles** (Q20): protein from trend weight, fat as a share of calories, carbs the remainder, rounded to 5 g, the same every day.
 
   | Style | Protein | Fat |
@@ -46,8 +46,8 @@ Option B (Ivan, 2026-12-22).
 ## Consequences
 
 - The app needs a plain statement that its figures are estimates and not medical advice, shown where a goal is set.
-- The warning thresholds are common coaching figures chosen by Claude, not medical guidance, and are Ivan's to change. (draft — Ivan to confirm)
-- With no age, sex or height collected (record 0002), the 1,500 kcal line is one figure for everyone. Before a second person uses the app, revisit whether that is good enough.
+- The warning thresholds are common coaching figures, not medical guidance. The low line is Ivan's choice (record 0006). The other three were chosen by Claude and are Ivan's to change. (draft — Ivan to confirm)
+- The low line was one figure for everyone while no age, sex or height was collected. Record 0006 collects them and sets the line by sex.
 - The check-in depends on the partly-logged mark being used; it is where the mark is offered each week.
 - Declining a suggestion keeps the current targets until the next check-in or a change of goal.
 - Coaching beyond this (changing targets by day of the week, automatic changes, reminders) is out of the MVP.

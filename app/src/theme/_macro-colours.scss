@@ -15,14 +15,14 @@
 //
 // macro-colours.spec.ts checks contrast and colour blindness for both themes.
 :root {
-  --macro-protein: #226fe8; // (draft — Ivan to confirm)
-  --macro-fat: #a48aea; // (draft — Ivan to confirm)
-  --macro-carbs: #be3aa4; // (draft — Ivan to confirm)
+  --macro-protein: #226fe8; // (Ivan, 2026-12-24)
+  --macro-fat: #a48aea; // (Ivan, 2026-12-24)
+  --macro-carbs: #be3aa4; // (Ivan, 2026-12-24)
 }
 
 // Deeper, as they lie on white
 :root[data-theme='light'] {
-  --macro-protein: #1d56b8; // (draft — Ivan to confirm)
-  --macro-fat: #9271de; // (draft — Ivan to confirm)
-  --macro-carbs: #951f74; // (draft — Ivan to confirm)
+  --macro-protein: #1d56b8; // (Ivan, 2026-12-24)
+  --macro-fat: #9271de; // (Ivan, 2026-12-24)
+  --macro-carbs: #951f74; // (Ivan, 2026-12-24)
 }

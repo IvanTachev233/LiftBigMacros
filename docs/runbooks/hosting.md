@@ -112,7 +112,7 @@ Neon can't upgrade a project in place. A later move means a new project and copy
 
 | Choice | What it means |
 | --- | --- |
-| **Postgres 15** (draft — Ivan to confirm) | Matches the local image, so nothing else changes. Postgres 15 reaches end of life on 11 November 2027, so a move is due before then. |
+| **Postgres 15** (Ivan's choice, 2026-12-24) | Matches the local image, so nothing else changes. Postgres 15 reaches end of life on 11 November 2027, so a move is due before then. |
 | **Postgres 18** | A longer life. The image in `docker-compose.yml` has to move to 18 and the tests pass on it before 3.2, and the CI (M2f) then uses 18 too. |
 
 Whichever you choose, the `pg_dump` in the nightly backup (He) must be that major version or newer.

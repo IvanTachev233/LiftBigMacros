@@ -1,6 +1,6 @@
 # 0005. Accounts: password sign-in and open registration
 
-- **Status:** Proposed (the decisions are Ivan's, of 2026-12-23; this record's wording and the points marked as drafts await his confirmation)
+- **Status:** Accepted (Ivan, 2026-12-24, with the changes listed under "Changed and added by Ivan on 2026-12-24"; the first decisions are his, of 2026-12-23)
 - **Date:** 2026-12-23
 - **Changes:** the "Accounts" line of [0001](0001-product-repository-hosting-and-accounts.md) and Ivan's answers Q1 and Q16 in `docs/macros-plan.md` § 2. The rest of 0001 stands.
 
@@ -39,12 +39,22 @@ Option B.
 - **Who can register:** anyone. There is no allow-list and `SIGNUP_ALLOWLIST` is gone.
 - **Sessions:** unchanged from 0001: short access tokens and a refresh token that rotates, as in LiftBig.
 - **Codes:** LiftBig's rules: valid 15 minutes, five tries a code, one request a minute and five an hour.
-- **Limits** (Ivan, 2026-12-23: "add the limits"; the numbers are Claude's, draft — Ivan to confirm): five wrong passwords in a row lock an account's login for 15 minutes, and 15 wrong code entries in 24 hours, counted per account and kind of code across codes, stop that kind of code for the account until the 24 hours have passed.
+- **Limits** (Ivan, 2026-12-23: "add the limits"; he confirmed the numbers on 2026-12-24): five wrong passwords in a row lock an account's login for 15 minutes, and 15 wrong code entries in 24 hours, counted per account and kind of code across codes, stop that kind of code for the account until the 24 hours have passed.
 - **Passwords:** stored only as a bcrypt hash. At least six characters, as in LiftBig.
+
+Changed and added by Ivan on 2026-12-24, when he accepted this record. Each is built in the task named and is not in the code before it:
+
+- **Passwords** (task M2h): at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character. This replaces the six-character minimum.
+- **Unconfirmed accounts** (task M2i): an account whose address isn't confirmed within 24 hours is removed, so the address can be registered again. That ends both the block on an address someone else registered first and the confirmation mails without end.
+- **Changing a password while signed in** (task M2j) is built.
+- **Mail** (task M2k): the mail settings are filled in and mails go to Mailtrap, so a code is read in an inbox and no longer in the log.
+- **Production stays closed by a registration switch** (task M2l), off in production until the consent and privacy texts exist.
+- **Accepted as they are:** that registering and a locked login show whether an address has an account; and that the limits count per account, so someone who knows an address can keep its login locked. A limit per network address is added before production opens.
+- **Confirmed:** Claude's three additions below, the screens' differences from LiftBig's, and the message texts.
 
 Left out of LiftBig's mechanism: roles, coaches, clients and invites; the name field; the Terms and Privacy acceptance and the consents at registration, because Macros has no such texts yet (see Consequences).
 
-Claude's additions, not in LiftBig (draft — Ivan to confirm):
+Claude's additions, not in LiftBig (confirmed by Ivan, 2026-12-24):
 
 - A password longer than 72 bytes is refused, because bcrypt would silently ignore what comes after.
 - Logging in with an unknown address takes as long as with a known one, so the answer time doesn't show whether an address has an account.
@@ -52,7 +62,7 @@ Claude's additions, not in LiftBig (draft — Ivan to confirm):
 
 ## Consequences
 
-- **Production must not be opened to the public yet.** Q1 said the consent and privacy texts are written before the second user. With open registration the second user can be anyone, so explicit consent for health-related data, a privacy policy, terms and a record of processing are needed before the production address is shared, and registration then has to record the acceptance as LiftBig's does. Until that is built, how production is kept closed is open (draft — Ivan to confirm).
+- **Production must not be opened to the public yet.** Q1 said the consent and privacy texts are written before the second user. With open registration the second user can be anyone, so explicit consent for health-related data, a privacy policy, terms and a record of processing are needed before the production address is shared, and registration then has to record the acceptance as LiftBig's does. Until that is built, registration is switched off in production (Ivan, 2026-12-24).
 - Registering tells the caller whether an address already has an account ("Email already exists"), as in LiftBig. So, more quietly, do the forgotten-password request, which takes longer for a confirmed account, and the two code routes, which answer an existing account differently from an unknown address.
 - Someone can register an address that isn't theirs. Its owner then can't register or reset, anyone can have five confirmation mails an hour sent to it, and the unconfirmed account never expires.
 - Both limits count per account, so anyone who knows an address can keep its login locked, and can use up its 15 daily code entries so that "Forgot password" is blocked for up to 24 hours. Sessions that are already signed in keep working. A limit per network address would reduce this and isn't built. A locked answer also shows that the address has an account.

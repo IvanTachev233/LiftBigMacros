@@ -6,21 +6,21 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 ### Who and when
 
-- The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist.
+- The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist. Until then registration is switched off in production (Ivan, 2026-12-24).
 - It is finished when Ivan logs every day in Macros and no longer opens his current app (Q2).
 
 ### Days and units
 
 - Kilograms, grams and kilocalories only, in storage and on screen (Q9).
 - A day is a calendar date in the user's own day. It is stored as a date, never worked out from a timestamp.
-- A date is between 1900 and 2199, for a weigh-in, a log entry and a day alike. (draft — Ivan to confirm)
+- A date is between 1900 and 2199, for a weigh-in, a log entry and a day alike. (confirmed by Ivan, 2026-12-24)
 - Every entry has a time of day. A new entry takes the current time, which can be changed (Q29).
 
 ### Weigh-ins
 
 - One weigh-in per day, for any day. A second one for the same day replaces the first (Q29).
-- A weigh-in is between 20 and 400 kg, to one decimal place. (draft — Ivan to confirm)
-- One weight series covers at most 7,320 days (about twenty years); without a start date it is the last 7,320 days up to its end. (draft — Ivan to confirm)
+- A weigh-in is between 20 and 400 kg, to one decimal place. (confirmed by Ivan, 2026-12-24)
+- One weight series covers at most 7,320 days (about twenty years); without a start date it is the last 7,320 days up to its end. (confirmed by Ivan, 2026-12-24)
 
 ### Food log
 
@@ -30,23 +30,25 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - **An entry keeps a copy of its name and of its calories, protein, fat and carbs at the moment it is logged.** Editing or deleting the food or recipe later never changes a past day (Q30, Q31).
 - Every add, copy and delete can be undone from a short notice (Q29).
 - Saving needs a connection. Without one the app opens, shows the last loaded day, and says that saving isn't possible (Q5).
-- An entry's time is hours and minutes. Entries at the same time keep the order they were added in. (draft — Ivan to confirm)
-- A food is logged by weight, 0.1 to 10,000 g, or by servings, 0.01 to 100 of them and at most 10,000 g. Typed grams, calories and macros have at most one decimal place, serving counts two. (draft — Ivan to confirm)
-- An entry's calories and macros are worked out once, rounded to one decimal place, and the day's totals add those rounded values. Changing an entry's amount works them out again from the entry's own copy. (draft — Ivan to confirm)
-- A day can be marked partly logged whether or not it has entries. (draft — Ivan to confirm)
+- An entry's time is hours and minutes. Entries at the same time keep the order they were added in. (confirmed by Ivan, 2026-12-24)
+- A food is logged by weight, 0.1 to 10,000 g, or by servings, 0.01 to 100 of them and at most 10,000 g. Typed grams, calories and macros have at most one decimal place, serving counts two. (confirmed by Ivan, 2026-12-24)
+- An entry's calories and macros are worked out once, rounded to one decimal place, and the day's totals add those rounded values. Changing an entry's amount works them out again from the entry's own copy. (confirmed by Ivan, 2026-12-24)
+- A day can be marked partly logged whether or not it has entries. (confirmed by Ivan, 2026-12-24)
 
 ### Quick add
 
 - Calories, with optional protein, fat, carbs and name.
-- 0 to 10,000 kcal and 0 to 1,000 g of each macro; a name of up to 100 characters. A macro left out stays empty on the entry and counts as 0 in the day's totals. (draft — Ivan to confirm)
+- 0 to 10,000 kcal and 0 to 1,000 g of each macro; a name of up to 100 characters. A macro left out stays empty on the entry and counts as 0 in the day's totals. (confirmed by Ivan, 2026-12-24)
 
 ### Own foods
 
 - Entered per 100 g, or per serving with the serving's weight; stored per 100 g with named servings (Q31).
-- A food needs calories, protein, fat and carbs. Its values are for 0.1 to 5,000 g and come to at most 1,000 kcal and 100 g of each macro per 100 g. Names are 1 to 100 characters. (draft — Ivan to confirm)
-- At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (draft — Ivan to confirm)
+- A food needs calories, protein, fat and carbs. Its values are for 0.1 to 5,000 g and come to at most 1,000 kcal and 100 g of each macro per 100 g. Names are 1 to 100 characters. (confirmed by Ivan, 2026-12-24)
+- A label's rounding may take a small serving over those limits, such as 5 g of protein in a 4.6 g scoop, and such a food is accepted (Ivan, 2026-12-24). The margin: a macro may be up to 0.5 g more than the serving weighs, and calories up to 5 kcal more than its weight allows. (draft — Ivan to confirm)
+- There is no cap on the number of foods a user has or of entries on a day (Ivan, 2026-12-24).
+- At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (confirmed by Ivan, 2026-12-24)
 - Recent and frequent foods come first when adding.
-- Recent and frequent are worked out from the last 1,000 foods logged, 20 of each: recent by when a food was last added to the log, frequent by how often. (draft — Ivan to confirm)
+- Recent and frequent are worked out from the last 1,000 foods logged, 20 of each: recent by when a food was last added to the log, frequent by how often. (confirmed by Ivan, 2026-12-24)
 - A product from the food database can be copied into own foods to correct it (Q31).
 
 ### Recipes
@@ -66,6 +68,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - A day with at least one entry counts as logged (Q6).
 - A day can be marked **partly logged**. It is then left out of every calculation: expenditure, the week's average intake and the check-in's count of usable days.
+- A day whose entries add up to 0 kcal counts as not logged in those calculations (Ivan, 2026-12-24).
 - Today is never counted until it is over.
 - A **usable day** is a logged day that is not partly logged and not today.
 
@@ -77,9 +80,20 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Expenditure
 
 - The app shows a daily estimate with a range, and the same chart ranges as weight.
-- **Energy balance** is average intake over the usable days of the last 7, minus expenditure. (draft — Ivan to confirm)
+- The estimate is in one of three states, and the chart marks each day with it (Ivan, 2026-12-24, as in the app he uses now):
+  - **On pause**, a square: the estimate is holding. It doesn't move, and waits for more data.
+  - **Updating**, a circle without colour: there is enough data for the estimate to move, but the range is still wide.
+  - **Confident**, a coloured circle: the range is narrow enough to set calories by.
+- The range is shown in all three states. A confident figure may still be on its way to a new value.
+- The width of range that makes an estimate confident is set in task M5a. (draft — Ivan to confirm)
+- **Energy balance** is average intake over the usable days of the last 7, minus expenditure. (confirmed by Ivan, 2026-12-24)
 - The estimate is **holding** when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. While holding it doesn't move, and the app shows that it is holding (Q22).
-- It starts from the imported history. A user without one types a starting figure. The app doesn't ask for age, sex or height (Q22).
+- The 7 days of intake end the day before the day estimated, because today's intake is never usable (Ivan, 2026-12-24). The 14 days of weigh-ins still include the day itself, so a weigh-in entered today counts at once. (draft — Ivan to confirm)
+- The expenditure chart and its figures show the new estimate as soon as a weigh-in is saved (Ivan, 2026-12-24).
+- It starts from a formula (Ivan, 2026-12-24; ADR 0006, which changes Q22). Before the first estimate the app asks for sex, age, height and activity level; weight is the first weigh-in.
+  - At rest: 10 × weight in kg + 6.25 × height in cm − 5 × age, plus 5 for a man or minus 161 for a woman. The start is that times the activity level: 1.2 mostly sitting, 1.375 lightly active, 1.55 moderately active, 1.725 very active, 1.9 extremely active. Example: a man of 30, 180 cm and 80 kg, moderately active: 1,780 × 1.55 = 2,759 kcal. (draft — Ivan to confirm: this formula and these levels)
+  - The formula is only the start. From then on the estimate moves by intake and weight, and nobody types a starting figure. With an imported history it starts from the formula on the history's first day. (draft — Ivan to confirm)
+  - The app keeps sex, year of birth, height and activity level, and the user can correct them in Profile. Height is 100 to 250 cm and age 18 to 100. (draft — Ivan to confirm)
 
 ### Goal and targets
 
@@ -89,7 +103,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - losing faster than 1% of body weight a week,
   - gaining faster than 0.5% of body weight a week,
   - a target more than 25% below expenditure, or
-  - a target under 1,500 kcal.
+  - a target under 1,500 kcal for a man or under 1,200 kcal for a woman (Ivan, 2026-12-24; ADR 0006).
 
   The warning names the line crossed and lets the user continue. Body weight here is trend weight.
 - **Macro targets** come from a style (Q20). Protein is grams per kg of trend weight, fat is a share of the target calories, carbs are what is left; each is rounded to 5 g; the targets are the same every day of the week.
@@ -122,6 +136,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Import
 
 - Ivan's history comes from his current app's export: each day's scale weight becomes a weigh-in, each day's calories and macros become one imported day total (Q11).
+- The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24).
+- Where the export doesn't say whether a day was partly logged, the import asks the user how such days are counted (Ivan, 2026-12-24). It asks once for the whole import, not day by day. (draft — Ivan to confirm)
+- His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24).
 - The import can be run again with each new export. It refreshes what it imported before (Q26).
 - It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
 - The export's own expenditure and trend figures are not stored.
@@ -135,7 +152,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Account and data
 
 - The user registers with an email address and a password and logs in with the password. A six-digit code sent to the address confirms it once after registering, and resets a forgotten password (ADR 0005).
-- Five wrong passwords in a row lock login for that account for 15 minutes. After 15 wrong code entries in 24 hours no code of that kind is accepted or sent for the account until the 24 hours have passed (draft — Ivan to confirm).
+- Five wrong passwords in a row lock login for that account for 15 minutes. After 15 wrong code entries in 24 hours no code of that kind is accepted or sent for the account until the 24 hours have passed (confirmed by Ivan, 2026-12-24).
+- A password has at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character (Ivan, 2026-12-24).
+- An account whose address isn't confirmed within 24 hours is removed, and the address can be registered again (Ivan, 2026-12-24).
+- A signed-in user can change their password (Ivan, 2026-12-24).
 - The user can export all their data and delete their account.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).
@@ -144,7 +164,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Four tabs: Log, Trends, Library (foods and recipes), Profile (Q32).
 - LiftBig's design: one accent colour, numbers in the condensed face, bottom tabs, bottom sheets, no floating button, touch targets of at least 44 px, text contrast of at least 4.5:1, dark by default with a light theme.
-- Protein, fat and carbs each have their own colour, the same everywhere.
+- Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
 
 ### Not in the MVP
 

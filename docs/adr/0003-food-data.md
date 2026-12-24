@@ -1,6 +1,6 @@
 # 0003. Food data: own foods and Open Food Facts' UK products
 
-- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22; this record's wording awaits his confirmation)
+- **Status:** Accepted (Ivan, 2026-12-24; the decisions are his, from the plan review of 2026-12-22. The open question for task M8a stands and is answered there as an addendum)
 - **Date:** 2026-12-22
 
 ## Context
