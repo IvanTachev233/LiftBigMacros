@@ -6,6 +6,7 @@ import { ClientModule } from './client/client.module';
 import { databaseConfig } from './config/database.config';
 import { HealthModule } from './health/health.module';
 import { UsersModule } from './users/users.module';
+import { WeighInsModule } from './weigh-ins/weigh-ins.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     AuthModule,
     UsersModule,
+    WeighInsModule,
   ],
 })
 export class AppModule {}
