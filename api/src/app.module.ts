@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { ClientModule } from './client/client.module';
 import { databaseConfig } from './config/database.config';
 import { HealthModule } from './health/health.module';
 import { UsersModule } from './users/users.module';
@@ -11,6 +12,7 @@ import { UsersModule } from './users/users.module';
     // database.config.ts has already loaded .env into the environment
     ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
     TypeOrmModule.forRoot(databaseConfig),
+    ClientModule,
     HealthModule,
     AuthModule,
     UsersModule,
