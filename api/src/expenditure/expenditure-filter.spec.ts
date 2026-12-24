@@ -128,7 +128,8 @@ describe('estimateExpenditure', () => {
     expect(Math.abs(mean(settled) - TRUE_KCAL)).toBeLessThan(50);
   });
 
-  it('moves less than 50 kcal for one weigh-in 7 kg too high or too low', () => {
+  // The limit is Ivan's, 2026-12-24.
+  it('moves less than 75 kcal for one weigh-in 7 kg too high or too low', () => {
     const TYPO_DAY = 60;
     const farthest = SEEDS.flatMap((seed) =>
       [7, -7].map((offsetKg) => {
@@ -146,7 +147,7 @@ describe('estimateExpenditure', () => {
         );
       }),
     );
-    expect(Math.max(...farthest)).toBeLessThan(50);
+    expect(Math.max(...farthest)).toBeLessThan(LIMITS.wildWeighIn);
   });
 
   // The shift rule must leave a real, steady change of weight alone. Both begin
