@@ -24,7 +24,7 @@ LiftBig Macros looks like LiftBig, so its theme and a few shared components are 
 
 | File | Change |
 | --- | --- |
-| `src/global.scss` | Without the styles Macros has no use for: set inputs, section title, cards, date pickers, exercise names, the personal-best trophy, and the import of `_workout.scss`. The links in `.auth-footer` have a touch target of at least 44 px |
+| `src/global.scss` | Without the styles Macros has no use for: set inputs, section title, cards, date pickers, exercise names, the personal-best trophy, and the import of `_workout.scss`. Loads Macros' own `_macro-colours.scss`. The links in `.auth-footer` have a touch target of at least 44 px |
 | `src/app/core/theme.service.ts` | Without the native status bar; stores the choice under `macros-theme` |
 | `src/app/core/auth.service.ts` | Email and password only, with no name, role, consents or invitations; no waiting changes or sessions without a refresh token; takes over a session another tab renewed and ends with it when another tab signs out; asks the API for the signed-in user |
 | `src/app/core/auth.interceptor.ts` | Sends the token to this app's API only |
@@ -43,7 +43,7 @@ LiftBig Macros looks like LiftBig, so its theme and a few shared components are 
 
 ## Written for Macros
 
-`src/app/core/pending-email.ts` and its spec; `src/app/core/account-form.ts` (the checks and messages Login, Register and Reset password share); `src/app/core/wrong-tries.ts` and its spec (the messages after too many wrong passwords or codes); `src/app/shared/page.testing.ts` (the page specs' helper); the Log, Trends and Library pages in `src/app/pages/` with `empty-tabs.spec.ts`; `src/app/app-routing.module.ts` and its spec, on the pattern of LiftBig's; `src/app/pages/profile/profile.page.spec.ts`; `src/theme/theme.spec.ts`; `src/environments/environment.ts`; `proxy.conf.json`; `.gitignore`.
+`src/app/core/pending-email.ts` and its spec; `src/app/core/account-form.ts` (the checks and messages Login, Register and Reset password share); `src/app/core/wrong-tries.ts` and its spec (the messages after too many wrong passwords or codes); `src/app/shared/page.testing.ts` (the page specs' helper); the Log, Trends and Library pages in `src/app/pages/` with `empty-tabs.spec.ts`; `src/app/app-routing.module.ts` and its spec, on the pattern of LiftBig's; `src/app/pages/profile/profile.page.spec.ts`; `src/theme/_macro-colours.scss` (the colours of protein, fat and carbs, loaded from `src/global.scss`) and `macro-colours.spec.ts`; `src/theme/colour.testing.ts` (the colour maths of the theme's specs) and its spec; `src/theme/theme.spec.ts`; `src/environments/environment.ts`; `proxy.conf.json`; `.gitignore`.
 
 ## Left out
 

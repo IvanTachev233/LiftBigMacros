@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { LoginPage } from '../app/pages/login/login.page';
 import { ProfilePage } from '../app/pages/profile/profile.page';
 import { TabsPage } from '../app/pages/tabs/tabs.page';
+import { contrast } from './colour.testing';
 
 /** Every style rule on the page, those inside @media and the like included */
 function styleRules(): CSSStyleRule[] {
@@ -15,19 +16,6 @@ function styleRules(): CSSStyleRule[] {
     });
   Array.from(document.styleSheets).forEach((sheet) => visit(sheet.cssRules));
   return found;
-}
-
-/** Relative luminance (WCAG 2) of a #rrggbb colour */
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5]
-    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
 }
 
 /**
