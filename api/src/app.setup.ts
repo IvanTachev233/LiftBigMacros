@@ -6,6 +6,7 @@ import {
   INestApplication,
   Logger,
   ValidationPipe,
+  type ValidationPipeOptions,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { QueryFailedError } from 'typeorm';
@@ -31,12 +32,18 @@ class QueryFailedFilter extends BaseExceptionFilter {
   }
 }
 
+// Bodies are checked against their DTO; fields it doesn't name are dropped.
+// Also used by test/validation-messages.ts
+export const VALIDATION: ValidationPipeOptions = {
+  whitelist: true,
+  transform: true,
+};
+
 // What must be the same in production and in the e2e tests: main.ts and
 // test/e2e-app.ts both call this before the app listens.
 export function configureApp(app: INestApplication): void {
   // The built app is served from the same address (plan review Q24)
   app.setGlobalPrefix('api');
-  // Bodies are checked against their DTO; fields it doesn't name are dropped
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(new ValidationPipe(VALIDATION));
   app.useGlobalFilters(new QueryFailedFilter(app.getHttpAdapter()));
 }
