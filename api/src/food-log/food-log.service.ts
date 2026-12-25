@@ -6,22 +6,34 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import type { CalendarDate } from '../expenditure/day';
-import { noSuchFood, per100gOf } from '../foods/foods.service';
+import {
+  foodCopy,
+  noSuchFood,
+  per100gOf,
+  type Per100gColumns,
+} from '../foods/foods.service';
 import {
   roundTo,
   sumOf,
   valuesForGrams,
+  valuesOfPart,
   type PartialValues,
   type Values,
 } from '../foods/nutrition';
 import { OwnFoodServing } from '../foods/own-food-serving.entity';
 import { OwnFood } from '../foods/own-food.entity';
+import { RecipeIngredient } from '../recipes/recipe-ingredient.entity';
+import { Recipe } from '../recipes/recipe.entity';
+import { noSuchRecipe, totalsOf } from '../recipes/recipes.service';
 import { LogDay } from './log-day.entity';
 import {
   MAX_ENTRY_GRAMS,
+  MAX_QUICK_ADD_KCAL,
+  MAX_QUICK_ADD_MACRO,
   type ChangeEntryDto,
   type LogFoodDto,
   type LogQuickAddDto,
+  type LogRecipeDto,
   type QuickAddDto,
 } from './log-entry.dto';
 import { LogEntry, LogEntryKind } from './log-entry.entity';
@@ -36,6 +48,14 @@ export interface EntryView extends PartialValues {
   foodId: string | null;
   grams: number | null;
   serving: { name: string; grams: number; count: number } | null;
+  recipeId: string | null;
+  /** The recipe as it was when it was logged, and how much of it */
+  recipe: {
+    servings: number;
+    cookedGrams: number | null;
+    /** How many were logged; null when it was weighed */
+    servingCount: number | null;
+  } | null;
 }
 
 export interface DayView {
@@ -45,7 +65,17 @@ export interface DayView {
   entries: EntryView[];
 }
 
-type Per100gColumns = Parameters<typeof per100gOf>[0];
+// An entry's copy of a whole recipe
+type RecipeCopy = Pick<LogEntry, 'recipeCookedGrams'> & {
+  [
+    Column in
+      | 'recipeServings'
+      | 'recipeKcal'
+      | 'recipeProteinG'
+      | 'recipeFatG'
+      | 'recipeCarbsG'
+  ]: number;
+};
 
 @Injectable()
 export class FoodLogService {
@@ -98,21 +128,48 @@ export class FoodLogService {
         lock: { mode: 'pessimistic_read' },
       });
       if (!food) throw noSuchFood();
-      const copy: Per100gColumns = {
-        kcalPer100g: food.kcalPer100g,
-        proteinPer100g: food.proteinPer100g,
-        fatPer100g: food.fatPer100g,
-        carbsPer100g: food.carbsPer100g,
-      };
+      const copy = foodCopy(food);
       return this.add(manager, {
         userId,
         date: dto.date,
         time: dto.time,
         kind: LogEntryKind.FOOD,
-        name: food.name,
         foodId: food.id,
         ...copy,
         ...(await this.amountOf(manager, userId, dto, copy)),
+      });
+    });
+  }
+
+  logRecipe(userId: string, dto: LogRecipeDto): Promise<EntryView> {
+    return this.dataSource.transaction(async (manager) => {
+      // Locked as a food is, and before its ingredients are read: a change of
+      // the recipe locks it first too
+      const recipe = await manager.findOne(Recipe, {
+        where: { id: dto.recipeId, userId },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!recipe) throw noSuchRecipe();
+      const totals = totalsOf(
+        await manager.findBy(RecipeIngredient, { recipeId: recipe.id }),
+      );
+      const copy: RecipeCopy = {
+        recipeServings: recipe.servings,
+        recipeCookedGrams: recipe.cookedGrams,
+        recipeKcal: totals.kcal,
+        recipeProteinG: totals.proteinG,
+        recipeFatG: totals.fatG,
+        recipeCarbsG: totals.carbsG,
+      };
+      return this.add(manager, {
+        userId,
+        date: dto.date,
+        time: dto.time,
+        kind: LogEntryKind.RECIPE,
+        name: recipe.name,
+        recipeId: recipe.id,
+        ...copy,
+        ...recipeAmount(copy, dto),
       });
     });
   }
@@ -176,7 +233,8 @@ export class FoodLogService {
   }
 }
 
-const noSuchEntry = () => new NotFoundException('There is no such entry');
+export const noSuchEntry = () =>
+  new NotFoundException('There is no such entry');
 
 function weighed(copy: Per100gColumns, grams: number) {
   return {
@@ -188,23 +246,87 @@ function weighed(copy: Per100gColumns, grams: number) {
   };
 }
 
+// To three decimal places. A serving's weight times its count never has more. A
+// part of a recipe can have more, but its weight is only for showing
+function knownWeight(grams: number): number {
+  const weight = roundTo(grams, 3);
+  if (weight > MAX_ENTRY_GRAMS) {
+    throw new BadRequestException(`An entry is at most ${MAX_ENTRY_GRAMS} g`);
+  }
+  return weight;
+}
+
 function served(
   copy: Per100gColumns,
   servingName: string,
   servingGrams: number,
   servingCount: number,
 ) {
-  // As many decimal places as the two have together
-  const grams = roundTo(servingGrams * servingCount, 3);
-  if (grams > MAX_ENTRY_GRAMS) {
-    throw new BadRequestException(`An entry is at most ${MAX_ENTRY_GRAMS} g`);
-  }
   return {
-    ...weighed(copy, grams),
+    ...weighed(copy, knownWeight(servingGrams * servingCount)),
     servingName,
     servingGrams,
     servingCount,
   };
+}
+
+/**
+ * A part of a recipe, by grams or else by servings. Worked out from the whole
+ * recipe: its values per serving or per 100 g are already rounded. An entry can
+ * go from one to the other (draft — Ivan to confirm).
+ */
+function recipeAmount(
+  copy: RecipeCopy,
+  { grams, servingCount }: Pick<LogRecipeDto, 'grams' | 'servingCount'>,
+) {
+  const { recipeServings, recipeCookedGrams } = copy;
+  if (grams != null) {
+    if (recipeCookedGrams === null) {
+      throw new BadRequestException(
+        'This recipe has no cooked weight, so it can only be logged by servings',
+      );
+    }
+    return {
+      grams,
+      servingCount: null,
+      ...recipePart(copy, grams, recipeCookedGrams),
+    };
+  }
+  // The DTO let through one of the two
+  const count = servingCount!;
+  return {
+    grams:
+      recipeCookedGrams === null
+        ? null
+        : knownWeight((recipeCookedGrams * count) / recipeServings),
+    servingCount: count,
+    ...recipePart(copy, count, recipeServings),
+  };
+}
+
+// At most what a quick add can have (draft — Ivan to confirm). A whole recipe can
+// come to far more than one entry should, or than an entry's columns can hold
+function recipePart(copy: RecipeCopy, part: number, whole: number): Values {
+  const values = valuesOfPart(
+    {
+      kcal: copy.recipeKcal,
+      proteinG: copy.recipeProteinG,
+      fatG: copy.recipeFatG,
+      carbsG: copy.recipeCarbsG,
+    },
+    part,
+    whole,
+  );
+  const { kcal, proteinG, fatG, carbsG } = values;
+  if (
+    kcal > MAX_QUICK_ADD_KCAL ||
+    Math.max(proteinG, fatG, carbsG) > MAX_QUICK_ADD_MACRO
+  ) {
+    throw new BadRequestException(
+      `An entry of a recipe is at most ${MAX_QUICK_ADD_KCAL} kcal and ${MAX_QUICK_ADD_MACRO} g of each macro`,
+    );
+  }
+  return values;
 }
 
 function quickAddColumns(dto: QuickAddDto) {
@@ -219,7 +341,7 @@ function quickAddColumns(dto: QuickAddDto) {
 
 /**
  * The columns another amount changes, worked out from the entry's own copy:
- * the food may have changed since, or be gone.
+ * the food or recipe may have changed since, or be gone.
  */
 function changedAmount(
   entry: LogEntry,
@@ -235,7 +357,12 @@ function changedAmount(
   if (quickAdd) {
     throw new BadRequestException('This entry is not a quick add');
   }
-  // A food's entry always has them: a check on the table sees to it
+  if (entry.kind === LogEntryKind.RECIPE) {
+    if (grams === undefined && servingCount === undefined) return {};
+    // It always has the copy: a check on the table sees to it
+    return recipeAmount(entry as RecipeCopy, { grams, servingCount });
+  }
+  // A food's entry always has its values per 100 g, by the same check
   const copy = entry as Per100gColumns;
   // No longer a number of servings (draft — Ivan to confirm)
   if (grams !== undefined) return weighed(copy, grams);
@@ -247,7 +374,7 @@ function changedAmount(
 }
 
 function toView(entry: LogEntry): EntryView {
-  const { servingName, servingGrams, servingCount } = entry;
+  const { servingName, servingGrams, servingCount, recipeServings } = entry;
   return {
     id: entry.id,
     date: entry.date,
@@ -259,6 +386,15 @@ function toView(entry: LogEntry): EntryView {
     serving:
       servingName !== null && servingGrams !== null && servingCount !== null
         ? { name: servingName, grams: servingGrams, count: servingCount }
+        : null,
+    recipeId: entry.recipeId,
+    recipe:
+      recipeServings !== null
+        ? {
+            servings: recipeServings,
+            cookedGrams: entry.recipeCookedGrams,
+            servingCount,
+          }
         : null,
     kcal: entry.kcal,
     proteinG: entry.proteinG,

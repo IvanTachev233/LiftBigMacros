@@ -9,7 +9,10 @@ export const LAST_DATE: CalendarDate = '2199-12-31';
 
 const yearOf = (date: CalendarDate) => date.slice(0, 4);
 
-function isCalendarDate(value: unknown): value is CalendarDate {
+/** Which dates the API takes, for the messages that say so */
+export const ALLOWED_DATES = `between ${yearOf(FIRST_DATE)} and ${yearOf(LAST_DATE)}, written as YYYY-MM-DD`;
+
+export function isCalendarDate(value: unknown): value is CalendarDate {
   if (typeof value !== 'string') return false;
   try {
     // Throws for anything that is not a real date as YYYY-MM-DD
@@ -27,7 +30,7 @@ export function IsCalendarDate(): PropertyDecorator {
     validator: {
       validate: isCalendarDate,
       defaultMessage: (args?: ValidationArguments) =>
-        `${args?.property} must be a real date between ${yearOf(FIRST_DATE)} and ${yearOf(LAST_DATE)}, written as YYYY-MM-DD`,
+        `${args?.property} must be a real date ${ALLOWED_DATES}`,
     },
   });
 }

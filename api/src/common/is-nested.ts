@@ -37,13 +37,16 @@ export function IsNested(dto: () => Type<object>): PropertyDecorator {
 /**
  * A list of up to `most` objects with their own checks. An element that is not
  * an object is checked as one with nothing in it: the messages then name its
- * place in the list, and a list inside the list is not walked into.
+ * place in the list, and a list inside the list is not walked into. With a
+ * `least`, a list that is too short or left out is refused as well.
  */
 export function IsNestedList(
   dto: () => Type<object>,
   most: number,
+  least = 0,
 ): PropertyDecorator {
-  const message = `$property must be a list of at most ${most}`;
+  const size = least > 0 ? `${least} to ${most}` : `at most ${most}`;
+  const message = `$property must be a list of ${size}`;
   return all(
     Nested(dto),
     Transform(({ value }: { value: unknown }) =>
@@ -51,14 +54,17 @@ export function IsNestedList(
         ? value.map((item: unknown) => (isObject(item) ? item : new (dto())()))
         : value,
     ),
-    // Refuses text and numbers; the next check, what is left
+    // Refuses text, numbers and null; the next check, what is left
     ValidateNested({ message }),
     ValidateBy(
       {
-        name: 'isListOfAtMost',
+        name: 'isListOfSize',
         validator: {
-          validate: (value: unknown) =>
-            Array.isArray(value) ? value.length <= most : !isObject(value),
+          validate: (value: unknown) => {
+            if (value === undefined) return least === 0;
+            if (!Array.isArray(value)) return !isObject(value);
+            return value.length >= least && value.length <= most;
+          },
         },
       },
       { message },

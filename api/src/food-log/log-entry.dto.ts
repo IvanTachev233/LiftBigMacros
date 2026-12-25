@@ -7,6 +7,7 @@ import {
   ValidationArguments,
 } from 'class-validator';
 import { IsCalendarDate } from '../common/calendar-date';
+import { given, HasExactlyOne } from '../common/has-exactly-one';
 import { IsBetween } from '../common/is-between';
 import { IsDecimal } from '../common/is-decimal';
 import { IsNested } from '../common/is-nested';
@@ -20,8 +21,9 @@ const MIN_ENTRY_GRAMS = 0.1;
 const MIN_SERVING_COUNT = 0.01;
 const MAX_SERVING_COUNT = 100;
 const SERVING_COUNT_PLACES = 2;
-const MAX_QUICK_ADD_KCAL = 10_000;
-const MAX_QUICK_ADD_MACRO = 1000;
+// Of an entry of a recipe too
+export const MAX_QUICK_ADD_KCAL = 10_000;
+export const MAX_QUICK_ADD_MACRO = 1000;
 
 // HH:MM, without seconds (draft — Ivan to confirm)
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -41,8 +43,6 @@ function IsTimeOfDay({ optional = false } = {}): PropertyDecorator {
 
 // Left out is fine, null is not: these fields can't be cleared
 const IfGiven = () => ValidateIf((_, value) => value !== undefined);
-
-const given = (value: unknown) => value !== undefined && value !== null;
 
 function HasOneAmount(): PropertyDecorator {
   return ValidateBy({
@@ -101,6 +101,30 @@ export class LogFoodDto {
   @IsDecimal(SERVING_COUNT_PLACES)
   @IsBetween(MIN_SERVING_COUNT, MAX_SERVING_COUNT)
   servingCount?: number | null;
+}
+
+export class LogRecipeDto {
+  @IsCalendarDate()
+  date!: CalendarDate;
+
+  @IsTimeOfDay()
+  time!: string;
+
+  // The amount is checked here, as this field is always there
+  @HasExactlyOne('servingCount', 'grams')
+  @IsUUID('all', { message: 'recipeId must be an id' })
+  recipeId!: string;
+
+  @IsOptional()
+  @IsDecimal(SERVING_COUNT_PLACES)
+  @IsBetween(MIN_SERVING_COUNT, MAX_SERVING_COUNT)
+  servingCount?: number | null;
+
+  // Of the cooked recipe
+  @IsOptional()
+  @IsDecimal(TYPED_PLACES)
+  @IsBetween(MIN_ENTRY_GRAMS, MAX_ENTRY_GRAMS)
+  grams?: number | null;
 }
 
 export class QuickAddDto {

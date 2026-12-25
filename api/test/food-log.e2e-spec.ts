@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import {
+  answerAfter,
   Api,
   apiFor,
   BAR,
@@ -12,25 +13,12 @@ import {
   EntryBody,
   FoodBody,
   messageOf,
+  NOTHING,
   OATS,
 } from './api-call';
 import { createE2eApp, E2eUser, registerAndLogin } from './e2e-app';
 
 const DATE = '2026-03-01';
-const NOTHING = { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 };
-
-// Until some query on the e2e database waits for another's lock
-async function untilOneWaits(dataSource: DataSource): Promise<void> {
-  for (let tries = 0; tries < 200; tries++) {
-    const waiting: unknown[] = await dataSource.query(
-      `SELECT 1 FROM pg_stat_activity
-       WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-    );
-    if (waiting.length > 0) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error('No query waited for a lock');
-}
 
 // Log entries and days through HTTP and the real database
 describe('Food log (e2e)', () => {
@@ -88,6 +76,8 @@ describe('Food log (e2e)', () => {
         foodId: food.id,
         grams: 45.5,
         serving: null,
+        recipeId: null,
+        recipe: null,
         kcal: 168.4,
         proteinG: 5.9,
         fatG: 3.2,
@@ -236,6 +226,8 @@ describe('Food log (e2e)', () => {
         foodId: null,
         grams: null,
         serving: null,
+        recipeId: null,
+        recipe: null,
         kcal: 250,
         proteinG: null,
         fatG: null,
@@ -454,32 +446,19 @@ describe('Food log (e2e)', () => {
     // deletion is still open, and the deletion then goes through
     it('answer 404, not 500, for a food being deleted', async () => {
       const food = await createFood(api, BAR);
-      const dataSource = app.get(DataSource);
-      const deletion = dataSource.createQueryRunner();
-      try {
-        await deletion.startTransaction();
-        await deletion.query('DELETE FROM "own_food" WHERE "id" = $1', [
-          food.id,
-        ]);
-        const logging = api
-          .post('/log-entries/food', {
-            date: DATE,
-            time: '08:30',
-            foodId: food.id,
-            grams: 28,
-          })
-          .then((res) => res);
-        await untilOneWaits(dataSource);
-        await deletion.commitTransaction();
-
-        const res = await logging;
-        expect(res.status).toBe(404);
-        expect(messageOf(res)).toBe('There is no such food');
-      } finally {
-        // Still open when something above failed before the commit
-        if (deletion.isTransactionActive) await deletion.rollbackTransaction();
-        await deletion.release();
-      }
+      const res = await answerAfter(
+        app,
+        'DELETE FROM "own_food" WHERE "id" = $1',
+        food.id,
+        api.post('/log-entries/food', {
+          date: DATE,
+          time: '08:30',
+          foodId: food.id,
+          grams: 28,
+        }),
+      );
+      expect(res.status).toBe(404);
+      expect(messageOf(res)).toBe('There is no such food');
     });
 
     it('replace a food one after the other', async () => {
@@ -499,7 +478,7 @@ describe('Food log (e2e)', () => {
     });
   });
 
-  it('keeps the largest entries there can be', async () => {
+  it('keeps the largest entry by weight, by servings and by count', async () => {
     const food = await createFood(api, {
       name: 'Most of everything',
       nutrition: {
@@ -571,10 +550,36 @@ describe('Food log (e2e)', () => {
     const serving = { servingName: 'Bar', servingGrams: 50, servingCount: 1 };
     const quick = { kind: 'QUICK_ADD', kcal: 200 };
 
+    const wholeRecipe = {
+      recipeServings: 3,
+      recipeKcal: 600,
+      recipeProteinG: 45,
+      recipeFatG: 15,
+      recipeCarbsG: 60,
+    };
+    const cooked = { recipeCookedGrams: 300, grams: 100 };
+    const recipe = {
+      kind: 'RECIPE',
+      name: 'Porridge',
+      servingCount: 1,
+      ...wholeRecipe,
+      kcal: 200,
+      proteinG: 15,
+      fatG: 5,
+      carbsG: 20,
+    };
+
     it('can be a food, weighed or by servings, or a quick add', async () => {
       await insert(food);
       await insert({ ...food, ...serving });
       await insert(quick);
+      expect((await day()).entries).toHaveLength(3);
+    });
+
+    it('can be a recipe by servings, or by weight when it has one', async () => {
+      await insert(recipe);
+      await insert({ ...recipe, ...cooked });
+      await insert({ ...recipe, ...cooked, servingCount: null });
       expect((await day()).entries).toHaveLength(3);
     });
 
@@ -587,6 +592,28 @@ describe('Food log (e2e)', () => {
       ['a quick add with a weight', { ...quick, grams: 50 }],
       ['a quick add with values per 100 g', { ...quick, ...per100g }],
       ['a quick add with a serving', { ...quick, ...serving }],
+      ['a food with values of a recipe', { ...food, ...wholeRecipe }],
+      ['a food with a cooked weight', { ...food, recipeCookedGrams: 300 }],
+      ['a quick add with values of a recipe', { ...quick, ...wholeRecipe }],
+      [
+        'a quick add with a cooked weight',
+        { ...quick, recipeCookedGrams: 300 },
+      ],
+      ['a recipe without a name', { ...recipe, name: null }],
+      ['a recipe without its servings', { ...recipe, recipeServings: null }],
+      [
+        'a recipe without a value of the whole',
+        { ...recipe, recipeFatG: null },
+      ],
+      ['a recipe without a macro', { ...recipe, fatG: null }],
+      ['a recipe without an amount', { ...recipe, servingCount: null }],
+      ['a recipe with a serving of a food', { ...recipe, ...serving }],
+      ['a recipe with values per 100 g', { ...recipe, ...per100g }],
+      ['a recipe with grams but no cooked weight', { ...recipe, grams: 100 }],
+      [
+        'a recipe with a cooked weight but no grams',
+        { ...recipe, recipeCookedGrams: 300 },
+      ],
     ])('cannot be %s', async (_, columns) => {
       await expect(insert(columns)).rejects.toThrow('check constraint');
     });
@@ -696,6 +723,7 @@ describe('Food log (e2e)', () => {
     await request(server).put(`/api/days/${DATE}/partly-logged`).expect(401);
     await request(server).post('/api/log-entries/food').expect(401);
     await request(server).post('/api/log-entries/quick-add').expect(401);
+    await request(server).post('/api/log-entries/recipe').expect(401);
     await request(server).patch(entry).expect(401);
     await request(server).delete(entry).expect(401);
   });

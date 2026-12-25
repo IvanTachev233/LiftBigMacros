@@ -4,12 +4,14 @@ import {
   ChangeEntryDto,
   LogFoodDto,
   LogQuickAddDto,
+  LogRecipeDto,
   PartlyLoggedDto,
 } from './log-entry.dto';
 
 const when = { date: '2026-03-01', time: '08:30' };
 const foodId = 'b6f7c1de-0000-4000-8000-000000000001';
 const servingId = 'b6f7c1de-0000-4000-8000-000000000002';
+const recipeId = 'b6f7c1de-0000-4000-8000-000000000003';
 
 const AMOUNT = 'Give either grams, or servingId with servingCount';
 const DATE =
@@ -87,6 +89,47 @@ describe('LogFoodDto', () => {
     expect(await check({ servingId: 7, servingCount: 1 })).toEqual([
       'servingId must be an id',
     ]);
+  });
+});
+
+describe('LogRecipeDto', () => {
+  const check = (changes: object) =>
+    messagesFor(LogRecipeDto, { ...when, recipeId, ...changes });
+
+  it('takes a number of servings, or grams', async () => {
+    for (const amount of [
+      { servingCount: 0.01 },
+      { servingCount: 100 },
+      { grams: 0.1 },
+      { grams: 10_000, servingCount: null },
+    ]) {
+      expect(await check(amount)).toEqual([]);
+    }
+  });
+
+  it('refuses no amount and both', async () => {
+    for (const amount of [{}, { grams: 200, servingCount: 2 }]) {
+      expect(await check(amount)).toEqual([
+        'servingCount or grams must be given, not both',
+      ]);
+    }
+  });
+
+  it.each<[object, string]>([
+    [{ servingCount: 0 }, 'servingCount must be between 0.01 and 100'],
+    [{ servingCount: 100.01 }, 'servingCount must be between 0.01 and 100'],
+    [
+      { servingCount: 0.333 },
+      'servingCount must be a number with at most 2 decimal places',
+    ],
+    [{ grams: 0 }, 'grams must be between 0.1 and 10000'],
+    [{ grams: 10_000.1 }, 'grams must be between 0.1 and 10000'],
+    [{ grams: 1.25 }, 'grams must be a number with at most 1 decimal place'],
+    [{ grams: 5, recipeId: 'porridge' }, 'recipeId must be an id'],
+    [{ grams: 5, date: '2026-02-30' }, DATE],
+    [{ grams: 5, time: '24:00' }, TIME],
+  ])('refuses %j', async (changes, message) => {
+    expect(await check(changes)).toEqual([message]);
   });
 });
 
