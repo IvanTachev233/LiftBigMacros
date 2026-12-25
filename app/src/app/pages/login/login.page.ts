@@ -7,6 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { accountError } from '../../core/account-form';
 import { AuthService } from '../../core/auth.service';
 import { PendingEmail } from '../../core/pending-email';
+import { TokenStore } from '../../core/token-store';
 import { wrongTriesError } from '../../core/wrong-tries';
 
 // Log in: wordmark, email and password (with a show toggle and "Forgot
@@ -23,6 +24,8 @@ export class LoginPage {
   private authService = inject(AuthService);
   private pendingEmail = inject(PendingEmail);
   private router = inject(Router);
+  /** Why someone who didn't sign out is here */
+  protected readonly storageUnreadable = inject(TokenStore).unreadable;
 
   email = '';
   password = '';

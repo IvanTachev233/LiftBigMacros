@@ -1,8 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
-import { EMPTY, Observable, catchError, filter, of, tap, throwError } from 'rxjs';
+import { Injectable, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { EMPTY, Observable, catchError, filter, from, map, of, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
+import { isUnreachable } from './connection.service';
+import { LastDayService } from './last-day.service';
 import { localDay } from './local-date';
 import { PartialValues, Values, sumOf } from './nutrition';
 
@@ -56,6 +58,8 @@ interface DayChange {
 
 interface UserLog {
   loaded: WritableSignal<LoggedDay | null>;
+  /** The loaded day is the one kept on the phone, not an answer */
+  fromPhone: WritableSignal<boolean>;
   /** Deleted, or waiting for it: an answer from before the delete still has them */
   hidden: WritableSignal<ReadonlySet<string>>;
   /** Every change so far, for answers to requests older than it */
@@ -72,6 +76,7 @@ interface UserLog {
 export class FoodLogService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
+  private lastDay = inject(LastDayService);
   private entriesUrl = `${environment.apiUrl}/log-entries`;
 
   private userId = computed(() => this.authService.currentUser()?.id);
@@ -79,7 +84,7 @@ export class FoodLogService {
   /** New and empty for each user */
   private log = computed<UserLog>(() => {
     this.userId();
-    return { loaded: signal(null), hidden: signal(new Set<string>()), changes: [] };
+    return { loaded: signal(null), fromPhone: signal(false), hidden: signal(new Set<string>()), changes: [] };
   });
 
   private shownDate = signal(localDay());
@@ -95,16 +100,51 @@ export class FoodLogService {
     return { ...day, entries, totals: sumOf(entries) };
   });
 
+  /** The shown day is the one kept on the phone, as the API could not be reached */
+  readonly fromPhone = computed(() => this.log().fromPhone());
+
+  constructor() {
+    // As it is on screen: with what was added, and without what was deleted
+    effect(() => {
+      const userId = this.userId();
+      const day = this.day();
+      if (userId && day) this.lastDay.keep(userId, day);
+    });
+  }
+
   show(date: string) {
     this.shownDate.set(date);
   }
 
-  /** Loads the shown day; one already on screen stays until the answer */
+  /**
+   * Loads the shown day; one already on screen stays until the answer. When the
+   * API can't be reached, the day kept on the phone stands in for it: for its
+   * own date, and for today when the app has just been opened. It is then the
+   * shown day.
+   */
   load(): Observable<unknown> {
     const date = this.date();
+    const opening = !this.log().loaded() && date === localDay();
+    const answer = this.http.get<LoggedDay>(this.dayUrl(date)).pipe(
+      map((day) => ({ day, fromPhone: false })),
+      catchError((error: unknown) => {
+        const userId = this.userId();
+        if (!isUnreachable(error) || !userId || this.day()) return throwError(() => error);
+        return from(this.lastDay.read(userId)).pipe(
+          map((day) => {
+            if (!day || (day.date !== date && !opening)) throw error;
+            return { day, fromPhone: true };
+          }),
+        );
+      }),
+    );
     return this.request(
-      this.http.get<LoggedDay>(this.dayUrl(date)),
-      (log, day, changes) => log.loaded.set(changes.reduce(changeDay, day)),
+      answer,
+      (log, { day, fromPhone }, changes) => {
+        log.loaded.set(changes.reduce(changeDay, day));
+        log.fromPhone.set(fromPhone);
+        this.show(day.date);
+      },
       () => this.date() === date,
     );
   }

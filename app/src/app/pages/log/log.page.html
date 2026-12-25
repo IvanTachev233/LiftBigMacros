@@ -23,6 +23,10 @@
   />
 
   @if (day(); as day) {
+    @if (fromPhone()) {
+      <!-- (wording: draft — Ivan to confirm) -->
+      <p class="from-phone text-secondary">This is the day as it was last loaded.</p>
+    }
     @if (day.partlyLogged) {
       <!-- (wording: draft — Ivan to confirm) -->
       <p class="partly-logged text-secondary">

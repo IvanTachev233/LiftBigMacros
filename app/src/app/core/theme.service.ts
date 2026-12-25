@@ -1,4 +1,6 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
+import { SystemBarsStyle } from '@capacitor/core';
+import { SYSTEM_BARS, pageReachesUnderBars } from './native';
 
 export type ThemeSetting = 'dark' | 'light' | 'system';
 
@@ -14,6 +16,7 @@ const isSetting = (value: unknown): value is ThemeSetting =>
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private document = inject(DOCUMENT);
+  private systemBars = inject(SYSTEM_BARS);
   private systemDark: MediaQueryList | null = null;
 
   readonly setting = signal<ThemeSetting>('dark');
@@ -42,6 +45,12 @@ export class ThemeService {
     const root = this.document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.classList.toggle('ion-palette-dark', dark);
+    if (this.systemBars) {
+      // Dark = light text for a dark background
+      const darkBehind = dark || !pageReachesUnderBars(navigator.userAgent);
+      const style = darkBehind ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+      this.systemBars.setStyle({ style }).catch(() => undefined);
+    }
   }
 
   // Storage can throw (private mode, blocked site data); the theme then isn't kept

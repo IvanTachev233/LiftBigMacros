@@ -6,6 +6,25 @@ ion-tab-bar {
   --color-selected: var(--accent-text);
   height: 56px;
   padding-top: 4px;
+  // Ionic puts the bar right after the page; this puts it under the notice
+  order: 1;
+}
+
+.no-connection {
+  // Over a full-screen page, which reaches down behind the bars; as Ionic's tab bar
+  position: relative;
+  z-index: 10;
+  margin: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+
+  span {
+    display: block;
+    padding: 8px 16px;
+  }
 }
 
 ion-tab-button {

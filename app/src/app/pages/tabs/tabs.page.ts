@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
+import { ConnectionService } from '../../core/connection.service';
 
 @Component({
   selector: 'app-tabs',
@@ -8,4 +9,6 @@ import { IonicModule } from '@ionic/angular';
   standalone: true,
   imports: [IonicModule],
 })
-export class TabsPage {}
+export class TabsPage {
+  protected readonly offline = inject(ConnectionService).offline;
+}

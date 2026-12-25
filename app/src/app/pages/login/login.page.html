@@ -13,6 +13,10 @@
           {{ notice }}
         </p>
       }
+      @if (storageUnreadable()) {
+        <!-- Doesn't name the storage (Ivan, 2026-12-25) -->
+        <p class="field-error" role="alert">There was an issue. Please try again.</p>
+      }
 
       <ion-input
         class="input-field"

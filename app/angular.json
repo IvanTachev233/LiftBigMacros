@@ -71,6 +71,33 @@
             },
             "ci": {
               "progress": false
+            },
+            "native": {
+              "outputPath": "www-native",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.native.ts"
+                }
+              ]
+            },
+            "native-staging": {
+              "outputPath": "www-native",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.native-staging.ts"
+                }
+              ]
+            },
+            "native-local": {
+              "outputPath": "www-native",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.native-local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

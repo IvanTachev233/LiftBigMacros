@@ -18,6 +18,46 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — The last loaded day without a connection (M2r)
+**Did:** M2r (done, a new row): the installed app keeps the day it loaded last, with what was added and deleted since, and shows it when the API can't be reached. The Log tab loads again by itself when the connection is back. 642 app tests pass; lint and the builds are clean; checked on an emulator in flight mode.
+**Decision:** Claude's: Capacitor's Preferences, as in LiftBig; one day of one user, removed when the session ends, where LiftBig keeps its stored answers for 30 days; nothing kept in a browser, which can't open the app without a connection; back to today once the API answers, so that food doesn't go on an older day by mistake (draft — Ivan to confirm)
+**Problem:** Capacitor's plugin objects seem to have every method, so Angular called a cleanup on the network plugin that doesn't exist. Only tests end the app in that way.
+**Fix:** Angular gets a small object with the two methods the app uses.
+**Learned:** A test that fails before its cleanup can fail the ones after it; clean up first, then check (draft — Ivan to confirm)
+**Next:** Ivan: review and commit the native tasks. M2q waits for Xcode 26.
+
+## 2026-12-25 — No connection (M2p)
+**Did:** M2p (done): while the phone has no connection, a line above the tab bar says that saving isn't possible. Tests now cover an app opened without a connection, which stays signed in also when the access token has run out, and a failed save, which keeps what was typed. Login says so when secure storage couldn't be read. 633 app tests pass; lint and the builds are clean; looked at on an emulator in flight mode in both themes.
+**Decision:** Ivan's: when secure storage can't be read, Login says "There was an issue. Please try again." without naming the storage; the secure storage plugin stays out of Dependabot's version updates. Claude's: LiftBig's network plugin and version; requests are sent all the same, as the phone can be wrong about its connection (draft — Ivan to confirm)
+**Problem:** On the phone the line was there but couldn't be seen, because a full-screen page reaches down behind the bars and covered it. Its test then failed in the full run only, because another spec defines Ionic's own `ion-tabs`, which the app leaves out.
+**Fix:** The line lies over the page, as the tab bar does, with a test that failed first. The test lays the parts out outside `ion-tabs`.
+**Learned:** A text found in the page can still be covered; look at the screen, or ask what is on top at that point (draft — Ivan to confirm)
+**Next:** Keeping the last loaded day on the phone, which Q5 asks for and no task covers. M2q waits for Xcode 26.
+
+## 2026-12-25 — Tokens in the phone's secure storage (M2o)
+**Did:** M2o (done): the installed app keeps both sign-in tokens encrypted, with a key in Android's Keystore, behind the same `TokenStore`; the web build keeps `localStorage`. On an emulator: still signed in after a restart, renewed from the refresh token alone, on Login with damaged values, and nothing left after signing out. 622 app tests pass; lint and the builds are clean.
+**Decision:** LiftBig's plugin and version (ADR 0007). Claude's: storage that can't be read counts as signed out, without a message; the plugin is left out of Dependabot's version updates like Capacitor (draft — Ivan to confirm)
+**Problem:** The plugin brought in a second, newer Capacitor through its iOS part. The session code also reads storage at once to catch up with other tabs, which secure storage can't do.
+**Fix:** `@capacitor/ios` is pinned to 8.5.3, which leaves one Capacitor. The installed app has no other tabs, so there that read finds nothing.
+**Learned:** After adding a plugin, look at how many Capacitor cores are installed; a second one gives no error (draft — Ivan to confirm)
+**Next:** M2p (no connection).
+
+## 2026-12-25 — The Android app signs in (M2n)
+**Did:** M2n (done): the native builds call the API at its full address (production, staging or this Mac), and the API accepts the origins of the Android and iOS apps and no others. On an emulator, against a local API: registered, confirmed with the code, landed on Log, and an expired token was renewed. 1162 unit, 419 e2e and 614 app tests pass; lint, type check and the builds are clean.
+**Decision:** Claude's: native builds go into a folder of their own, the only one Capacitor copies; the page has its own content security policy, since the installed app's files come without the API's; unencrypted calls are allowed to `localhost` only, in debug builds only; the phone may keep the API's answer about its origin for 2 hours (draft — Ivan to confirm)
+**Problem:** The list of endpoints that take no token was put together once, when the file loaded, so a test couldn't check it for each build's address.
+**Fix:** The interceptor now works it out for each request.
+**Learned:** Accepting the app's origin proves nothing about the caller, as every Capacitor app has the same one; the token does (draft — Ivan to confirm)
+**Next:** M2o (tokens in the Keystore), then M2p (no connection).
+
+## 2026-12-25 — The Android app (M2d)
+**Did:** M2d (done): Capacitor in `app/` with an Android project, `com.liftbig.macros`. The bars at the top and bottom of the phone follow the theme, the back button works, and the app has its own icon and splash screen. Looked at on an Android 16 emulator in both themes. 606 app tests pass; lint, the web build and the debug build are clean. The app can't reach the API until M2n.
+**Decision:** Claude's: LiftBig's Capacitor versions, pinned exactly and left out of Dependabot's version updates; Capacitor's own `SystemBars` in place of LiftBig's status bar plugin, as it styles the navigation buttons too; no cloud backup of the app's data, as in LiftBig; an M in place of the L in LiftBig's mark; back on a page with none before it puts the app in the background (draft — Ivan to confirm)
+**Problem:** ADR 0007 said that LiftBig stays on Capacitor 8.2.0, from an old note; it has been on 8.5.3 since October. Drawing behind the system bars, turned on too early, brought up Android's own title bar. On web views before 140 the page doesn't reach under the bars, which stay dark, so the light theme's dark clock couldn't be read.
+**Fix:** The record is corrected. Edge-to-edge is turned on after Capacitor sets the theme. On the older web views the bars' text is always light, with a test that failed first.
+**Learned:** The emulator updated its web view during the check, which hid the older one's fault until it was rolled back (draft — Ivan to confirm)
+**Next:** M2n, so the app can sign in. Ivan: the icon and the back button.
+
 ## 2026-12-25 — The Log and Library tabs, and the import of own foods (M4b, M4c, M8e)
 **Did:** M4b (done): the Log tab with the day as a timeline, the week strip and date picker, the totals, the add flow with recent and own foods, quick add, changing and deleting entries with undo, and the partly-logged mark. M4c (done): the Library tab, with own foods entered per 100 g or per serving. M8e (done): own foods from the export of the app Ivan uses now, through the API only, with one new migration. 1162 unit, 400 e2e and 596 app tests pass; lint, type check and both builds are clean, there is no drift, and the screens were looked at in a browser at 360 px in both themes against the real API.
 **Decision:** Ivan's: import only the foods that have values, with recipes as own foods that can be logged but not changed by ingredient, and list the rest. Claude's, each marked as a draft in the spec or the code: one tap adds the first serving or 100 g; only the latest add can be undone; an imported food is never refreshed; the weight of a recipe that was never weighed is that of its ingredients (draft — Ivan to confirm)

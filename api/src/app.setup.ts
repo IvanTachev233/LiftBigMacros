@@ -39,11 +39,26 @@ export const VALIDATION: ValidationPipeOptions = {
   transform: true,
 };
 
+// Where the installed app's pages run, by Capacitor's defaults: Android, then
+// iOS (ADR 0007). Any other Capacitor app has the same two, so this is no proof
+// of who calls: that is the token, which the app sends itself. No cookies, so
+// no credentials. The web build is served from the API's own address and needs
+// no entry.
+const NATIVE_ORIGINS = ['https://localhost', 'capacitor://localhost'];
+
 // What must be the same in production and in the e2e tests: main.ts and
 // test/e2e-app.ts both call this before the app listens.
 export function configureApp(app: INestApplication): void {
   // The built app is served from the same address (plan review Q24)
   app.setGlobalPrefix('api');
+  app.enableCors({
+    origin: NATIVE_ORIGINS,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
+    // Two hours, the longest Chrome keeps an answer, so that a request doesn't
+    // cost a second one to ask first (draft — Ivan to confirm)
+    maxAge: 7200,
+  });
   app.useGlobalPipes(new ValidationPipe(VALIDATION));
   app.useGlobalFilters(new QueryFailedFilter(app.getHttpAdapter()));
 }

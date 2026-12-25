@@ -6,6 +6,7 @@ import { AlertController, NavController } from '@ionic/angular';
 import { Observable, ReplaySubject, catchError, map, of, share, tap, throwError } from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../environments/environment';
+import { LastDayService } from './last-day.service';
 import { PendingEmail } from './pending-email';
 import { TokenStore } from './token-store';
 
@@ -48,6 +49,7 @@ export class AuthService {
   private router = inject(Router);
   private tokenStore = inject(TokenStore);
   private pendingEmail = inject(PendingEmail);
+  private lastDay = inject(LastDayService);
   private alertController = inject(AlertController);
   private navController = inject(NavController);
 
@@ -308,6 +310,7 @@ export class AuthService {
   private clearSession() {
     this.hold(null, null);
     this.pendingEmail.clear();
+    this.lastDay.clear();
     void this.tokenStore.clear();
   }
 }

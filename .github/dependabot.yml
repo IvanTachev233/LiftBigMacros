@@ -27,6 +27,18 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: typeorm
         update-types: ["version-update:semver-major"]
+      # Pinned to LiftBig's versions and moved with them by hand, after a look at
+      # the system bars on an emulator (ADR 0007). Security updates still come.
+      - dependency-name: "@capacitor/*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+      - dependency-name: "@aparajita/capacitor-secure-storage"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
 
   - package-ecosystem: github-actions
     directory: / # checks .github/workflows; actions are pinned by SHA with the version as a comment

@@ -15,7 +15,7 @@ Facts checked on 2026-12-25:
 - Capacitor 8 needs Android Studio 2025.2.1 and Xcode 26.0 or newer ([environment setup](https://capacitorjs.com/docs/v8/getting-started/environment-setup)). The Mac used for building has a newer Android Studio, but Xcode 16.4.
 - A Capacitor app runs its pages on `https://localhost` on Android and `capacitor://localhost` on iOS by default ([configuration](https://capacitorjs.com/docs/v8/config)). To the API these are other origins.
 - Capacitor's [security guide](https://capacitorjs.com/docs/guides/security) says to keep tokens in the Keychain or Keystore, and its [Preferences page](https://capacitorjs.com/docs/apis/preferences) says that a mobile system may clear `localStorage`.
-- LiftBig stays on Capacitor 8.2.0, because 8.5.x broke the safe-area insets on Android.
+- LiftBig is on Capacitor 8.5.3. (Corrected in task M2d: this record first said 8.2.0, from an old note of LiftBig's about broken safe-area insets on 8.5.x. On 8.5.3 they are right on web views 133 and 159.)
 
 Not checked: Apple's and Google's current rules and prices for test and store releases. Tasks Hh and Hi check them before anything is set up.
 

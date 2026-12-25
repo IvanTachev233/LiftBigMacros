@@ -13,7 +13,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Macros is an app for Android and iOS, built with Ionic, Angular and Capacitor as LiftBig is (Ivan, 2026-12-25; ADR 0007, which changes Q15). Android comes first. (draft — Ivan to confirm)
 - The same app also runs in a browser at `macros.liftbig.co`, and can't be installed from there. (draft — Ivan to confirm)
-- On a phone the session is kept in the system's secure storage.
+- On a phone the session is kept in the system's secure storage. When that can't be read, the app opens on Login and says that there was an issue, without naming the storage (Ivan, 2026-12-25).
+- Android's back button closes an open sheet, or else goes back a page. On a page with none before it, a tab included, it leaves the app, which stays open in the background. (draft — Ivan to confirm)
 
 ### Days and units
 
@@ -35,7 +36,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - An entry is a food with an amount, a recipe with an amount, or a quick add.
 - **An entry keeps a copy of its name and of its calories, protein, fat and carbs at the moment it is logged.** Editing or deleting the food or recipe later never changes a past day (Q30, Q31).
 - Every add, copy and delete can be undone from a short notice (Q29).
-- Saving needs a connection. Without one the app opens, shows the last loaded day, and says that saving isn't possible (Q5).
+- Saving needs a connection. Without one the app opens, shows the last loaded day, and says that saving isn't possible (Q5), in a line above the tab bar for as long as there is none (draft — Ivan to confirm).
+- The phone keeps one day, the last one loaded, with what was added and deleted since, and says so when it shows it. It is removed when the session ends. When the app opened on an older day, it goes to today once there is a connection. The browser keeps none. (draft — Ivan to confirm)
 - An entry's time is hours and minutes. Entries at the same time keep the order they were added in. (confirmed by Ivan, 2026-12-24)
 - A food is logged by weight, 0.1 to 10,000 g, or by servings, 0.01 to 100 of them and at most 10,000 g. Typed grams, calories and macros have at most one decimal place, serving counts two. (confirmed by Ivan, 2026-12-24)
 - An entry's calories and macros are worked out once, rounded to one decimal place, and the day's totals add those rounded values. Changing an entry's amount works them out again from the entry's own copy. (confirmed by Ivan, 2026-12-24)
