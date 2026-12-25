@@ -11,6 +11,7 @@ import { QueryFailedError } from 'typeorm';
 import { configureApp } from '../app.setup';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { REGISTRATION_OPEN } from './registration-open';
 
 // The routes over HTTP with the service faked; test/*.e2e-spec.ts run them on
 // a database
@@ -29,14 +30,22 @@ describe('AuthController', () => {
     logout: jest.fn(),
   };
 
-  beforeAll(async () => {
+  const start = async (registrationOpen: boolean) => {
     const module = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: service }],
+      providers: [
+        { provide: AuthService, useValue: service },
+        { provide: REGISTRATION_OPEN, useValue: registrationOpen },
+      ],
     }).compile();
-    app = module.createNestApplication<INestApplication<App>>();
-    configureApp(app);
-    await app.listen(0, '127.0.0.1');
+    const started = module.createNestApplication<INestApplication<App>>();
+    configureApp(started);
+    await started.listen(0, '127.0.0.1');
+    return started;
+  };
+
+  beforeAll(async () => {
+    app = await start(true);
   });
 
   beforeEach(() => {
@@ -61,14 +70,64 @@ describe('AuthController', () => {
     service.register.mockResolvedValueOnce(next);
     const res = await post('register', {
       email,
-      password: 'secret1',
+      password: 'Secret-1',
       role: 'ADMIN',
     }).expect(201);
     expect(res.body).toEqual(next);
     // Only the fields the route names
     expect({ ...(service.register.mock.calls[0] as object[])[0] }).toEqual({
       email: 'a@example.com',
-      password: 'secret1',
+      password: 'Secret-1',
+    });
+  });
+
+  it('GET registration answers whether registration is open', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/auth/registration')
+      .expect(200);
+    expect(res.body).toEqual({ open: true });
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  describe('while registration is closed', () => {
+    let closedApp: INestApplication<App>;
+
+    beforeAll(async () => {
+      closedApp = await start(false);
+    });
+
+    afterAll(async () => {
+      await closedApp.close();
+    });
+
+    it('GET registration says so', async () => {
+      const res = await request(closedApp.getHttpServer())
+        .get('/api/auth/registration')
+        .expect(200);
+      expect(res.body).toEqual({ open: false });
+    });
+
+    it('POST register answers 403 before it looks at the body', async () => {
+      for (const body of [{ email, password: 'Secret-12' }, {}]) {
+        const res = await request(closedApp.getHttpServer())
+          .post('/api/auth/register')
+          .send(body)
+          .expect(403);
+        expect(res.body).toEqual({
+          statusCode: 403,
+          code: 'REGISTRATION_CLOSED',
+          message: 'Registration is closed.',
+        });
+      }
+      expect(service.register).not.toHaveBeenCalled();
+    });
+
+    it('POST login still reaches the service', async () => {
+      service.login.mockResolvedValueOnce(signedIn);
+      await request(closedApp.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email, password: 'Secret-12' })
+        .expect(200);
     });
   });
 
@@ -97,13 +156,13 @@ describe('AuthController', () => {
     const res = await post('reset-password', {
       email,
       code: '123456',
-      newPassword: 'new-secret',
+      newPassword: 'New-secret-1',
     }).expect(204);
     expect(res.text).toBe('');
     expect(service.resetPassword).toHaveBeenCalledWith(
       'a@example.com',
       '123456',
-      'new-secret',
+      'New-secret-1',
     );
   });
 
@@ -142,16 +201,19 @@ describe('AuthController', () => {
   const at = { email: 'a@example.com' };
   it.each([
     ['register', at],
-    ['register', { password: 'secret1' }],
+    ['register', { password: 'Secret-1' }],
     ['register', { ...at, password: '12345' }],
-    ['register', { ...at, password: 'a'.repeat(73) }],
+    ['register', { ...at, password: 'Secret-1' + 'a'.repeat(65) }],
     ['verify-email', at],
     ['verify-email', { code: '123456' }],
     ['resend-verification', {}],
     ['forgot-password', { email: 'not-an-email' }],
     ['reset-password', { ...at, code: '123456' }],
-    ['reset-password', { ...at, newPassword: 'new-secret' }],
-    ['reset-password', { ...at, code: '1', newPassword: 'a'.repeat(73) }],
+    ['reset-password', { ...at, newPassword: 'New-secret-1' }],
+    [
+      'reset-password',
+      { ...at, code: '1', newPassword: 'Secret-1' + 'a'.repeat(65) },
+    ],
     ['login', at],
     ['login', { password: 'secret1' }],
     ['refresh', {}],

@@ -17,7 +17,7 @@ import {
 describe('Login (e2e)', () => {
   let app: INestApplication<App>;
 
-  const password = 'secret1';
+  const password = 'Secret-1';
   const server = () => app.getHttpServer();
   const login = (email: string, pass = password) =>
     request(server()).post('/api/auth/login').send({ email, password: pass });
@@ -61,6 +61,11 @@ describe('Login (e2e)', () => {
 
     it('can type the email in any case', async () => {
       await login(` ${user.email.toUpperCase()} `).expect(200);
+    });
+
+    it('keeps a password from before the rule for new ones', async () => {
+      const older = await createExistingUser(app, 'secret');
+      await login(older.email, older.password).expect(200);
     });
 
     it('needs the exact password', async () => {
@@ -219,7 +224,7 @@ describe('Login (e2e)', () => {
 
   it('refuses a password that goes on after the 72 bytes bcrypt reads', async () => {
     const email = `e2e-login-${randomUUID()}@example.com`;
-    const longest = 'a'.repeat(72);
+    const longest = password + 'a'.repeat(64);
     await request(server())
       .post('/api/auth/register')
       .send({ email, password: longest })

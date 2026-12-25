@@ -6,22 +6,49 @@ import {
   IsNotEmpty,
   IsString,
   MaxLength,
-  MinLength,
   ValidateBy,
 } from 'class-validator';
 import { normalizeEmail } from '../normalize-email';
+import {
+  MIN_PASSWORD_LENGTH,
+  missingPasswordParts,
+  PASSWORD_PARTS,
+  type PasswordPart,
+} from '../password-rule';
+
+// (wording: confirmed by Ivan, 2026-12-24)
+const PART_MESSAGES: Record<PasswordPart, string> = {
+  length: `must have at least ${MIN_PASSWORD_LENGTH} characters`,
+  uppercase: 'must contain an uppercase letter',
+  lowercase: 'must contain a lowercase letter',
+  digit: 'must contain a digit',
+  other: 'must contain a character that is not a letter or a digit',
+};
+
+// One check per part, so that the answer lists all that is missing. What isn't
+// text passes here, as IsString says so already
+const HasPasswordPart = (part: PasswordPart) =>
+  ValidateBy({
+    name: `passwordPart-${part}`,
+    validator: {
+      validate: (value: unknown) =>
+        typeof value !== 'string' ||
+        !missingPasswordParts(value).includes(part),
+      defaultMessage: (args) => `${args?.property} ${PART_MESSAGES[part]}`,
+    },
+  });
 
 // A password being chosen. bcrypt reads only the first 72 bytes, so a longer
-// one is refused rather than cut short (draft — Ivan to confirm)
-const IsNewPassword = () =>
+// one is refused rather than cut short (confirmed by Ivan, 2026-12-24)
+export const IsNewPassword = () =>
   applyDecorators(
     IsString(),
-    MinLength(6),
+    ...PASSWORD_PARTS.map(HasPasswordPart),
     ValidateBy({
       name: 'fitsBcrypt',
       validator: {
         validate: (value: unknown) =>
-          typeof value === 'string' && !bcrypt.truncates(value),
+          typeof value !== 'string' || !bcrypt.truncates(value),
         defaultMessage: (args) =>
           `${args?.property} must be at most 72 bytes long`,
       },
@@ -46,8 +73,9 @@ export class RegisterDto extends EmailDto {
   password!: string;
 }
 
-// No length checks: the service answers a password no account can have as it
-// answers a wrong one
+// Only checked to be there, so an account with a password from before the rule
+// for new ones still logs in. The service answers a password no account can
+// have as it answers a wrong one
 export class LoginDto extends EmailDto {
   @IsNotEmpty()
   @IsString()

@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { AuthSession } from './auth-session.entity';
 import {
   hashRefreshToken,
@@ -48,11 +48,15 @@ export class AuthSessionService {
   /**
    * Starts a session for a device that just signed in and returns its
    * refresh token. The user's ended sessions go first: revoked, expired, or
-   * from before a token version raise.
+   * from before a token version raise. Runs in the caller's transaction when
+   * given its manager.
    */
-  async start(user: Pick<User, 'id' | 'tokenVersion'>): Promise<string> {
+  async start(
+    user: Pick<User, 'id' | 'tokenVersion'>,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<string> {
     const now = new Date(Date.now());
-    await this.dataSource
+    await manager
       .createQueryBuilder()
       .delete()
       .from(AuthSession)
@@ -65,7 +69,7 @@ export class AuthSessionService {
       .execute();
 
     const token = newRefreshToken();
-    await this.dataSource.getRepository(AuthSession).insert({
+    await manager.insert(AuthSession, {
       userId: user.id,
       tokenHash: hashRefreshToken(token),
       previousHash: null,

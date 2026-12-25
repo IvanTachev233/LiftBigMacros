@@ -1,7 +1,8 @@
 # One image for the app and the API: the API serves the built app beside /api.
 # Settings come from the environment that runs it. NODE_ENV is one of them and
 # is not set here: production turns on TLS to the database, which the local
-# Postgres doesn't have.
+# Postgres doesn't have. Without it registration is open too, unless
+# REGISTRATION_OPEN is false.
 
 # Stage 1: Build the app (into www)
 FROM node:24-alpine AS app-build

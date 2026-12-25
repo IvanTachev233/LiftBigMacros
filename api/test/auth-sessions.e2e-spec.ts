@@ -254,7 +254,7 @@ describe('Auth sessions (e2e)', () => {
         .send({
           email: user.email,
           code: mailedCode(app, user.email),
-          newPassword: 'brand-new-secret',
+          newPassword: 'Brand-new-secret-1',
         })
         .expect(204);
 
@@ -262,7 +262,10 @@ describe('Auth sessions (e2e)', () => {
         await getMe(session.token).expect(401);
         await refresh(session.refreshToken).expect(401);
       }
-      const again = await login(app, { ...user, password: 'brand-new-secret' });
+      const again = await login(app, {
+        ...user,
+        password: 'Brand-new-secret-1',
+      });
       await getMe(again.token).expect(200);
       await refresh(again.refreshToken).expect(200);
     });

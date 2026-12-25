@@ -7,13 +7,14 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, IsNull, LessThanOrEqual, Repository } from 'typeorm';
 import { EmailCodePurpose } from '../email-codes/email-code.entity';
 import {
   EmailCodeService,
@@ -24,6 +25,7 @@ import { AuthUser, JwtPayload } from './auth-user.interface';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
 import { LOGIN_LOCK_MINUTES, MAX_LOGIN_ATTEMPTS } from './password-limits';
 import { tooManyRequests } from './too-many-requests';
+import { hasExpired, unconfirmedCutoff } from './unconfirmed-accounts';
 import { User } from './user.entity';
 
 // What refreshing returns
@@ -39,13 +41,13 @@ export interface SignedIn extends TokenPair {
 
 type PasswordCheck =
   | { unknown: true }
-  | { wrong: true }
+  | { attemptsLeft: number }
   | { lockedSeconds: number }
   | { user: User };
 
 // The hash of a random value nobody kept, at the cost genSalt() uses. A login
 // with an unknown email is checked against it, so that it takes as long as a
-// wrong password (draft — Ivan to confirm)
+// wrong password (confirmed by Ivan, 2026-12-24)
 const UNMATCHED_HASH =
   '$2b$10$7.H4Xf/FgbBkg6KCOBGFYeXfSxPVjA9QRNmUMn.nu2Vh1CgMSmMue';
 
@@ -61,9 +63,10 @@ function wrongCode(): BadRequestException {
   });
 }
 
-// Addresses reach this service in the form normalizeEmail gives them
+// Addresses reach this service in the form normalizeEmail gives them. An
+// account not confirmed within 24 hours gets the answers of an unknown email.
 @Injectable()
-export class AuthService {
+export class AuthService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
@@ -73,6 +76,17 @@ export class AuthService {
     private emailCodes: EmailCodeService,
     private sessions: AuthSessionService,
   ) {}
+
+  // With registration switched off, only a start removes expired accounts. A
+  // failure doesn't stop the API: they already count as unknown.
+  async onApplicationBootstrap(): Promise<void> {
+    try {
+      await this.removeExpired();
+    } catch {
+      // Not the error itself: a database message can hold values
+      this.logger.error('Expired accounts not removed');
+    }
+  }
 
   /** An access token carrying the user's current token version */
   signToken(user: SignableUser): string {
@@ -86,9 +100,13 @@ export class AuthService {
 
   /** The user with an access and a refresh token for a new device session */
   async signIn(user: SignableUser): Promise<SignedIn> {
+    return this.signedIn(user, await this.sessions.start(user));
+  }
+
+  private signedIn(user: SignableUser, refreshToken: string): SignedIn {
     return {
       access_token: this.signToken(user),
-      refresh_token: await this.sessions.start(user),
+      refresh_token: refreshToken,
       user: { id: user.id, email: user.email },
     };
   }
@@ -112,14 +130,22 @@ export class AuthService {
   /**
    * Creates the account unverified and mails it a VERIFY_EMAIL code; the
    * tokens come from verifyEmail. When the mail cannot be sent the account is
-   * removed again, so signing up can simply be retried.
+   * removed again, so signing up can simply be retried; one confirmed
+   * meanwhile, with a code from a resend, stays. Expired accounts are
+   * removed first, so their addresses are free.
    */
   async register({
     email,
     password,
   }: RegisterDto): Promise<{ verificationRequired: true; email: string }> {
+    await this.removeExpired();
     const passwordHash = await bcrypt.hash(password, await bcrypt.genSalt());
-    const user = this.usersRepository.create({ email, passwordHash });
+    const user = this.usersRepository.create({
+      email,
+      passwordHash,
+      // By the clock the cutoff is read from, not the database's
+      createdAt: new Date(Date.now()),
+    });
 
     try {
       await this.usersRepository.save(user);
@@ -133,7 +159,10 @@ export class AuthService {
     try {
       await this.emailCodes.issue(user, EmailCodePurpose.VERIFY_EMAIL);
     } catch (error) {
-      await this.usersRepository.delete(user.id);
+      await this.usersRepository.delete({
+        id: user.id,
+        emailVerifiedAt: IsNull(),
+      });
       throw error;
     }
     return { verificationRequired: true, email: user.email };
@@ -148,7 +177,11 @@ export class AuthService {
     const user = await this.findForSignIn(email);
     if (!user || user.emailVerifiedAt) throw wrongCode();
     await this.emailCodes.verify(user.id, EmailCodePurpose.VERIFY_EMAIL, code);
-    await this.usersRepository.update(user.id, { emailVerifiedAt: new Date() });
+    const { affected } = await this.usersRepository.update(user.id, {
+      emailVerifiedAt: new Date(),
+    });
+    // Expired and removed since the code was checked
+    if (!affected) throw wrongCode();
     return this.signIn(user);
   }
 
@@ -230,13 +263,13 @@ export class AuthService {
    * over bcrypt's 72 bytes get the same 401; the right password of an
    * unverified account gets a 403 EMAIL_NOT_VERIFIED and a new code by mail.
    * The 5th wrong password in a row locks the account's login for 15 minutes
-   * (draft — Ivan to confirm): a 429 with retryAfterSeconds, for the right
+   * (confirmed by Ivan, 2026-12-24): a 429 with retryAfterSeconds, for the right
    * password too. An unknown email never gets that 429, so the 429 shows that
    * an account exists.
    */
   async login({ email, password }: LoginDto): Promise<SignedIn> {
     const outcome = await this.usersRepository.manager.transaction((manager) =>
-      this.checkPassword(manager, email, password),
+      this.checkPassword(manager, { email }, password),
     );
     if ('lockedSeconds' in outcome) {
       throw tooManyRequests('Too many wrong passwords', outcome.lockedSeconds);
@@ -266,17 +299,66 @@ export class AuthService {
   }
 
   /**
+   * Changes the password of a signed-in user who knows the current one. It
+   * raises tokenVersion, which ends every token and session, and returns the
+   * tokens of a new session for this device to go on with, all or nothing: if
+   * that session can't start, the old password stays. A wrong current
+   * password gets a 403 with the tries left, not the 401 of an ended token.
+   * It counts together with the wrong passwords at login, so the 5th in a row
+   * gets login's 429 and locks both (confirmed by Ivan, 2026-12-24).
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<SignedIn> {
+    const outcome = await this.usersRepository.manager.transaction(
+      async (manager) => {
+        const check = await this.checkPassword(
+          manager,
+          { id: userId },
+          currentPassword,
+        );
+        if (!('user' in check)) return check;
+        const passwordHash = await bcrypt.hash(
+          newPassword,
+          await bcrypt.genSalt(),
+        );
+        const tokenVersion = check.user.tokenVersion + 1;
+        // checkPassword has cleared the failed count and the lock
+        await manager.update(User, userId, { passwordHash, tokenVersion });
+        const user = { ...check.user, tokenVersion };
+        return this.signedIn(user, await this.sessions.start(user, manager));
+      },
+    );
+    if ('lockedSeconds' in outcome) {
+      throw tooManyRequests('Too many wrong passwords', outcome.lockedSeconds);
+    }
+    if ('attemptsLeft' in outcome) {
+      throw new ForbiddenException({
+        statusCode: HttpStatus.FORBIDDEN,
+        code: 'WRONG_PASSWORD',
+        message: 'Current password is incorrect',
+        attemptsLeft: outcome.attemptsLeft,
+      });
+    }
+    // Removed since the token was checked
+    if ('unknown' in outcome) throw new UnauthorizedException();
+    return outcome;
+  }
+
+  /**
    * Locks the user's row and compares the password, so that parallel guesses
    * are counted one by one. The count is written in the caller's transaction:
    * a failed check is returned, because throwing would undo it.
    */
   private async checkPassword(
     manager: EntityManager,
-    email: string,
+    account: { email: string } | { id: string },
     password: string,
   ): Promise<PasswordCheck> {
     const user = await manager.findOne(User, {
-      where: { email },
+      where: account,
       select: {
         id: true,
         email: true,
@@ -285,10 +367,12 @@ export class AuthService {
         emailVerifiedAt: true,
         failedPasswordAttempts: true,
         passwordLockedUntil: true,
+        createdAt: true,
       },
       lock: { mode: 'pessimistic_write' },
     });
-    if (!user) return { unknown: true };
+    // Before the login lock is checked: its 429 would show the account is there
+    if (!user || hasExpired(user)) return { unknown: true };
 
     const now = Date.now();
     const lockedUntil = user.passwordLockedUntil?.getTime() ?? 0;
@@ -322,15 +406,26 @@ export class AuthService {
       failedPasswordAttempts: attempts,
       passwordLockedUntil: null,
     });
-    return { wrong: true };
+    return { attemptsLeft: MAX_LOGIN_ATTEMPTS - attempts };
   }
 
-  // The user with the columns needed to sign a token
-  private findForSignIn(email: string): Promise<User | null> {
-    return this.usersRepository
+  // The user with the columns needed to sign a token; null when expired
+  private async findForSignIn(email: string): Promise<User | null> {
+    const user = await this.usersRepository
       .createQueryBuilder('user')
-      .addSelect('user.tokenVersion')
+      .addSelect(['user.tokenVersion', 'user.createdAt'])
       .where('user.email = :email', { email })
       .getOne();
+    return user && !hasExpired(user) ? user : null;
+  }
+
+  // Every expired account, with its codes (ON DELETE CASCADE). One statement:
+  // Postgres checks the condition again on a row it had to wait for, so an
+  // account confirmed at the same moment stays.
+  private async removeExpired(): Promise<void> {
+    await this.usersRepository.delete({
+      emailVerifiedAt: IsNull(),
+      createdAt: LessThanOrEqual(unconfirmedCutoff()),
+    });
   }
 }

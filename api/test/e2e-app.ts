@@ -85,7 +85,7 @@ export async function registerAndLogin(
   app: INestApplication<App>,
 ): Promise<E2eUser> {
   const email = `e2e-${randomUUID()}@example.com`;
-  const password = 'secret1';
+  const password = 'Secret-1';
   await request(app.getHttpServer())
     .post('/api/auth/register')
     .send({ email, password })
@@ -100,10 +100,10 @@ export async function registerAndLogin(
 // A verified account stored directly, so no code was mailed; not logged in.
 export async function createExistingUser(
   app: INestApplication<App>,
+  password = 'Secret-1',
 ): Promise<Pick<E2eUser, 'id' | 'email' | 'password'>> {
   const id = randomUUID();
   const email = `e2e-${id}@example.com`;
-  const password = 'secret1';
   await app
     .get(DataSource)
     .getRepository(User)
@@ -115,6 +115,18 @@ export async function createExistingUser(
     });
   return { id, email, password };
 }
+
+// Passwords that each lack one part, with the message that names it
+export const weakPasswords = (field: string): [string, string][] => [
+  ['Secre-1', `${field} must have at least 8 characters`],
+  ['secret-1', `${field} must contain an uppercase letter`],
+  ['SECRET-1', `${field} must contain a lowercase letter`],
+  ['Secret--', `${field} must contain a digit`],
+  [
+    'Secret12',
+    `${field} must contain a character that is not a letter or a digit`,
+  ],
+];
 
 // Moves the user's codes back, by default past the 60 s between two requests
 export async function ageCodes(

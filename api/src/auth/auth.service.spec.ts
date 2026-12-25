@@ -13,6 +13,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
+import { FindOperator, IsNull } from 'typeorm';
 import { EmailCodePurpose } from '../email-codes/email-code.entity';
 import { EmailCodeService } from '../email-codes/email-code.service';
 import { AuthService } from './auth.service';
@@ -24,6 +25,19 @@ jest.mock('bcryptjs', () => ({
   ...jest.requireActual<object>('bcryptjs'),
   __esModule: true,
 }));
+
+const HOUR = 60 * 60_000;
+
+// The condition the expired accounts are removed by
+interface ExpiredWhere {
+  emailVerifiedAt: FindOperator<Date>;
+  createdAt: FindOperator<Date>;
+}
+
+interface UnconfirmedWhere {
+  id: string;
+  emailVerifiedAt: FindOperator<Date>;
+}
 
 const tooMany = () =>
   new HttpException(
@@ -51,6 +65,7 @@ describe('AuthService', () => {
     jest.Mock
   >;
   let locks: unknown[];
+  let manager: unknown;
   let sign: jest.Mock;
   let logged: jest.SpyInstance[];
 
@@ -88,22 +103,31 @@ describe('AuthService', () => {
           failedPasswordAttempts: 0,
           passwordLockedUntil: null,
           emailVerifiedAt: null,
+          createdAt: user.createdAt ?? new Date(Date.now()),
         });
         return Promise.resolve(user);
       }),
-      delete: jest.fn((id: string) => {
-        users = users.filter((u) => u.id !== id);
-        return Promise.resolve();
+      delete: jest.fn((where: UnconfirmedWhere | ExpiredWhere) => {
+        const before = users.length;
+        users = users.filter(
+          (u) =>
+            u.emailVerifiedAt ||
+            ('id' in where
+              ? u.id !== where.id
+              : u.createdAt > where.createdAt.value),
+        );
+        return Promise.resolve({ affected: before - users.length });
       }),
       update: jest.fn((id: string, values: Partial<User>) => {
+        const affected = users.filter((u) => u.id === id).length;
         users = users.map((u) => (u.id === id ? { ...u, ...values } : u));
-        return Promise.resolve();
+        return Promise.resolve({ affected });
       }),
       createQueryBuilder: jest.fn(queryBuilder),
     };
     // Transactions run on the same in-memory users and undo their writes when
     // they throw. findOne records its lock and returns the selected columns.
-    const manager = {
+    manager = {
       findOne: (
         _entity: unknown,
         options: {
@@ -193,8 +217,15 @@ describe('AuthService', () => {
       passwordLockedUntil: null,
       passwordHash: await bcrypt.hash(password, 4),
       emailVerifiedAt: verified ? new Date('2026-01-01') : null,
+      createdAt: new Date(Date.now()),
     };
     users.push(user);
+    return user;
+  };
+  // Unconfirmed, and created this long ago
+  const addUnconfirmed = async (email: string, ageMs: number) => {
+    const user = await addUser(email, false);
+    user.createdAt = new Date(Date.now() - ageMs);
     return user;
   };
   const output = () =>
@@ -248,6 +279,20 @@ describe('AuthService', () => {
       const error = await caught(service.register(dto));
       expect(error).toBeInstanceOf(ServiceUnavailableException);
       expect(users).toEqual([]);
+    });
+
+    it('keeps an account confirmed while that mail was failing', async () => {
+      codes.issue.mockImplementationOnce(() => {
+        users[0].emailVerifiedAt = new Date();
+        return Promise.reject(new ServiceUnavailableException());
+      });
+      const error = await caught(service.register(dto));
+      expect(error).toBeInstanceOf(ServiceUnavailableException);
+      expect(users).toHaveLength(1);
+      expect(repo.delete).toHaveBeenLastCalledWith({
+        id: users[0].id,
+        emailVerifiedAt: IsNull(),
+      });
     });
 
     it('passes on any other database error', async () => {
@@ -612,6 +657,122 @@ describe('AuthService', () => {
     });
   });
 
+  describe('an account not confirmed within 24 hours', () => {
+    const email = 'a@example.com';
+    const password = 'secret1';
+    const wrongCode = {
+      statusCode: 400,
+      message: 'Wrong code',
+      attemptsLeft: 4,
+    };
+
+    // Whole milliseconds, so that exactly 24 hours can be told from 1 ms less
+    beforeEach(() => {
+      const now = Date.UTC(2026, 9, 14, 12, 0, 0);
+      jest.spyOn(Date, 'now').mockReturnValue(now);
+    });
+
+    it('is replaced at exactly 24 hours when the address registers again', async () => {
+      await addUnconfirmed(email, 24 * HOUR);
+      await service.register({ email, password: 'new-secret' });
+      expect(users).toHaveLength(1);
+      expect(await bcrypt.compare('new-secret', users[0].passwordHash)).toBe(
+        true,
+      );
+      // As saved, not as the stand-in for the database would fill it in
+      const [saved] = repo.save.mock.lastCall as [User];
+      expect(saved.createdAt).toEqual(new Date(Date.now()));
+      expect(codes.issue).toHaveBeenCalledTimes(1);
+    });
+
+    it('still holds the address 1 ms before that', async () => {
+      await addUnconfirmed(email, 24 * HOUR - 1);
+      const before = structuredClone(users);
+      const error = await caught(service.register({ email, password }));
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(users).toEqual(before);
+      expect(codes.issue).not.toHaveBeenCalled();
+    });
+
+    it('is removed in one conditional delete, whoever registers', async () => {
+      await addUnconfirmed(email, 25 * HOUR);
+      const young = await addUnconfirmed('young@example.com', HOUR);
+      const confirmed = await addUser('done@example.com', true);
+      confirmed.createdAt = new Date('2026-01-01');
+      await service.register({ email: 'new@example.com', password });
+      expect(users.map((u) => u.email)).toEqual([
+        young.email,
+        confirmed.email,
+        'new@example.com',
+      ]);
+      expect(repo.delete).toHaveBeenCalledTimes(1);
+      const [where] = repo.delete.mock.calls[0] as [ExpiredWhere];
+      expect(where.emailVerifiedAt.type).toBe('isNull');
+      expect(where.createdAt.type).toBe('lessThanOrEqual');
+    });
+
+    it('gets the 401 of an unknown email at login, after one comparison as costly', async () => {
+      const user = await addUnconfirmed(email, 24 * HOUR);
+      const unknown = await caught(
+        service.login({ email: 'nobody@example.com', password }),
+      );
+      const compare = jest.spyOn(bcrypt, 'compare');
+      for (const lockedUntil of [null, new Date(Date.now() + HOUR)]) {
+        user.passwordLockedUntil = lockedUntil;
+        compare.mockClear();
+        const error = await caught(service.login({ email, password }));
+        expect(error).toBeInstanceOf(UnauthorizedException);
+        expect(error.getResponse()).toEqual(unknown.getResponse());
+        expect(compare).toHaveBeenCalledTimes(1);
+        expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$10\$/);
+      }
+      expect(codes.issue).not.toHaveBeenCalled();
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it('gets the answers of an unknown email everywhere else, and no mail', async () => {
+      await addUnconfirmed(email, 24 * HOUR);
+      const before = structuredClone(users);
+      await service.resendVerification(email);
+      await service.forgotPassword(email);
+      for (const attempt of [
+        service.verifyEmail(email, '123456'),
+        service.resetPassword(email, '123456', 'new-secret'),
+      ]) {
+        const error = await caught(attempt);
+        expect(error.getResponse()).toEqual(wrongCode);
+      }
+      expect(codes.issue).not.toHaveBeenCalled();
+      expect(codes.verify).not.toHaveBeenCalled();
+      expect(users).toEqual(before);
+    });
+
+    it('is a wrong code when it is removed while the code is checked', async () => {
+      await addUnconfirmed(email, 24 * HOUR - 1);
+      codes.verify.mockImplementationOnce(() => {
+        users = [];
+        return Promise.resolve();
+      });
+      const error = await caught(service.verifyEmail(email, '123456'));
+      expect(error.getResponse()).toEqual(wrongCode);
+      expect(sessions.start).not.toHaveBeenCalled();
+    });
+
+    it('is removed when the API starts', async () => {
+      await addUnconfirmed(email, 24 * HOUR);
+      const young = await addUnconfirmed('young@example.com', HOUR);
+      await service.onApplicationBootstrap();
+      expect(users).toEqual([young]);
+      expect(output()).toBe('[]');
+    });
+
+    it('does not stop the start when it cannot be removed; the log has no values', async () => {
+      repo.delete.mockRejectedValueOnce(new Error(`db down for ${email}`));
+      await service.onApplicationBootstrap();
+      expect(output()).toBe('[["Expired accounts not removed"]]');
+    });
+  });
+
   // What the code service answers after too many wrong codes
   it('passes on a 429 for a code and changes nothing', async () => {
     await addUser('new@example.com', false);
@@ -744,6 +905,73 @@ describe('AuthService', () => {
         attemptsLeft: 4,
       });
       expect(codes.verify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword', () => {
+    const change = (current: string) =>
+      service.changePassword('id-a@example.com', current, 'Another-2');
+
+    it('stores the new hash, raises tokenVersion and starts a new session', async () => {
+      const user = await addUser('a@example.com', true);
+      user.failedPasswordAttempts = 3;
+      expect(await change('secret1')).toEqual({
+        access_token: `jwt-${user.id}`,
+        refresh_token: `refresh-${user.id}`,
+        user: { id: user.id, email: user.email },
+      });
+
+      const [saved] = users;
+      expect(await bcrypt.compare('Another-2', saved.passwordHash)).toBe(true);
+      expect(bcrypt.getRounds(saved.passwordHash)).toBe(10);
+      expect(saved).toMatchObject({
+        tokenVersion: 4,
+        failedPasswordAttempts: 0,
+        passwordLockedUntil: null,
+      });
+      expect(locks).toEqual([{ mode: 'pessimistic_write' }]);
+      // Both tokens carry the raised version
+      expect(sign).toHaveBeenCalledWith(expect.objectContaining({ ver: 4 }));
+      expect(sessions.start).toHaveBeenCalledWith(
+        expect.objectContaining({ id: user.id, tokenVersion: 4 }),
+        // In the transaction that changes the password
+        manager,
+      );
+    });
+
+    it('counts a wrong current password with those at login and changes nothing else', async () => {
+      const user = await addUser('a@example.com', true);
+      const before = { ...user };
+      await caught(service.login({ email: user.email, password: 'wrong' }));
+      const error = await caught(change('wrong'));
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect(error.getResponse()).toEqual({
+        statusCode: 403,
+        code: 'WRONG_PASSWORD',
+        message: 'Current password is incorrect',
+        attemptsLeft: 3,
+      });
+      expect(users[0]).toEqual({ ...before, failedPasswordAttempts: 2 });
+      expect(sessions.start).not.toHaveBeenCalled();
+    });
+
+    it('locks at the 5th wrong one, for the right password and login too', async () => {
+      const user = await addUser('a@example.com', true);
+      user.failedPasswordAttempts = 4;
+      expect((await caught(change('wrong'))).getStatus()).toBe(429);
+      const locked = await caught(change('secret1'));
+      expect(locked.getResponse()).toMatchObject({ statusCode: 429 });
+      const atLogin = await caught(
+        service.login({ email: user.email, password: 'secret1' }),
+      );
+      expect(atLogin.getStatus()).toBe(429);
+      expect(users[0].tokenVersion).toBe(3);
+    });
+
+    it('answers 401 when the account is gone', async () => {
+      expect(await caught(change('secret1'))).toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
   });
 

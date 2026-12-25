@@ -36,6 +36,9 @@ services:
       # Not required here, as that would also stop `docker compose up postgres`
       # without it. The API refuses to start and names it.
       JWT_SECRET: ${JWT_SECRET:-}
+      # true or false; unset is open here, as this stack doesn't set NODE_ENV
+      # to production
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-}
     ports:
       # This machine only, as above. 3200 leaves 3100 to the API in development
       # (draft — Ivan to confirm)

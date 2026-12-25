@@ -11,6 +11,7 @@ import {
   createExistingUser,
   mailedCode,
   sentMails,
+  weakPasswords,
 } from './e2e-app';
 
 // Sign-up through HTTP: register, verify-email and resend-verification.
@@ -18,7 +19,7 @@ describe('Email verification (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
 
-  const password = 'secret1';
+  const password = 'Secret-1';
   const server = () => app.getHttpServer();
   const register = (email: string, pass = password) =>
     request(server())
@@ -68,20 +69,20 @@ describe('Email verification (e2e)', () => {
     });
 
     it('stores a hash and never the password', async () => {
-      await register(email, 'a-password-to-look-for').expect(201);
+      await register(email, 'A-password-to-look-for-1').expect(201);
       const rows: { passwordHash: string }[] = await dataSource.query(
         'SELECT * FROM "user" WHERE "email" = $1',
         [email],
       );
       expect(rows[0].passwordHash).toMatch(/^\$2[aby]\$10\$.{53}$/);
-      expect(JSON.stringify(rows)).not.toContain('a-password-to-look-for');
+      expect(JSON.stringify(rows)).not.toContain('A-password-to-look-for-1');
       // Not loaded unless asked for
       expect((await accounts(email))[0].passwordHash).toBeUndefined();
     });
 
     it('rejects a taken email with 409, in any case, and keeps the first password', async () => {
       await register(email).expect(201);
-      const taken = await register(email, 'another-secret').expect(409);
+      const taken = await register(email, 'Another-secret-1').expect(409);
       expect((taken.body as { message: string }).message).toBe(
         'Email already exists',
       );
@@ -109,13 +110,22 @@ describe('Email verification (e2e)', () => {
       await verify(email, mailedCode(app, email)).expect(200);
     });
 
-    it('takes a password of 72 bytes and refuses one of 73 or under 6 characters', async () => {
-      await register(email, 'a'.repeat(73)).expect(400);
-      await register(email, 'é'.repeat(37)).expect(400);
-      await register(email, '12345').expect(400);
+    it('takes a password of 72 bytes and refuses one of 73', async () => {
+      await register(email, password + 'a'.repeat(65)).expect(400);
+      await register(email, password + 'é'.repeat(33)).expect(400);
       expect(await accounts(email)).toEqual([]);
       expect(mailsTo(email)).toBe(0);
-      await register(email, 'a'.repeat(72)).expect(201);
+      await register(email, password + 'a'.repeat(64)).expect(201);
+    });
+
+    it('refuses a password that lacks a part and names it, then takes one that has all', async () => {
+      for (const [weak, lacks] of weakPasswords('password')) {
+        const res = await register(email, weak).expect(400);
+        expect((res.body as { message: string[] }).message).toEqual([lacks]);
+      }
+      expect(await accounts(email)).toEqual([]);
+      expect(mailsTo(email)).toBe(0);
+      await register(email, 'Secret-1').expect(201);
     });
 
     it('rejects a body without an email or password', async () => {
