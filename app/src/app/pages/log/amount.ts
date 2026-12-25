@@ -1,7 +1,8 @@
 import { formatNumber } from '@angular/common';
 import { LogEntry, QuickAdd } from '../../core/food-log.service';
 import { Food } from '../../core/foods.service';
-import { Values, roundTo, valuesForGrams } from '../../core/nutrition';
+import { Values, roundTo, valuesForGrams, valuesOfPart } from '../../core/nutrition';
+import { Recipe } from '../../core/recipes.service';
 import { Refusal, typedNumber } from '../../core/typed-number';
 
 interface Limits {
@@ -65,12 +66,8 @@ export function usualAmount(food: Food) {
   };
 }
 
-/** The units an entry can be changed in: its own first, and what it has of it now */
-export function entryAmount(entry: LogEntry): { units: AmountUnit[]; amount: number } {
-  const { serving, recipe, grams } = entry;
-  if (serving) return { units: [servingUnit({ id: 'serving', ...serving })], amount: serving.count };
-  if (!recipe) return { units: [GRAMS_UNIT], amount: grams! };
-  const { servings, cookedGrams, servingCount } = recipe;
+/** Grams only when it has a cooked weight */
+export function recipeUnits({ servings, cookedGrams }: Pick<Recipe, 'servings' | 'cookedGrams'>): AmountUnit[] {
   const servingsUnit: AmountUnit = {
     id: 'servings',
     label: 'Servings',
@@ -78,10 +75,30 @@ export function entryAmount(entry: LogEntry): { units: AmountUnit[]; amount: num
     limits: SERVINGS,
     grams: cookedGrams === null ? null : cookedGrams / servings,
   };
-  if (cookedGrams === null) return { units: [servingsUnit], amount: servingCount! };
-  return servingCount === null
-    ? { units: [GRAMS_UNIT, servingsUnit], amount: grams! }
-    : { units: [servingsUnit, GRAMS_UNIT], amount: servingCount };
+  return cookedGrams === null ? [servingsUnit] : [servingsUnit, GRAMS_UNIT];
+}
+
+/** A share of the whole recipe, as the API works it out: its values per serving and per 100 g are rounded */
+export function recipeValues({ totals, servings, cookedGrams }: Recipe, unit: AmountUnit, amount: number): Values {
+  return valuesOfPart(totals, amount, unit === GRAMS_UNIT ? cookedGrams! : servings);
+}
+
+/** One tap adds one serving (draft — Ivan to confirm). `refused` when that is more than an entry can hold */
+export function usualRecipeAmount(recipe: Recipe) {
+  const [unit] = recipeUnits(recipe);
+  const values = recipeValues(recipe, unit, 1);
+  const refused = typeof readAmount(unit, '1') === 'string' || !!tooMuch(values);
+  return { amount: 1, text: `Recipe · ${recipeServingsText(1)}`, kcal: values.kcal, refused };
+}
+
+/** The units an entry can be changed in: its own first, and what it has of it now */
+export function entryAmount(entry: LogEntry): { units: AmountUnit[]; amount: number } {
+  const { serving, recipe, grams } = entry;
+  if (serving) return { units: [servingUnit({ id: 'serving', ...serving })], amount: serving.count };
+  if (!recipe) return { units: [GRAMS_UNIT], amount: grams! };
+  const units = recipeUnits(recipe);
+  const { servingCount } = recipe;
+  return servingCount === null ? { units: units.reverse(), amount: grams! } : { units, amount: servingCount };
 }
 
 /** Rounded as the API does */
@@ -94,11 +111,13 @@ const gramsText = (grams: number) => `${shown(grams)} g`;
 const servingsText = (count: number, name: string, grams: number) =>
   `${shown(count, 2)} × ${name} (${gramsText(grams)})`;
 
+const recipeServingsText = (count: number) => `${shown(count, 2)} ${count === 1 ? 'serving' : 'servings'}`;
+
 /** "150 g", "2 × slice (60 g)" with the weight of both, "1.5 servings", or null for a quick add */
 export function amountText({ serving, recipe, grams }: LogEntry): string | null {
   if (serving) return servingsText(serving.count, serving.name, grams!);
   const count = recipe?.servingCount;
-  if (count != null) return `${shown(count, 2)} ${count === 1 ? 'serving' : 'servings'}`;
+  if (count != null) return recipeServingsText(count);
   return grams === null ? null : gramsText(grams);
 }
 

@@ -4,9 +4,10 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { pageDriver } from '../../shared/page.testing';
+import { recipeFrom } from '../library/recipe.testing';
 import { AmountSheetComponent } from './amount-sheet.component';
 import { DateSheetComponent } from './date-sheet.component';
-import { fakeEntry, fakeFood, fakeQuickAdd, logProviders, putInModal } from './log.testing';
+import { fakeEntry, fakeFood, fakeQuickAdd, fakeRecipeEntry, logProviders, putInModal } from './log.testing';
 import { QuickAddSheetComponent } from './quick-add-sheet.component';
 
 describe('The sheets of the add flow and the date picker', () => {
@@ -90,6 +91,70 @@ describe('The sheets of the add flow and the date picker', () => {
       await open(AmountSheetComponent, { food: fakeFood('f2', 'Oats'), ...at });
       expect(chips()).toEqual([]);
       expect(sheet.field('amount')!.value).toBe('100');
+    });
+  });
+
+  describe('AmountSheetComponent, for a recipe', () => {
+    const url = '/api/log-entries/recipe';
+    const oats = fakeFood('f2', 'Oats');
+    // 1,110 kcal, 39 g protein, 21 g fat and 180 g carbs
+    const stew = recipeFrom('r1', { name: 'Stew', servings: 7, cookedGrams: 900, of: [[oats, 300]] });
+
+    it('logs servings, and previews exactly what will be stored', async () => {
+      await open(AmountSheetComponent, { recipe: stew, ...at });
+      expect(sheet.text('.sheet-title')).toBe('Stew');
+      expect(chips().map((chip) => chip.textContent!.trim())).toEqual(['Servings', 'Grams']);
+      expect(sheet.field('amount')!.value).toBe('1');
+      expect(sheet.text('.preview .macros-shown')).toBe('P 5.6 F 3 C 25.7');
+      // From the whole recipe: seven times a rounded serving would be P 39.2 and C 179.9
+      sheet.fill({ amount: '7' });
+      expect(sheet.text('.preview-kcal')).toBe('1,110 kcal');
+      expect(sheet.text('.preview .macros-shown')).toBe('P 39 F 21 C 180');
+      sheet.fill({ amount: '1.25' });
+      sheet.submit();
+      const req = http.expectOne(url);
+      expect(req.request.body).toEqual({ ...at, recipeId: 'r1', servingCount: 1.25 });
+      req.flush(fakeRecipeEntry());
+      expect(dismiss).toHaveBeenCalledOnceWith(fakeRecipeEntry(), 'confirm');
+    });
+
+    it('logs a cooked weight, and takes the weight along to it', async () => {
+      await open(AmountSheetComponent, { recipe: stew, ...at });
+      sheet.fill({ amount: '3.5' });
+      chips()[1].click();
+      fixture.detectChanges();
+      expect(sheet.field('amount')!.value).toBe('450');
+      sheet.fill({ amount: '250.5' });
+      expect(sheet.text('.preview-kcal')).toBe('309 kcal');
+      expect(sheet.text('.preview .macros-shown')).toBe('P 10.9 F 5.8 C 50.1');
+      primary().click();
+      const req = http.expectOne(url);
+      expect(req.request.body).toEqual({ ...at, recipeId: 'r1', grams: 250.5 });
+      req.flush(fakeRecipeEntry());
+    });
+
+    it('has only servings for a recipe that was never weighed', async () => {
+      await open(AmountSheetComponent, { recipe: { ...stew, cookedGrams: null, per100g: null }, ...at });
+      expect(chips()).toEqual([]);
+      sheet.fill({ amount: '0.5' });
+      primary().click();
+      const req = http.expectOne(url);
+      expect(req.request.body).toEqual({ ...at, recipeId: 'r1', servingCount: 0.5 });
+      req.flush(fakeRecipeEntry());
+    });
+
+    it('refuses more than one entry can hold, with the reason', async () => {
+      const rich = { ...oats, per100g: { kcal: 600, proteinG: 30, fatG: 40, carbsG: 30 } };
+      const feast = recipeFrom('r2', { name: 'Feast', servings: 1, cookedGrams: 9000, of: [[rich, 1600]] });
+      await open(AmountSheetComponent, { recipe: feast, ...at });
+      expect(errors()).toEqual([]);
+      sheet.fill({ amount: '1.1' });
+      expect(errors()).toEqual(['One entry is at most 10,000 kcal.']);
+      expect(primary().disabled).toBeTrue();
+      sheet.submit();
+      http.expectNone(url);
+      sheet.fill({ amount: '2' });
+      expect(errors()).toEqual(['One entry is at most 10,000 g.']);
     });
   });
 

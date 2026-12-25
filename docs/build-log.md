@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — The recipe editor and logging a recipe (M7d)
+**Did:** M7d (done): Library shows foods or recipes; a recipe is made and changed on its own page, with an ingredient picker and totals that follow the typing; the add flow lists recipes, finds them by its search and logs them by servings or cooked weight. 912 app tests pass, 114 of them new; lint and the build are clean. Looked at in a browser at 360 px in both themes against a local API, not on a phone.
+**Decision:** Claude's: recipes get a list of their own in the add flow, as they aren't in the recent and frequent foods; the number of servings has to be typed; a save refused because an ingredient is gone is sent once more by itself after loading the recipe again, as the same happens when only the answer to a save was lost; the food and the recipe editor share a base class (draft — Ivan to confirm)
+**Problem:** On a phone 360 px wide the fourth list in the add flow was cut off, even when it was the chosen one.
+**Fix:** The chips there are narrower, so all four fit.
+**Learned:** A test of what a fourth choice does says nothing about whether it fits on the screen (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, try a recipe on the phone, and confirm the drafts in the spec.
+
 ## 2026-12-25 — Import of weigh-ins and day totals, in the API (M5b)
 **Did:** M5b (done, the API only): `POST /api/imports/history` takes the full export of the app Ivan uses now and saves each day's weigh-in and one total of calories and macros, which the estimate now uses. The same file twice changes nothing, a newer one updates what was imported, and what was entered in Macros stays. The quick export is refused with a message. One new migration, for a table of imported totals and a mark on weigh-ins. 1,247 unit and 456 e2e tests pass; lint and the build are clean. Ivan's real file was read and planned without saving it: nothing is left out.
 **Decision:** Claude's: when days have no partly-logged mark, the API refuses the file with a code until the request says how they count, and keeps no answer; imported totals have a table of their own, and count only on a day without entries, decided when the estimate is read, so food logged after an import needs no clean-up; a value over a limit is left out and listed, not the whole file refused; no new decision record, as the spec and the plan's notes had settled the table (draft — Ivan to confirm)

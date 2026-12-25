@@ -37,6 +37,9 @@ export interface QuickAdd extends PartialValues {
 
 export type FoodAmount = { grams: number } | { servingId: string; servingCount: number };
 
+/** Grams only for a recipe with a cooked weight */
+export type RecipeAmount = { grams: number } | { servingCount: number };
+
 /** At most one of the three amounts */
 export interface EntryChange {
   time?: string;
@@ -176,6 +179,10 @@ export class FoodLogService {
 
   addFood(food: When & { foodId: string } & FoodAmount): Observable<LogEntry> {
     return this.saved(this.http.post<LogEntry>(`${this.entriesUrl}/food`, food));
+  }
+
+  addRecipe(recipe: When & { recipeId: string } & RecipeAmount): Observable<LogEntry> {
+    return this.saved(this.http.post<LogEntry>(`${this.entriesUrl}/recipe`, recipe));
   }
 
   quickAdd(entry: When & QuickAdd): Observable<LogEntry> {

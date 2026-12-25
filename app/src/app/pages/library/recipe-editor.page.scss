@@ -1,0 +1,115 @@
+.recipe-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ingredients {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 10px 0;
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+
+.ingredient {
+  width: 100%;
+
+  .field-error {
+    text-align: end;
+  }
+}
+
+.ingredient-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+
+  ion-input {
+    flex-shrink: 0;
+    width: 112px;
+  }
+}
+
+// Level with the field, which has a label above it
+.ingredient-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline-end: 8px;
+}
+
+.ingredient-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.remove-ingredient {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.yield-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.cooked-help {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.surface-card {
+  padding-block: 4px;
+}
+
+.totals-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: baseline;
+  padding: 12px 0;
+
+  app-macros {
+    grid-column: 1 / -1;
+  }
+}
+
+.totals-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.totals-kcal {
+  color: var(--text-2);
+
+  .num {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+ion-footer .field-error {
+  margin: 0;
+}

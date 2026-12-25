@@ -27,16 +27,19 @@ export function roundTo(value: number, places: number): number {
   return Math.round(Number((value * factor).toFixed(4))) / factor;
 }
 
-/** The values of a weight, from those of 100 g */
-export function valuesForGrams(per100g: Values, grams: number): Values {
-  const of = (value: number) => roundTo((value * grams) / 100, SHOWN_PLACES);
+/** The values of a part, such as 2 of 3 servings, from those of the whole. Rounded once */
+export function valuesOfPart(values: Values, part: number, whole: number): Values {
+  const of = (value: number) => roundTo((value * part) / whole, SHOWN_PLACES);
   return {
-    kcal: of(per100g.kcal),
-    proteinG: of(per100g.proteinG),
-    fatG: of(per100g.fatG),
-    carbsG: of(per100g.carbsG),
+    kcal: of(values.kcal),
+    proteinG: of(values.proteinG),
+    fatG: of(values.fatG),
+    carbsG: of(values.carbsG),
   };
 }
+
+/** The values of a weight, from those of 100 g */
+export const valuesForGrams = (per100g: Values, grams: number): Values => valuesOfPart(per100g, grams, 100);
 
 /** The totals of a day or a recipe. A macro that wasn't given counts as 0 */
 export function sumOf(entries: readonly PartialValues[]): Values {

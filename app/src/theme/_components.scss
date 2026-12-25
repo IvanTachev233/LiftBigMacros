@@ -203,6 +203,17 @@ app-chip-group.wrap .chip-row {
   overflow-x: visible;
 }
 
+// Narrower chips, so that four short ones fit next to each other on a 360 px phone
+app-chip-group.compact {
+  .chip-row {
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 0 10px;
+  }
+}
+
 .chip {
   position: relative;
   flex-shrink: 0;

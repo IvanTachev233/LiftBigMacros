@@ -138,8 +138,8 @@ function changeLogged(foods: Food[], { id, food }: Change): Food[] {
   return foods.map((other) => (other.id === id ? food : other));
 }
 
-// The API's order: its database compares lowercase names by character code
-function byName(a: Food, b: Food): number {
+/** The API's order, of recipes too: its database compares lowercase names by character code */
+export function byName(a: Pick<Food, 'id' | 'name'>, b: Pick<Food, 'id' | 'name'>): number {
   const [nameA, nameB] = [a.name.toLowerCase(), b.name.toLowerCase()];
   if (nameA !== nameB) return nameA < nameB ? -1 : 1;
   return a.id < b.id ? -1 : 1;

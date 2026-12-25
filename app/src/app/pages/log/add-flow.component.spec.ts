@@ -3,13 +3,15 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { FoodLogService } from '../../core/food-log.service';
+import { Recipe, RecipesService } from '../../core/recipes.service';
 import { saveError } from '../../core/save-error';
 import { pageDriver } from '../../shared/page.testing';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { NoticeService } from '../../shared/ui/notice.service';
+import { recipeFrom } from '../library/recipe.testing';
 import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
 import { AmountSheetComponent } from './amount-sheet.component';
-import { fakeDay, fakeEntry, fakeFood, logProviders, NO_CONTENT, putInModal, SERVER_ERROR } from './log.testing';
+import { fakeDay, fakeEntry, fakeFood, fakeRecipeEntry, logProviders, NO_CONTENT, putInModal, SERVER_ERROR } from './log.testing';
 import { QuickAddSheetComponent } from './quick-add-sheet.component';
 
 describe('AddFlowComponent', () => {
@@ -57,10 +59,16 @@ describe('AddFlowComponent', () => {
     flow = pageDriver(fixture);
     fixture.detectChanges();
   };
-  const answer = ({ own = [bread, oats, soup], recent = [oats, bread], frequent = [bread, oats] } = {}) => {
+  const answer = ({
+    own = [bread, oats, soup],
+    recent = [oats, bread],
+    frequent = [bread, oats],
+    recipes = [] as Recipe[],
+  } = {}) => {
     http.expectOne('/api/foods').flush(own);
     http.expectOne('/api/foods/recent').flush(recent);
     http.expectOne('/api/foods/frequent').flush(frequent);
+    http.expectOne('/api/recipes').flush(recipes);
     fixture.detectChanges();
   };
 
@@ -267,6 +275,7 @@ describe('AddFlowComponent', () => {
     fixture.destroy();
     open({ known: [oats, bread], time: '07:30' });
     http.expectOne('/api/foods').flush([bread, oats, soup]);
+    http.expectOne('/api/recipes').flush([]);
     fixture.detectChanges();
     expect(names()).toEqual(['Soup', 'Oats', 'Bread']);
     expect(flow.field('time')!.value).toBe('07:30');
@@ -293,7 +302,7 @@ describe('AddFlowComponent', () => {
 
   it('offers to try again when the foods could not be loaded', () => {
     open();
-    const [own, ...others] = http.match(({ url }) => url.startsWith('/api/foods'));
+    const [own, ...others] = http.match(({ method }) => method === 'GET');
     own.flush({}, SERVER_ERROR);
     expect(others.every(({ cancelled }) => cancelled)).toBeTrue();
     fixture.detectChanges();
@@ -309,5 +318,94 @@ describe('AddFlowComponent', () => {
     fixture.detectChanges();
     expect(dismiss).toHaveBeenCalledOnceWith(undefined, 'cancel');
     expect(names()).toEqual([]);
+  });
+
+  describe('recipes', () => {
+    const recipeUrl = '/api/log-entries/recipe';
+    const stew = recipeFrom('r1', { name: 'Stew', servings: 3, cookedGrams: 900, of: [[oats, 300], [soup, 600]] });
+    const broth = recipeFrom('r2', { name: 'Broth', servings: 1, of: [[soup, 100]] });
+    // One serving is more than an entry can hold
+    const feast = recipeFrom('r3', { name: 'Feast', servings: 1, of: [[oats, 10_000]] });
+
+    const openRecipes = (...recipes: Recipe[]) => {
+      open();
+      answer({ recipes });
+      chip('Recipes').click();
+      fixture.detectChanges();
+    };
+
+    it('have a list of their own, each with one serving and its calories', () => {
+      openRecipes(broth, stew);
+      expect(names()).toEqual(['Broth', 'Stew']);
+      expect(all('.food-usual').map((el) => el.textContent!.trim())).toEqual([
+        'Recipe · 1 serving · 370 kcal',
+        'Recipe · 1 serving · 1,110 kcal',
+      ]);
+      chip('All foods').click();
+      fixture.detectChanges();
+      expect(names()).toEqual(['Bread', 'Oats', 'Soup']);
+    });
+
+    it('are found by the search, among the foods', () => {
+      open();
+      answer({ recipes: [broth, stew] });
+      search('br');
+      expect(names()).toEqual(['Bread', 'Broth']);
+      search('s');
+      expect(names()).toEqual(['Oats', 'Soup', 'Stew']);
+    });
+
+    it('say when there are none', () => {
+      openRecipes();
+      expect(flow.text('.no-foods')).toBe('No recipes yet. Make one in Library.');
+    });
+
+    it('have a new one at once, before the list has been asked for again', () => {
+      const service = TestBed.inject(RecipesService);
+      service.load().subscribe();
+      http.expectOne('/api/recipes').flush([stew]);
+      service.save({ name: 'Broth', servings: 1, cookedGrams: null, ingredients: [] }).subscribe();
+      http.expectOne({ method: 'POST', url: '/api/recipes' }).flush(broth);
+      open();
+      // The rest is answered, the recipes not yet
+      http.match(({ url }) => url.startsWith('/api/foods')).forEach((req) => req.flush([]));
+      const again = http.expectOne('/api/recipes');
+      chip('Recipes').click();
+      fixture.detectChanges();
+      expect(names()).toEqual(['Broth', 'Stew']);
+      again.flush([broth, stew]);
+    });
+
+    it('are added by one serving with one tap, and only once while the request runs', () => {
+      openRecipes(broth, stew);
+      plus('Stew').click();
+      fixture.detectChanges();
+      expect(plus('Stew').disabled).toBeTrue();
+      expect(plus('Broth').disabled).toBeFalse();
+      const req = http.expectOne({ method: 'POST', url: recipeUrl });
+      expect(req.request.body).toEqual({ date: TODAY, time: '08:05', recipeId: 'r1', servingCount: 1 });
+      req.flush(fakeRecipeEntry({ id: 'n1', kcal: 1110 }));
+      expect(log.day()!.totals.kcal).toBe(1110);
+      expect(added.calls.mostRecent().args[0]).toBe('Stew');
+    });
+
+    it('open their amount by their row', async () => {
+      openRecipes(broth, stew);
+      openSheet.and.resolveTo({ role: 'confirm', data: fakeRecipeEntry() });
+      all('.food-row .row-button')[1].click();
+      expect(openSheet).toHaveBeenCalledOnceWith(AmountSheetComponent, {
+        label: 'Stew',
+        props: { recipe: stew, date: TODAY, time: '08:05' },
+      });
+      await tick();
+      expect(added.calls.mostRecent().args[0]).toBe('Stew');
+    });
+
+    it('open their amount instead when one serving is too much for an entry', () => {
+      openRecipes(feast);
+      plus('Feast').click();
+      http.expectNone(recipeUrl);
+      expect(openSheet).toHaveBeenCalledTimes(1);
+    });
   });
 });

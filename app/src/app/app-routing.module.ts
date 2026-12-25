@@ -39,6 +39,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/library/food-editor.page').then((m) => m.FoodEditorPage),
   })),
+  ...['library/recipes/new', 'library/recipes/:id'].map((path) => ({
+    path,
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/library/recipe-editor.page').then((m) => m.RecipeEditorPage),
+  })),
   {
     path: 'trends/weight',
     canActivate: [AuthGuard, BodyDataGuard],
