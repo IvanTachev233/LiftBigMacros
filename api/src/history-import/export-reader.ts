@@ -14,6 +14,7 @@ import {
   type Cell,
   unreadableSheet,
 } from './export-sheet';
+import { openWorkbook, type Workbook } from './workbook';
 
 export { ExportLayoutError };
 
@@ -128,16 +129,17 @@ function fullExportSheet(
  * @throws {ExportLayoutError} when the file isn't laid out like either export
  */
 export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
+  const workbook = await openWorkbook(input);
   let data: SheetData;
   try {
-    data = await readSheetData(input, QUICK_EXPORT.name, NOT_A_WORKBOOK);
+    data = await readSheetData(workbook, QUICK_EXPORT.name, NOT_A_WORKBOOK);
   } catch (error) {
     if (!(error instanceof SheetNotFoundError)) {
       throw error;
     }
     const sheets = sheetsFound(error);
     if (sheets && FULL_EXPORT.some(({ name }) => sheets.includes(name))) {
-      return readFullExport(input, sheets);
+      return readFullExport(workbook, sheets);
     }
     throw missingSheetError(QUICK_EXPORT.name, error);
   }
@@ -150,7 +152,7 @@ export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
 
 /** One day for each date on any of the sheets, in date order. */
 async function readFullExport(
-  input: string | Buffer,
+  workbook: Workbook,
   sheets: readonly string[],
 ): Promise<ExportDay[]> {
   const needed = FULL_EXPORT.map(({ name }) => name);
@@ -168,7 +170,7 @@ async function readFullExport(
     // The parts that all sheets share were read to get here, so what fails now is
     // the sheet's own.
     const data = await readSheetData(
-      input,
+      workbook,
       layout.name,
       unreadableSheet(layout.name),
     );

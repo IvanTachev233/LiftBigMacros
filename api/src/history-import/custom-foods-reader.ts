@@ -10,6 +10,7 @@ import {
   type Cell,
   unreadableSheet,
 } from './export-sheet';
+import { openWorkbook, type Workbook } from './workbook';
 
 /** What is equal for two names that differ in capitals or outer spaces only. */
 export const sameName = (name: string) =>
@@ -72,8 +73,14 @@ const RECIPE_COLUMNS = {
 export async function readCustomFoods(
   input: string | Buffer,
 ): Promise<ExportFood[]> {
-  const rows = await readRows(input, FOODS_SHEET, FOOD_COLUMNS, NOT_A_WORKBOOK);
-  const unweighed = await readUnweighedRecipes(input);
+  const workbook = await openWorkbook(input);
+  const rows = await readRows(
+    workbook,
+    FOODS_SHEET,
+    FOOD_COLUMNS,
+    NOT_A_WORKBOOK,
+  );
+  const unweighed = await readUnweighedRecipes(workbook);
 
   return rows.map((row) => {
     const name = readName(row.name);
@@ -108,10 +115,10 @@ export async function readCustomFoods(
  * only stands in for a weight. `null` when no ingredient has grams either.
  */
 async function readUnweighedRecipes(
-  input: string | Buffer,
+  workbook: Workbook,
 ): Promise<Map<string, number | null>> {
   const rows = await readRows(
-    input,
+    workbook,
     RECIPES_SHEET,
     RECIPE_COLUMNS,
     unreadableSheet(RECIPES_SHEET),
@@ -145,14 +152,14 @@ function gramsOf(ingredients: string): number {
 
 /** The cells of each row below the headers, by the names given to the columns. */
 async function readRows<Column extends string>(
-  input: string | Buffer,
+  workbook: Workbook,
   sheet: string,
   headers: Readonly<Record<Column, string>>,
   unreadable: string,
 ): Promise<Record<Column, Cell>[]> {
   let data: SheetData;
   try {
-    data = await readSheetData(input, sheet, unreadable);
+    data = await readSheetData(workbook, sheet, unreadable);
   } catch (error) {
     throw error instanceof SheetNotFoundError
       ? missingSheetError(sheet, error)
