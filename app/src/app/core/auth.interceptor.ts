@@ -37,9 +37,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const withToken = (token: string | null): HttpRequest<unknown> =>
     token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   const token = authService.getToken();
+  const userId = authService.currentUser()?.id;
+  const forPasswordChange = req.url === authService.changePasswordUrl;
+  const refresh = () => authService.refresh({ forPasswordChange });
 
   if (authService.accessTokenRunsOut()) {
-    return authService.refresh().pipe(
+    return refresh().pipe(
       // Offline or a server error: try with the token we have
       catchError((error: unknown) =>
         isUnauthorized(error) || error instanceof SessionChangedError ? throwError(() => error) : of(token),
@@ -50,12 +53,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withToken(token)).pipe(
     catchError((error: unknown) => {
-      if (!isUnauthorized(error) || !authService.hasSession()) {
+      // Nor for someone else who has signed in: it would be saved to their account
+      const sameUser = authService.currentUser()?.id === userId;
+      if (!isUnauthorized(error) || !authService.hasSession() || !sameUser) {
         return throwError(() => error);
       }
       // Another request may have refreshed the token while this one was out
       const latest = authService.getToken();
-      const newToken: Observable<string | null> = latest !== token ? of(latest) : authService.refresh();
+      // but a password change on its way may have ended that one too, and refresh() waits for it
+      const latestCounts = latest !== token && (forPasswordChange || !authService.isChangingPassword());
+      const newToken: Observable<string | null> = latestCounts ? of(latest) : refresh();
       return newToken.pipe(
         // Signed out or signed in again meanwhile: this request stays unauthorized
         catchError((refreshError: unknown) =>

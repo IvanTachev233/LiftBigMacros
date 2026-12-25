@@ -1,6 +1,6 @@
-import { fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
+import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { authInterceptor } from './auth.interceptor';
@@ -105,6 +105,160 @@ describe('authInterceptor', () => {
     expect(retry.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
     retry.flush([]);
     expect(errors).toEqual([]);
+  });
+
+  it("doesn't repeat a request with the token of someone who has signed in since", () => {
+    http.put(url, { weightKg: 73 }).subscribe({ error: (e: HttpErrorResponse) => errors.push(e) });
+    const req = httpMock.expectOne(url);
+    auth.setSession(fakeToken({ id: 'u2' }), 'r2');
+    req.flush({}, unauthorized);
+    httpMock.expectNone(url);
+    httpMock.expectNone(refreshUrl);
+    expect(errors.map((e) => e.status)).toEqual([401]);
+    expect(auth.hasSession()).toBeTrue();
+  });
+
+  describe('while the password is being changed', () => {
+    const passwordUrl = '/api/users/me/password';
+    const changed = {
+      access_token: fakeToken({ jti: 'changed', ver: 1 }),
+      refresh_token: 'n1',
+      user: { id: 'u1', email: 'jane@example.com' },
+    };
+    let done: jasmine.Spy;
+    let failed: jasmine.Spy;
+
+    const change = () => {
+      done = jasmine.createSpy('done');
+      failed = jasmine.createSpy('failed');
+      auth.changePassword('Secret-1', 'Another-2').subscribe({ next: done, error: failed });
+    };
+    const bearer = (req: TestRequest) => req.request.headers.get('Authorization');
+
+    // The API ends the old tokens when it has the new password, and its answer is still on the way
+    it('a request that is refused waits for it, and is sent again with the new token', () => {
+      change();
+      get();
+      deny();
+      httpMock.expectNone(refreshUrl);
+      httpMock.expectNone(url);
+      httpMock.expectOne(passwordUrl).flush(changed);
+      expect(done).toHaveBeenCalledTimes(1);
+      const retry = httpMock.expectOne(url);
+      expect(bearer(retry)).toBe(`Bearer ${changed.access_token}`);
+      retry.flush([]);
+      expect(errors).toEqual([]);
+      expect(auth.hasSession()).toBeTrue();
+      expect(localStorage.getItem('refresh_token')).toBe('n1');
+      expect(alertCreate).not.toHaveBeenCalled();
+    });
+
+    it('a request whose token runs out waits for it too', () => {
+      auth.setSession(expiringIn(60), 'r1');
+      change();
+      auth.setSession(expiringIn(20), 'r1');
+      get();
+      httpMock.expectNone(refreshUrl);
+      httpMock.expectNone(url);
+      httpMock.expectOne(passwordUrl).flush(changed);
+      expect(bearer(httpMock.expectOne(url))).toBe(`Bearer ${changed.access_token}`);
+    });
+
+    it('and that failed, the requests that waited renew the session once, as before', () => {
+      change();
+      get();
+      get();
+      deny();
+      httpMock.expectOne(passwordUrl).flush({}, { status: 403, statusText: 'Forbidden' });
+      expect(failed).toHaveBeenCalledTimes(1);
+      expectRefresh().flush({ access_token: fresh, refresh_token: 'r2' });
+      expect(httpMock.match(url).map(bearer)).toEqual([`Bearer ${fresh}`, `Bearer ${fresh}`]);
+      expect(errors).toEqual([]);
+    });
+
+    it('the change renews the session for itself, which would otherwise wait for its own end', () => {
+      auth.setSession(expiringIn(20), 'r1');
+      change();
+      get();
+      httpMock.expectNone(passwordUrl);
+      expectRefresh().flush({ access_token: fresh, refresh_token: 'r2' });
+      const req = httpMock.expectOne(passwordUrl);
+      expect(bearer(req)).toBe(`Bearer ${fresh}`);
+      req.flush(changed);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(bearer(httpMock.expectOne(url))).toBe(`Bearer ${changed.access_token}`);
+    });
+
+    it('the change renews the session for itself after a 401, and is sent again', () => {
+      change();
+      httpMock.expectOne(passwordUrl).flush({}, unauthorized);
+      expectRefresh().flush({ access_token: fresh, refresh_token: 'r2' });
+      httpMock.expectOne(passwordUrl).flush(changed);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem('refresh_token')).toBe('n1');
+    });
+
+    // The API may end that token too before the request arrives
+    it('a request refused after that renewal waits as well, instead of going out with its token', () => {
+      change();
+      get();
+      httpMock.expectOne(passwordUrl).flush({}, unauthorized);
+      expectRefresh().flush({ access_token: fresh, refresh_token: 'r2' });
+      deny();
+      httpMock.expectNone(url);
+      httpMock.expectOne(passwordUrl).flush(changed);
+      expect(bearer(httpMock.expectOne(url))).toBe(`Bearer ${changed.access_token}`);
+    });
+
+    it('ends without an answer in 15 seconds like a lost connection, and what waited goes on', fakeAsync(() => {
+      change();
+      get();
+      deny();
+      tick(14_999);
+      expect(failed).not.toHaveBeenCalled();
+      tick(1);
+      expect(failed.calls.mostRecent().args[0].status).toBe(0);
+      expect(httpMock.expectOne(passwordUrl).cancelled).toBeTrue();
+      expectRefresh().flush({ access_token: fresh, refresh_token: 'r2' });
+      httpMock.expectOne(url).flush([]);
+      expect(errors).toEqual([]);
+    }));
+
+    it('a request that waited is not sent once the user has signed out', () => {
+      change();
+      get();
+      deny();
+      auth.logout();
+      httpMock.expectOne('/api/auth/logout').flush(null, noContent);
+      httpMock.expectOne(passwordUrl).flush(changed);
+      httpMock.expectNone(url);
+      httpMock.expectNone(refreshUrl);
+      expect(errors.map((e) => e.status)).toEqual([401]);
+      expect(auth.hasSession()).toBeFalse();
+    });
+
+    it('a request that waited is not sent for someone who has signed in since', () => {
+      change();
+      get();
+      deny();
+      auth.setSession(fakeToken({ id: 'u2' }), 's1');
+      httpMock.expectOne(passwordUrl).flush(changed);
+      httpMock.expectNone(url);
+      httpMock.expectNone(refreshUrl);
+      expect(errors.map((e) => e.status)).toEqual([401]);
+      expect(localStorage.getItem('refresh_token')).toBe('s1');
+    });
+
+    it('requests after it no longer wait', () => {
+      change();
+      httpMock.expectOne(passwordUrl).flush(changed);
+      get();
+      httpMock.expectOne(url).flush({}, unauthorized);
+      const req = httpMock.expectOne(refreshUrl);
+      expect(req.request.body).toEqual({ refresh_token: 'n1' });
+      req.flush({ access_token: fresh, refresh_token: 'n2' });
+      httpMock.expectOne(url).flush([]);
+    });
   });
 
   it('passes a second 401 from the retry through, with no second refresh', () => {

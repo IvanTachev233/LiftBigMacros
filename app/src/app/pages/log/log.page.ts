@@ -20,6 +20,7 @@ import { OverflowMenuService } from '../../shared/ui/overflow-menu.service';
 import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
 import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { WeekStripComponent } from '../../shared/ui/week-strip.component';
+import { WeighInActionsService } from '../trends/weigh-in-actions.service';
 import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
 import { entryName } from './amount';
 import { DateSheetComponent } from './date-sheet.component';
@@ -53,6 +54,7 @@ export class LogPage {
   private overflowMenu = inject(OverflowMenuService);
   private undoToast = inject(UndoToastService);
   private notices = inject(NoticeService);
+  private weighInActions = inject(WeighInActionsService);
   private actionSheetController = inject(ActionSheetController);
   private navController = inject(NavController);
   private router = inject(Router);
@@ -193,6 +195,12 @@ export class LogPage {
       commit: () => this.log.delete(entry.id),
       failed: "Couldn't delete the entry",
     });
+  }
+
+  protected addWeighIn() {
+    // Midnight may have passed with the page on screen
+    if (this.today() !== localDay()) this.comeBack();
+    void this.weighInActions.add(this.date());
   }
 
   protected addFood() {

@@ -1,0 +1,73 @@
+.load-error {
+  margin-bottom: 16px;
+}
+
+.figures {
+  display: flex;
+  gap: 32px;
+}
+
+.figure {
+  margin: 0;
+  color: var(--text-2);
+
+  .num {
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+  }
+}
+
+.figure-name {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.period {
+  margin: 4px 0 16px;
+}
+
+ion-segment {
+  margin: 16px 0 28px;
+}
+
+// Six of them on a narrow phone
+ion-segment-button {
+  --padding-start: 0;
+  --padding-end: 0;
+  min-width: 0;
+
+  // global.scss gives every span the text colour
+  span {
+    color: inherit;
+  }
+}
+
+.weigh-in {
+  --background: var(--bg);
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  --min-height: 54px;
+}
+
+.day {
+  flex: 1;
+  font-size: 15px;
+}
+
+.weight {
+  font-size: 13px;
+  color: var(--text-2);
+
+  .num {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.show-more {
+  margin-top: 16px;
+}

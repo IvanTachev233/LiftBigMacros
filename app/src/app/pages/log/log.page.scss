@@ -61,5 +61,7 @@ ion-footer {
 
   ion-button {
     flex: 1;
+    // The secondary one is lower by itself
+    height: 52px;
   }
 }
