@@ -5,6 +5,7 @@ import {
   type Row,
   type SheetData,
 } from 'read-excel-file/node';
+import type { Workbook } from './workbook';
 
 // What the readers of the export's sheets share
 
@@ -33,28 +34,20 @@ export const unreadableSheet = (sheet: string) =>
  * @throws {SheetNotFoundError} when the workbook has no such sheet
  */
 export async function readSheetData(
-  input: string | Buffer,
+  workbook: Workbook,
   sheet: string,
   unreadable: string,
 ): Promise<SheetData> {
   try {
-    return await readSheet(input, sheet);
+    return await readSheet(workbook, sheet);
   } catch (error) {
-    if (
-      error instanceof SheetNotFoundError ||
-      (typeof input === 'string' && isSystemError(error))
-    ) {
+    if (error instanceof SheetNotFoundError) {
       throw error;
     }
     // The library throws a plain Error for broken XML, so its own error classes
     // don't cover every unreadable file.
     throw new ExportLayoutError(unreadable, { cause: error });
   }
-}
-
-/** Node's own error for a file that isn't there or can't be read. */
-function isSystemError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'syscall' in error;
 }
 
 /** The names of the workbook's sheets, or `null` when the library gives none. */
