@@ -182,6 +182,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 - The import can be run again with each new export. It refreshes the weigh-ins and day totals it imported before (Q26); foods are only added.
 - It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
 - The export's own expenditure and trend figures are not stored.
+- A file is refused with a message when it unpacks to more than 10 MB, has more than 1,000 parts, or has a sheet of more than 100,000 rows or 1,000,000 cells, counted up to its last row and column with the empty ones between. This is next to the limit of 10 MB on the upload itself. (draft â€” Ivan to confirm)
 
 ### Food database
 

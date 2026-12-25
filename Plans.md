@@ -148,7 +148,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | M8c | [lane:gate] App: search results labelled by source in the add flow; the Open Food Facts credit and link on the search screen and in Profile [tdd:required] | Component tests for the labels and the credit; by hand: a UK branded product is found by name in under a second on the phone | M8b, M4b | cc:todo |
 | M8d | [lane:release] The switch: Ivan logs one full week only in Macros, with his own foods and recipes imported by M8e [tdd:skip:manual-smoke] | Seven days in a row logged in Macros without opening the other app; what he missed is listed as follow-ups here, barcode scanning first | M8c, M8e, M7b, M7d, M6c, Hg, Hh | cc:todo |
 | M8e | [lane:gate] Import of Ivan's own foods and recipes from the app's full export, added 2026-12-24 (Ivan), so they aren't entered again by hand. Changed 2026-12-25 (Ivan), because the export has no values for a recipe's ingredients or for some foods: only what has values is imported, recipes as own foods, and the rest is listed [tdd:required] | The sheets and columns are found by looking at the real file; tests on a small made-up workbook in the same layout: every food and recipe with values arrives with its serving, and every other one is listed; importing twice makes nothing twice; a food changed in Macros is left as it is; no real data from `import/` is tracked by git | M1g, M4a, M7c | cc:done (2026-12-25, uncommitted: `POST /api/imports/foods` takes the export as a file of up to 10 MB and answers which foods were added, which were there already and which were left out and why; the name in the export is kept in a new column with its own migration. Checked on the real file; the outcome is not written here. There is no screen for it yet) |
-| M8f | [lane:gate] Safe reading of an uploaded workbook, added 2026-12-25 from M8e's review: the limit on the upload says nothing about how much a file unpacks to, so a crafted one could use up the API's memory. Due before anyone else can register, and before M5b adds a second import (draft — Ivan to confirm) [tdd:required] | Tests: a workbook that unpacks to too much, and one with cells at far-off addresses, are refused with a message while the API goes on answering; Ivan's real file still reads | M8e | cc:todo |
+| M8f | [lane:gate] Safe reading of an uploaded workbook, added 2026-12-25 from M8e's review: the limit on the upload says nothing about how much a file unpacks to, so a crafted one could use up the API's memory. Due before anyone else can register, and before M5b adds a second import (draft — Ivan to confirm) [tdd:required] | Tests: a workbook that unpacks to too much, and one with cells at far-off addresses, are refused with a message while the API goes on answering; Ivan's real file still reads | M8e | cc:done (2026-12-25, on `LBM-22-Safe-Workbook-Reading`: `openWorkbook` unpacks and checks a file before the library sees it, for both readers of the export. The most is 10 MB unpacked, 1,000 parts, and 100,000 rows and 1,000,000 cells a sheet, all drafts. His real file gives the same cells as before) |
 
 ### M9 After the switch (added 2026-12-24)
 
@@ -240,10 +240,13 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M4c: when a food was deleted on another device while it was being changed, saving says so and keeps what was typed, but there is no way to save it as a new food.
   - M8e: a food whose values have more than one decimal place is left out and listed, not rounded; a food is never refreshed by a later import; an unweighed recipe gets the weight of its raw ingredients; the wording of the reasons.
 - From the same run, for the row named:
-  - M5b: the import screen also needs a button for the foods (`POST /api/imports/foods`), showing what was left out and why. It needs M8f first.
+  - M5b: the import screen also needs a button for the foods (`POST /api/imports/foods`), showing what was left out and why. It reads the days with `readExport`, which has the checks of M8f.
   - M7d: a recipe can go in the add flow's list next to foods, and the sheet of an entry already changes a recipe's amount.
   - The preview while an entry's amount is changed says "About", because an entry doesn't carry its values per 100 g; sending them would make it exact.
   - When the session ends with a page open over the tabs, the tabs stay alive under Login. What they show belongs to the user, so the next one doesn't see it.
+- From M8f (2026-12-25), for Ivan to decide:
+  - The limits on a workbook are drafts in `docs/spec.md`.
+  - The workbook is read on the thread that answers requests. The worst file within the limits held it up for about 1.4 seconds when measured, and several sent at once add up, in memory too. A limit on how often a request is sent, noted above for before registration opens, would cover both; reading in a thread of its own would remove the wait.
 - From M3b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
   - No weigh-in for a day still to come. The API still takes one.
   - The chart opens on 3 months. Trend and scale weight are both drawn in neutral colours, with the accent left for expenditure (M5c).
@@ -294,6 +297,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5f and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M7b, M7d, M8f, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5f, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5b, M7b, M7d, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

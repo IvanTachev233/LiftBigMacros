@@ -26,6 +26,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 **Learned:** A bottom sheet grows with its content and doesn't scroll, so look at it on the smallest phone too (draft — Ivan to confirm)
 **Next:** Ivan: review and merge, and confirm the drafts in the spec. Then the expenditure chart (M5c), which still waits for M5b.
 
+## 2026-12-25 — Safe reading of an uploaded workbook (M8f)
+**Did:** M8f (done): an uploaded export is unpacked under a limit and the addresses of its rows and cells are checked before it is read, for the import of foods and the one of days to come. A file that goes over a limit is refused with a message. 1,214 unit and 431 end-to-end tests pass; lint and the build are clean; Ivan's real file gives the same cells as before.
+**Decision:** Claude's: the library that reads the sheets gets a new archive with only the checked parts, not the uploaded file, so that nothing in it can be read one way by the check and another way by the library; 10 MB unpacked, 1,000 parts, 100,000 rows and 1,000,000 cells a sheet; `fflate`, which only the tests used and the library brings anyway, is now a dependency of the API (draft — Ivan to confirm)
+**Problem:** It was worse than the row said. A file of about one kilobyte could end the whole API, by giving a row the number "Infinity", and one with a false size for a part was never finished. The first version of the check had a hole of its own: a tag with millions of attributes overflowed its stack.
+**Fix:** What comes out of the archive is counted, and the sizes it gives are ignored. A sheet's XML is only followed as far as a narrow pattern matches it, with a limit on attributes, and is cut off there.
+**Learned:** Try the crafted files on the library before planning the check: reading its code showed two more ways in than the task named (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the limits. M5b is ready to run.
+
 ## 2026-12-25 — Expenditure in the API (M5a)
 **Did:** M5a (done): `GET /api/expenditure` gives each day's estimate, range, state, trend weight and energy balance, worked out from the whole history on every call. 1,180 unit and 430 e2e tests pass; lint and the build are clean. Three years of days: median 23 ms and at most 27 ms over 100 calls on this Mac; the first call after a start takes about 80 ms.
 **Decision:** Ivan's: an estimate is confident when its range is at most 500 kcal wide, proposed from the widths measured on the generated histories and on his own. Claude's: the answer says whether body data or a weigh-in is missing, where body data alone answers 404; the rule for a series' range is shared with the weight series (draft — Ivan to confirm)

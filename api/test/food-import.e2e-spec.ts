@@ -3,6 +3,10 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import {
+  withParts,
+  withRows,
+} from '../src/history-import/testing/crafted-workbook';
+import {
   buildCustomFoods,
   buildExport,
 } from '../src/history-import/testing/export-fixture';
@@ -322,6 +326,29 @@ describe('Import of own foods (e2e)', () => {
       expect(atLimit.status).toBe(400);
       expect(over.status).toBe(413);
       expect(messageOf(over)).toBe('File too large');
+    });
+
+    it('is refused when it is made to use up the memory, and the API goes on', async () => {
+      const file = buildCustomFoods([BREAD]);
+      const unpacksToTooMuch = withParts(file, {
+        'xl/theme/theme1.xml': new Uint8Array(30 * 1024 * 1024),
+      });
+      const farOff = withRows(file, 2, '<row r="3000000"/>');
+
+      const [health, ...answers] = await Promise.all([
+        api.get('/health'),
+        send(unpacksToTooMuch),
+        send(farOff),
+      ]);
+
+      expect(health.status).toBe(200);
+      expect(answers.map(({ status }) => status)).toEqual([400, 400]);
+      expect(answers.map(messageOf)).toEqual([
+        'The file is too big once unpacked: the most is 10 MB.',
+        'A sheet in the file is too big: the most is 100,000 rows and 1,000,000 cells, with the empty ones between them.',
+      ]);
+      expect(await foods()).toEqual([]);
+      expect((await importFoods(BREAD)).added).toEqual(['Corn bread']);
     });
 
     it('is refused when there is none, or in another field', async () => {
