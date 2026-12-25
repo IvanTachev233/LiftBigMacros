@@ -9,70 +9,88 @@
 <ion-content class="auth-content">
   <div class="auth-page register-page">
     <div class="auth-brand">
-      <h1 class="title-screen">Create account</h1>
       <!-- (wording: draft — Ivan to confirm) -->
-      <p class="auth-tagline">Start tracking with LiftBig Macros.</p>
+      <h1 class="title-screen">{{ state === 'closed' ? 'Registration is closed' : 'Create account' }}</h1>
+      @if (state === 'open') {
+        <p class="auth-tagline">Start tracking with LiftBig Macros.</p>
+      } @else if (state === 'closed') {
+        <p class="auth-tagline" role="alert">
+          We aren't taking new accounts for now. If you already have one, you can still log in.
+        </p>
+      }
     </div>
 
-    <form class="auth-form" [attr.inert]="submitting ? '' : null" (ngSubmit)="register()">
-      <ion-input
-        class="input-field"
-        label="Email"
-        labelPlacement="stacked"
-        type="email"
-        name="email"
-        autocomplete="email"
-        [(ngModel)]="form.email"
-        placeholder="you@example.com"
-        required
-      ></ion-input>
+    @if (state === 'asking') {
+      <!-- (wording: confirmed by Ivan, 2026-12-24) -->
+      <ion-spinner
+        class="registration-spinner"
+        name="crescent"
+        aria-label="Checking whether registration is open"
+      ></ion-spinner>
+    } @else if (state === 'open') {
+      <form class="auth-form" [attr.inert]="submitting ? '' : null" (ngSubmit)="register()">
+        <ion-input
+          class="input-field"
+          label="Email"
+          labelPlacement="stacked"
+          type="email"
+          name="email"
+          autocomplete="email"
+          [(ngModel)]="form.email"
+          placeholder="you@example.com"
+          required
+        ></ion-input>
 
-      <ion-input
-        class="input-field password-input"
-        label="Password"
-        labelPlacement="stacked"
-        name="password"
-        autocomplete="new-password"
-        [type]="showPassword ? 'text' : 'password'"
-        [(ngModel)]="form.password"
-        placeholder="At least 6 characters"
-        required
-      >
-        <button
-          slot="end"
-          type="button"
-          class="password-toggle"
-          [attr.aria-pressed]="showPassword"
-          [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
-          (click)="showPassword = !showPassword"
+        <ion-input
+          class="input-field password-input"
+          label="Password"
+          labelPlacement="stacked"
+          name="password"
+          autocomplete="new-password"
+          [type]="showPassword ? 'text' : 'password'"
+          [(ngModel)]="form.password"
+          aria-describedby="register-password-rule"
+          required
         >
-          <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
-        </button>
-      </ion-input>
+          <button
+            slot="end"
+            type="button"
+            class="password-toggle"
+            [attr.aria-pressed]="showPassword"
+            [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            (click)="showPassword = !showPassword"
+          >
+            <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+          </button>
+        </ion-input>
+        <p id="register-password-rule" class="password-rule text-secondary" role="status">
+          {{ passwordHint(form.password) }}
+        </p>
 
-      <ion-input
-        class="input-field password-input"
-        label="Confirm password"
-        labelPlacement="stacked"
-        name="confirmPassword"
-        autocomplete="new-password"
-        [type]="showPassword ? 'text' : 'password'"
-        [(ngModel)]="form.confirmPassword"
-        placeholder="Repeat your password"
-        required
-      ></ion-input>
+        <ion-input
+          class="input-field password-input"
+          label="Confirm password"
+          labelPlacement="stacked"
+          name="confirmPassword"
+          autocomplete="new-password"
+          [type]="showPassword ? 'text' : 'password'"
+          [(ngModel)]="form.confirmPassword"
+          placeholder="Repeat your password"
+          required
+        ></ion-input>
 
-      @if (passwordProblem || error) {
-        <p class="field-error" role="alert">{{ passwordProblem || error }}</p>
-      }
-
-      <ion-button class="btn-primary" expand="block" type="submit" [disabled]="!formValid || submitting">
-        @if (submitting) {
-          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        @if (passwordProblem || error) {
+          <p class="field-error" role="alert">{{ passwordProblem || error }}</p>
         }
-        Create account
-      </ion-button>
-    </form>
+
+        <ion-button class="btn-primary" expand="block" type="submit" [disabled]="!formValid || submitting">
+          @if (submitting) {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+          }
+          Create account
+        </ion-button>
+      </form>
+    }
 
     <p class="auth-footer">Already have an account? <a routerLink="/login">Log in</a></p>
   </div>

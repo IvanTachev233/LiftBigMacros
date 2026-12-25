@@ -19,6 +19,10 @@ interface TokenPair {
   refresh_token: string;
 }
 
+interface SignedIn extends TokenPair {
+  user: User;
+}
+
 /** What the API signs into the access token; exp is in seconds since the epoch */
 interface AccessClaims {
   sub: string;
@@ -119,7 +123,7 @@ export class AuthService {
   }
 
   private startSession(path: string, body: object): Observable<unknown> {
-    return this.http.post<TokenPair & { user: User }>(`${this.apiUrl}/${path}`, body).pipe(
+    return this.http.post<SignedIn>(`${this.apiUrl}/${path}`, body).pipe(
       tap((response) => {
         this.setSession(response.access_token, response.refresh_token, response.user);
         this.pendingEmail.clear();
@@ -145,6 +149,25 @@ export class AuthService {
       },
       error: () => undefined,
     });
+  }
+
+  /**
+   * Sets a new password for the signed-in user. The API then ends every session
+   * and answers with a new one for this device, which takes the old one's place.
+   * Fails with SessionChangedError when the user signed out or changed meanwhile
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
+    return this.http
+      .post<SignedIn>(`${environment.apiUrl}/users/me/password`, { currentPassword, newPassword })
+      .pipe(
+        tap((response) => {
+          // The user may have signed out meanwhile, or someone else signed in,
+          // in another tab too; the session itself may just have been renewed
+          this.takeOverStoredSession();
+          if (response.user.id !== this.currentUser()?.id) throw new SessionChangedError();
+          this.setSession(response.access_token, response.refresh_token, response.user);
+        }),
+      );
   }
 
   /** Revokes the session on the API, best effort, and signs out locally either way */
@@ -210,6 +233,8 @@ export class AuthService {
         catchError((error: unknown) => {
           if (this.refreshing === flight) this.refreshing = null;
           if (error instanceof HttpErrorResponse && error.status === 401 && sameSession()) {
+            // Another tab may have a newer session meanwhile, from a changed password
+            if (this.takeOverStoredSession()) return throwError(() => new SessionChangedError());
             void this.endSession();
           }
           return throwError(() => error);

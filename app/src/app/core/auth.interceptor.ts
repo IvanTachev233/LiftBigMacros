@@ -9,6 +9,7 @@ import { AuthService, SessionChangedError } from './auth.service';
 const SESSION_FREE_URLS = [
   'login',
   'register',
+  'registration',
   'verify-email',
   'resend-verification',
   'forgot-password',

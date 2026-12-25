@@ -2,11 +2,13 @@ import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AlertController } from '@ionic/angular';
+import { AlertController, ModalController, ToastController } from '@ionic/angular';
 import { authInterceptor } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { ThemeService } from '../../core/theme.service';
+import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
+import { ChangePasswordSheetComponent } from './change-password-sheet.component';
 import { ProfilePage } from './profile.page';
 
 describe('ProfilePage', () => {
@@ -16,6 +18,8 @@ describe('ProfilePage', () => {
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
+        // IonicModule.forRoot() provides it in the app
+        { provide: ModalController, useValue: {} },
       ],
     });
     const auth = TestBed.inject(AuthService);
@@ -105,6 +109,36 @@ describe('ProfilePage', () => {
     const set = spyOn(TestBed.inject(ThemeService), 'set');
     el('ion-segment')?.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'light' } }));
     expect(set).toHaveBeenCalledOnceWith('light');
+  });
+
+  describe('changing the password', () => {
+    // Opens the sheet from its row; it closes with this role
+    async function changePassword(role: string) {
+      const { el } = create();
+      const open = spyOn(TestBed.inject(BottomSheetService), 'open').and.resolveTo({ role });
+      const present = jasmine.createSpy('present').and.resolveTo();
+      const toast = spyOn(TestBed.inject(ToastController), 'create').and.resolveTo({
+        present,
+      } as unknown as HTMLIonToastElement);
+      const row = el<HTMLButtonElement>('button.change-password')!;
+      expect(row.textContent?.trim()).toBe('Change password');
+      expect(row.nextElementSibling?.classList).toContain('sign-out');
+      row.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(open).toHaveBeenCalledOnceWith(ChangePasswordSheetComponent, { label: 'Change password' });
+      return { toast, present };
+    }
+
+    it('opens the sheet and says when the password is changed', async () => {
+      const { toast, present } = await changePassword('confirm');
+      expect(toast).toHaveBeenCalledOnceWith(jasmine.objectContaining({ message: 'Password changed' }));
+      expect(present).toHaveBeenCalledTimes(1);
+    });
+
+    it('says nothing when the sheet is closed without a change', async () => {
+      const { toast } = await changePassword('cancel');
+      expect(toast).not.toHaveBeenCalled();
+    });
   });
 
   it('signs out', () => {

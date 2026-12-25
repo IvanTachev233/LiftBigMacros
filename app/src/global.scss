@@ -125,8 +125,11 @@ ion-button:not([color]):is([fill="clear"], [fill="outline"]) {
   }
 }
 
-.auth-form .field-error {
+.auth-form :is(.password-rule, .field-error) {
   margin: -10px 0 0;
+}
+
+.auth-form .field-error {
   font-size: 13px;
   color: var(--danger-text);
 }

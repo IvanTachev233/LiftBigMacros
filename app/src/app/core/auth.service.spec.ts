@@ -310,6 +310,76 @@ describe('AuthService', () => {
     }));
   });
 
+  describe('changePassword', () => {
+    const answer = {
+      access_token: fakeToken({ jti: 'new' }),
+      refresh_token: 'n1',
+      user: { id: 'u1', email: 'jane@example.com' },
+    };
+    const change = () => {
+      const done = jasmine.createSpy('done');
+      const failed = jasmine.createSpy('failed');
+      auth.changePassword('Secret-1', 'Another-2').subscribe({ next: done, error: failed });
+      return { req: http.expectOne('/api/users/me/password'), done, failed };
+    };
+
+    beforeEach(() => auth.setSession(fakeToken(), 'r1'));
+
+    it('sends both passwords and goes on with the new pair, stored too', () => {
+      const { req, done } = change();
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ currentPassword: 'Secret-1', newPassword: 'Another-2' });
+      req.flush(answer);
+      expect(done).toHaveBeenCalledTimes(1);
+      expect(auth.getToken()).toBe(answer.access_token);
+      expect(tokenStore.readNow()).toEqual({ accessToken: answer.access_token, refreshToken: 'n1' });
+    });
+
+    it('takes the new pair when the session was renewed meanwhile', () => {
+      const { req } = change();
+      auth.setSession(fakeToken({ jti: 'renewed' }), 'r2');
+      req.flush(answer);
+      expect(tokenStore.readNow().refreshToken).toBe('n1');
+    });
+
+    it('does not sign in again when the answer comes after signing out', () => {
+      const { req, done, failed } = change();
+      auth.logout();
+      http.expectOne(`${api}/logout`).flush(null, noContent);
+      req.flush(answer);
+      expect(done).not.toHaveBeenCalled();
+      expect(failed).toHaveBeenCalledOnceWith(jasmine.any(SessionChangedError));
+      expect(auth.hasSession()).toBeFalse();
+      expect(tokenStore.readNow().refreshToken).toBeNull();
+    });
+
+    it('leaves the session of someone who signed in meanwhile, here or in another tab', () => {
+      const sam = fakeToken({ id: 'u2', email: 'sam@example.com' });
+      const here = change();
+      auth.setSession(sam, 's1');
+      here.req.flush(answer);
+      expect(auth.getToken()).toBe(sam);
+
+      auth.setSession(fakeToken(), 'r1');
+      const there = change();
+      localStorage.setItem('access_token', sam);
+      localStorage.setItem('refresh_token', 's1');
+      there.req.flush(answer);
+      // Not a success to confirm in someone else's session
+      expect(there.done).not.toHaveBeenCalled();
+      expect(there.failed).toHaveBeenCalledOnceWith(jasmine.any(SessionChangedError));
+      expect(tokenStore.readNow()).toEqual({ accessToken: sam, refreshToken: 's1' });
+    });
+
+    it('keeps the session when the API refuses', () => {
+      const failed = jasmine.createSpy('failed');
+      auth.changePassword('wrong', 'Another-2').subscribe({ error: failed });
+      http.expectOne('/api/users/me/password').flush({}, { status: 403, statusText: 'Forbidden' });
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(tokenStore.readNow().refreshToken).toBe('r1');
+    });
+  });
+
   // The API ends the session when a token that was replaced a while ago is
   // sent, and tabs share one stored session
   describe('with the session open in another tab', () => {
@@ -341,6 +411,20 @@ describe('AuthService', () => {
       req.flush({ access_token: 'a3', refresh_token: 'r3' });
       expect(auth.getToken()).toBe('a3');
       expect(localStorage.getItem('refresh_token')).toBe('r3');
+    });
+
+    it('keeps the pair the other tab stored while the refresh token sent here was refused', () => {
+      const failed = jasmine.createSpy('failed');
+      auth.refresh().subscribe({ error: failed });
+      const req = http.expectOne(`${api}/refresh`);
+      // A password changed there ends r1 and starts a session of its own
+      const stored = fakeToken({ exp: inSeconds(600) });
+      otherTabStores(stored, 'r2');
+      req.flush({}, unauthorized);
+      expect(failed).toHaveBeenCalledOnceWith(jasmine.any(SessionChangedError));
+      expect(auth.getToken()).toBe(stored);
+      expect(localStorage.getItem('refresh_token')).toBe('r2');
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it("doesn't hand a request the token of someone else who signed in there", () => {

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
+import { ModalController } from '@ionic/angular';
 import { LoginPage } from '../app/pages/login/login.page';
 import { ProfilePage } from '../app/pages/profile/profile.page';
 import { TabsPage } from '../app/pages/tabs/tabs.page';
@@ -39,7 +40,10 @@ describe('Theme', () => {
 
   // Pages with styles of their own, so those are on the page too
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([])] });
+    TestBed.configureTestingModule({
+      // Profile asks for the controller, which only IonicModule.forRoot() provides
+      providers: [provideHttpClient(), provideRouter([]), { provide: ModalController, useValue: {} }],
+    });
     pages = [TabsPage, ProfilePage, LoginPage].map((page) => TestBed.createComponent<unknown>(page));
   });
 

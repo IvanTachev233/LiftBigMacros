@@ -140,13 +140,15 @@ describe('authInterceptor', () => {
     expect(alertCreate).not.toHaveBeenCalled();
   });
 
-  it('stays signed in on a 403 or 5xx from a request, without refreshing', () => {
+  it('stays signed in on a 403, 429 or 5xx from a request, without refreshing', () => {
     get();
     httpMock.expectOne(url).flush({}, { status: 403, statusText: 'Forbidden' });
     get();
+    httpMock.expectOne(url).flush({}, { status: 429, statusText: 'Too Many Requests' });
+    get();
     httpMock.expectOne(url).flush({}, { status: 500, statusText: 'Error' });
     httpMock.expectNone(refreshUrl);
-    expect(errors.map((e) => e.status)).toEqual([403, 500]);
+    expect(errors.map((e) => e.status)).toEqual([403, 429, 500]);
     expect(auth.hasSession()).toBeTrue();
   });
 
