@@ -22,15 +22,15 @@
     }
     <ion-searchbar
       class="search-field"
-      placeholder="Search your foods"
-      aria-label="Search your foods"
+      placeholder="Search foods and recipes"
+      aria-label="Search foods and recipes"
       showClearButton="focus"
       [debounce]="0"
       [value]="query()"
       (ionInput)="query.set($any($event).detail.value ?? '')"
     ></ion-searchbar>
     @if (!query().trim()) {
-      <app-chip-group label="Foods" [options]="tabs" [value]="tab()" (valueChange)="chooseTab($event)" />
+      <app-chip-group class="compact" label="Lists" [options]="tabs" [value]="tab()" (valueChange)="chooseTab($event)" />
     }
   </ion-toolbar>
 </ion-header>
@@ -38,24 +38,24 @@
 <ion-content>
   @if (rows(); as rows) {
     <div class="list-divided">
-      @for (row of rows; track row.food.id) {
+      @for (row of rows; track row.id) {
         <div class="food-row">
-          <button type="button" class="row-button" (click)="openAmount(row.food)">
-            <span class="food-name">{{ row.food.name }}</span>
+          <button type="button" class="row-button" (click)="row.openAmount()">
+            <span class="food-name">{{ row.name }}</span>
             <span class="food-usual text-secondary">{{ row.usual }} · {{ row.kcal }} kcal</span>
           </button>
           <button
             type="button"
             class="add-food"
-            [attr.aria-label]="'Add ' + row.food.name + ', ' + row.usual"
-            [disabled]="adding().has(row.food.id)"
-            (click)="addUsual(row.food)"
+            [attr.aria-label]="'Add ' + row.name + ', ' + row.usual"
+            [disabled]="adding().has(row.id)"
+            (click)="row.addUsual()"
           >
             <span><ion-icon name="add" aria-hidden="true"></ion-icon></span>
           </button>
         </div>
       } @empty {
-        <p class="no-foods text-secondary">{{ query().trim() ? 'No foods match.' : 'No foods yet.' }}</p>
+        <p class="no-foods text-secondary">{{ noRows() }}</p>
       }
     </div>
   } @else if (loadFailed()) {

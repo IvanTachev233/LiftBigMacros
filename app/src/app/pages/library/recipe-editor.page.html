@@ -1,0 +1,172 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/library" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">{{ id ? 'Edit recipe' : 'New recipe' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  @if (!sameUser()) {
+    <!-- Someone else's now: nothing, while the page closes -->
+  } @else if (form; as form) {
+    @let read = this.read(form);
+    @let problems = read.problems;
+    <form class="recipe-form" [attr.inert]="saving ? '' : null" (ngSubmit)="save()" (ionBlur)="leave($event)">
+      <div>
+        <ion-input
+          class="input-field"
+          label="Name"
+          labelPlacement="stacked"
+          type="text"
+          name="name"
+          autocapitalize="sentences"
+          [(ngModel)]="form.name"
+          aria-describedby="name-error"
+        ></ion-input>
+        <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems['name'], id: 'name-error' }" />
+      </div>
+
+      <section class="ingredients" aria-labelledby="ingredients-heading">
+        <h2 class="heading-section" id="ingredients-heading" tabindex="-1">Ingredients</h2>
+        @for (ingredient of form.ingredients; track ingredient.id) {
+          @let line = read.lines[$index];
+          @let field = 'grams-' + ingredient.id;
+          <div class="ingredient" role="group" [attr.aria-label]="line.name">
+            <div class="ingredient-row">
+              <div class="ingredient-text">
+                <span class="ingredient-name">{{ line.name }}</span>
+                @if (line.amount; as amount) {
+                  <span class="text-secondary">
+                    {{ amount.about ? 'About ' : '' }}<span class="num">{{ shownKcal(amount.values.kcal) }}</span> kcal
+                  </span>
+                }
+              </div>
+              <ion-input
+                class="input-field num"
+                label="Weight (g)"
+                labelPlacement="stacked"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [name]="field"
+                [attr.name]="field"
+                [(ngModel)]="ingredient.grams"
+                [ngModelOptions]="{ standalone: true }"
+                [attr.aria-describedby]="field + '-error'"
+              ></ion-input>
+              <button
+                type="button"
+                class="remove-ingredient"
+                [attr.aria-label]="'Remove ' + line.name"
+                (click)="remove(form, ingredient)"
+              >
+                <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems[field], id: field + '-error' }" />
+          </div>
+        }
+        <ng-container
+          *ngTemplateOutlet="problem; context: { $implicit: problems['ingredients'], id: 'ingredients-error' }"
+        />
+        @if (form.ingredients.length >= maxIngredients) {
+          <p class="ingredients-full text-secondary">A recipe can have at most {{ maxIngredients }} foods.</p>
+        } @else {
+          <ion-button class="add-ingredient btn-secondary" type="button" (click)="chooseFood(form)">
+            Add ingredient
+          </ion-button>
+        }
+      </section>
+
+      <div class="yield-fields">
+        <div>
+          <ion-input
+            class="input-field num"
+            label="Servings"
+            labelPlacement="stacked"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            name="servings"
+            [(ngModel)]="form.servings"
+            aria-describedby="servings-error"
+          ></ion-input>
+          <ng-container
+            *ngTemplateOutlet="problem; context: { $implicit: problems['servings'], id: 'servings-error' }"
+          />
+        </div>
+        <div>
+          <ion-input
+            class="input-field num"
+            label="Cooked weight (g)"
+            labelPlacement="stacked"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            name="cookedGrams"
+            placeholder="Optional"
+            [(ngModel)]="form.cookedGrams"
+            aria-describedby="cooked-help cooked-error"
+          ></ion-input>
+          <ng-container
+            *ngTemplateOutlet="problem; context: { $implicit: problems['cookedGrams'], id: 'cooked-error' }"
+          />
+        </div>
+        <p class="cooked-help text-secondary" id="cooked-help">
+          With a cooked weight the recipe can also be logged by grams.
+        </p>
+      </div>
+
+      @if (form.ingredients.length) {
+        <section class="surface-card" aria-label="Calories and macros">
+          <div class="totals list-divided">
+            @for (row of read.totals; track row.label) {
+              <div class="totals-row">
+                <span class="totals-label">{{ row.label }}</span>
+                <span class="totals-kcal">
+                  {{ row.about ? 'About ' : '' }}<span class="num">{{ shownKcal(row.values.kcal) }}</span> kcal
+                </span>
+                <app-macros [values]="row.values" />
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- For Enter: the button is outside the form -->
+      <button type="submit" hidden></button>
+    </form>
+  } @else if (gone) {
+    <p class="text-secondary" role="alert">This recipe no longer exists.</p>
+  } @else if (error) {
+    <div role="alert">
+      <p class="text-secondary">{{ error }}</p>
+      <ion-button class="try-again btn-secondary" (click)="load()">Try again</ion-button>
+    </div>
+  } @else {
+    <ion-spinner class="block mx-auto mt-10" name="crescent" aria-label="Loading the recipe"></ion-spinner>
+  }
+</ion-content>
+
+@if (form && sameUser()) {
+  <ion-footer class="action-bar stacked ion-no-border">
+    @if (error) {
+      <p class="field-error" role="alert">{{ error }}</p>
+    }
+    <ion-button class="btn-primary" expand="block" [disabled]="saving" (click)="save()">
+      @if (saving) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+      }
+      Save recipe
+    </ion-button>
+  </ion-footer>
+}
+
+<ng-template #problem let-message let-id="id">
+  @if (message) {
+    <p class="field-error" role="alert" [id]="id">{{ message }}</p>
+  }
+</ng-template>

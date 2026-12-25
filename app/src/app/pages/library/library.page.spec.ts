@@ -8,6 +8,7 @@ import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { pageDriver } from '../../shared/page.testing';
 import { BAR, OATS, foodFrom } from './food.testing';
 import { LibraryPage } from './library.page';
+import { recipeFrom } from './recipe.testing';
 
 describe('LibraryPage', () => {
   let http: HttpTestingController;
@@ -235,5 +236,89 @@ describe('LibraryPage', () => {
     fixture.detectChanges();
     expect(names()).toEqual(['Bar']);
     expect(el<HTMLIonSearchbarElement>('ion-searchbar')?.value).toBe('');
+  });
+
+  describe('the recipes', () => {
+    const porridge = recipeFrom('r1', { name: 'Porridge', servings: 3, of: [[oats, 80], [bar, 1000]] });
+    const muesli = recipeFrom('r2', { name: 'Muesli', servings: 2, of: [[oats, 100]] });
+
+    /** The page, open on its foods, turned to the recipes */
+    const choose = (page: ReturnType<typeof create>, value: string) => {
+      page.el('ion-segment')!.dispatchEvent(new CustomEvent('ionChange', { detail: { value } }));
+      page.fixture.detectChanges();
+    };
+    const openRecipes = (...list: (typeof porridge)[]) => {
+      const page = open();
+      choose(page, 'recipes');
+      http.expectOne({ method: 'GET', url: '/api/recipes' }).flush(list);
+      page.fixture.detectChanges();
+      return page;
+    };
+
+    it('are asked for once they are shown, each with the values of a serving, and open for editing', () => {
+      const page = openRecipes(muesli, porridge);
+      expect(page.names()).toEqual(['Muesli', 'Porridge']);
+      expect(page.all('.food-values').map((el) => el.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+        '185 kcal · P 6.5 F 3.5 C 30 per serving',
+        '1,354 kcal · P 106.8 F 1.9 C 150.4 per serving',
+      ]);
+      expect(page.all('ion-item').map((el) => (el as HTMLIonItemElement).href)).toEqual([
+        '/library/recipes/r2',
+        '/library/recipes/r1',
+      ]);
+      expect(page.text('app-large-title ion-button')).toBe('New recipe');
+      expect(page.el<HTMLIonButtonElement>('app-large-title ion-button')!.href).toBe('/library/recipes/new');
+    });
+
+    it('are searched by name, and the search starts again on turning to the foods', () => {
+      const page = openRecipes(muesli, porridge);
+      expect(page.el('ion-searchbar')!.getAttribute('aria-label')).toBe('Search recipes');
+      page.search('POR');
+      expect(page.names()).toEqual(['Porridge']);
+      page.search('soup');
+      expect(page.text('.empty-note')).toBe('No recipes match “soup”.');
+      choose(page, 'foods');
+      http.expectOne('/api/foods').flush([bar, oats]);
+      page.fixture.detectChanges();
+      expect(page.names()).toEqual(['Bar', 'Oats']);
+      expect(page.text('app-large-title .new-food')).toBe('New food');
+    });
+
+    it('are asked for again when the page is entered with them on it', () => {
+      const page = openRecipes(muesli);
+      page.fixture.componentInstance.ionViewWillEnter();
+      http.expectOne('/api/recipes').flush([muesli, porridge]);
+      page.fixture.detectChanges();
+      expect(page.names()).toEqual(['Muesli', 'Porridge']);
+    });
+
+    it('say when there are none yet, and why they could not be loaded', () => {
+      const page = openRecipes();
+      expect(page.text('.empty-note')).toBe('No recipes yet. Tap New recipe to add your first.');
+      page.fixture.componentInstance.ionViewWillEnter();
+      http.expectOne('/api/recipes').error(new ProgressEvent('offline'));
+      page.fixture.detectChanges();
+      expect(page.text('[role="alert"]')).toContain("This couldn't be loaded.");
+      choose(page, 'foods');
+      expect(page.el('[role="alert"]')).toBeNull();
+      http.expectOne('/api/foods').flush([]);
+    });
+
+    it('are deleted by swiping, with Undo', async () => {
+      const page = openRecipes(muesli, porridge);
+      page.click('ion-item-option');
+      await page.settle();
+      expect(page.names()).toEqual(['Porridge']);
+      expect(toasts.create).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ header: 'Recipe deleted', message: 'Muesli' }),
+      );
+      endToast('timeout');
+      await page.settle();
+      http
+        .expectOne({ method: 'DELETE', url: '/api/recipes/r2' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await page.settle();
+      expect(page.names()).toEqual(['Porridge']);
+    });
   });
 });

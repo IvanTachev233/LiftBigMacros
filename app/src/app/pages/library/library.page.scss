@@ -1,6 +1,6 @@
 // In a toolbar Ionic takes the toolbar's colour before the button's own. The
 // text ends at the edge of the page, its touch area beyond it
-ion-button.new-food.btn-text {
+ion-button[slot='end'].btn-text {
   --ion-toolbar-color: var(--accent-text);
   margin-inline-end: -16px;
 }
