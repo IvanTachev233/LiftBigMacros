@@ -139,7 +139,7 @@ export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
     }
     const sheets = sheetsFound(error);
     if (sheets && FULL_EXPORT.some(({ name }) => sheets.includes(name))) {
-      return readFullExport(workbook, sheets);
+      return readFullSheets(workbook, sheets);
     }
     throw missingSheetError(QUICK_EXPORT.name, error);
   }
@@ -150,8 +150,47 @@ export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
   }));
 }
 
+/**
+ * Reads the days of the full export, in date order. The quick export is refused,
+ * as it has no partly-logged marks. A file with both is read as a full export,
+ * where `readExport` takes the quick one. (draft — Ivan to confirm)
+ *
+ * @throws {ExportLayoutError} when the file isn't laid out like the full export
+ */
+export async function readFullExport(
+  input: string | Buffer,
+): Promise<ExportDay[]> {
+  const workbook = await openWorkbook(input);
+  const notFound = await askForNoSheet(workbook);
+  const sheets = sheetsFound(notFound) ?? [];
+  if (FULL_EXPORT.some(({ name }) => sheets.includes(name))) {
+    return readFullSheets(workbook, sheets);
+  }
+  throw sheets.includes(QUICK_EXPORT.name)
+    ? new ExportLayoutError(
+        'This is the quick export, with everything on one sheet. The import needs the full export, with a sheet for each series.',
+      )
+    : missingSheetError(FULL_EXPORT[0].name, notFound);
+}
+
+/**
+ * The library lists a workbook's sheets only in the error for one that isn't
+ * there, and Excel allows no sheet with this name.
+ */
+async function askForNoSheet(workbook: Workbook): Promise<SheetNotFoundError> {
+  try {
+    await readSheetData(workbook, '?', NOT_A_WORKBOOK);
+  } catch (error) {
+    if (error instanceof SheetNotFoundError) {
+      return error;
+    }
+    throw error;
+  }
+  throw new ExportLayoutError(NOT_A_WORKBOOK);
+}
+
 /** One day for each date on any of the sheets, in date order. */
-async function readFullExport(
+async function readFullSheets(
   workbook: Workbook,
   sheets: readonly string[],
 ): Promise<ExportDay[]> {

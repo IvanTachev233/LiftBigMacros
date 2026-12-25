@@ -176,8 +176,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Import
 
 - Ivan's history comes from his current app's export: each day's scale weight becomes a weigh-in, each day's calories and macros become one imported day total (Q11).
-- The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24).
+- The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24). The quick export, with everything on one sheet, is refused with a message. A file with both is read as a full export. (draft — Ivan to confirm)
 - Where the export doesn't say whether a day was partly logged, the import asks the user how such days are counted (Ivan, 2026-12-24). It asks once for the whole import, not day by day. (draft — Ivan to confirm)
+  - It asks only when such a day has food to save, and saves nothing before the answer. The answer isn't kept: the next import asks again, and another answer changes these days. (draft — Ivan to confirm)
 - His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24). The export has no values for the ingredients of a recipe and none at all for some foods, so (Ivan, 2026-12-25):
   - a recipe becomes an own food with the values of one serving. It can be logged, but not changed by its ingredients;
   - a food without values is left out and listed, to be entered by hand. No value is guessed.
@@ -185,6 +186,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A food the user already has by that name, whatever its capitals, stays as it is, also when it was imported before and the export has changed since. A food that Macros' limits refuse is left out and listed with the reason. (draft — Ivan to confirm)
 - The import can be run again with each new export. It refreshes the weigh-ins and day totals it imported before (Q26); foods are only added.
 - It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
+  - An imported weigh-in that the user changes in Macros counts as entered there. One that was deleted comes back with the next import. (draft — Ivan to confirm)
+  - When food is logged on a day that has an imported total, only the entries count. The total counts again once they are all deleted. (draft — Ivan to confirm)
+- An imported total counts in the calculations as a logged day does. It is left out when the export or the user in Macros marks the day partly logged; taking off the mark in Macros doesn't take off the export's. (draft — Ivan to confirm)
+- A day the export has as 0 kcal is kept as a total of 0 and counts as not logged. A day or weigh-in that a newer file no longer has stays as it was imported. (draft — Ivan to confirm)
+- Weights, calories and macros are rounded to one decimal place. A weigh-in outside the limits of a weigh-in, and a total outside those of one quick add (10,000 kcal, 1,000 g of a macro), is left out and listed with the reason; the rest is imported. (draft — Ivan to confirm)
+- After an import the user is told how many weigh-ins and day totals were added, updated, unchanged, and kept as entered in Macros. (draft — Ivan to confirm)
 - The export's own expenditure and trend figures are not stored.
 - A file is refused with a message when it unpacks to more than 10 MB, has more than 1,000 parts, or has a sheet of more than 100,000 rows or 1,000,000 cells, counted up to its last row and column with the empty ones between. This is next to the limit of 10 MB on the upload itself. (draft — Ivan to confirm)
 

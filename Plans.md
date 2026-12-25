@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-25 (M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
+> **Last updated**: 2026-12-25 (M5b done: the import of weigh-ins and day totals, in the API; M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
 > **Updated by**: Claude Code
 
 ---
@@ -116,7 +116,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
 | M5a | [lane:gate] API: expenditure for a date range from the user's usable days and weigh-ins: estimate, range, state (on pause, updating or confident; Ivan, 2026-12-24), trend weight, energy balance, the algorithm version. The estimate starts from M5e's formula (Ivan, 2026-12-24) [tdd:required] | Tests: a seeded history returns the engine's values; a user with body data and one weigh-in gets the formula's figure, on pause; with an imported history the filter starts from the formula on the history's first day; a partly logged day, today and a day whose entries add up to 0 kcal (Ivan, 2026-12-24) are left out; on pause is returned under both of Q22's conditions; each of the three states is returned by a case built for it, with the range in all three; the width of range that makes an estimate confident is proposed to Ivan with the widths measured on the generated histories and on his own; three years of days answer in under 50 ms locally | M1c, M1h, M3a, M4a, M5e | cc:done (2026-12-25, uncommitted, on branch `LBM-21-Expenditure-API`: `GET /api/expenditure` with `from` and `to`, in `api/src/expenditure-series/`. The answer has the algorithm version, a row for each day, and `missing` when there is no body data or no weigh-in yet. An estimate is confident when its range is at most 500 kcal wide (Ivan, 2026-12-25; figures in ADR 0002). Three years of days: median 23 ms and at most 27 ms over 100 calls on this Mac; the first call after a start takes about 80 ms) |
-| M5b | [lane:gate] Import of Ivan's export from Profile, the app's full export only (Ivan, 2026-12-24), using the reader of M1e and M1g: weigh-ins and one imported day total per day; repeatable [tdd:required] | Tests: a file in the short layout is refused with a message; where the export doesn't say whether a day was partly logged, the user is asked how such days count (Ivan, 2026-12-24; asked once for the import, draft — Ivan to confirm); importing the same file twice changes nothing the second time; a newer file updates imported days; a day with entries logged in Macros and a weigh-in entered in Macros are untouched; the app's own expenditure and trend columns are not stored | M1e, M1g, M4a, M3a, M8f | cc:todo |
+| M5b | [lane:gate] Import of Ivan's export from Profile, the app's full export only (Ivan, 2026-12-24), using the reader of M1e and M1g: weigh-ins and one imported day total per day; repeatable [tdd:required] | Tests: a file in the short layout is refused with a message; where the export doesn't say whether a day was partly logged, the user is asked how such days count (Ivan, 2026-12-24; asked once for the import, draft — Ivan to confirm); importing the same file twice changes nothing the second time; a newer file updates imported days; a day with entries logged in Macros and a weigh-in entered in Macros are untouched; the app's own expenditure and trend columns are not stored | M1e, M1g, M4a, M3a, M8f | cc:done (2026-12-25, on `LBM-25-History-Import`, the API only, as the import screen is part of M5c: `POST /api/imports/history` takes the full export and saves weigh-ins and one total a day, in the new table `imported_day`. `weigh_in` has a mark for imported. Where days have no mark it answers 400 with the code `UNMARKED_DAYS` until `unmarkedDays` says how they count. The estimate uses the totals. Ivan's real file reads with nothing left out, and a second time changes nothing; nothing of it was saved to a database) |
 | M5c | [lane:gate] App: the expenditure chart with its range shown in every state and a marker for each of the three states: a square on pause, a circle without colour while updating, a coloured circle when confident (Ivan, 2026-12-24); ranges 1W to All; cards for expenditure, weight trend and energy balance on Trends; the import screen in Profile [tdd:required] | Component tests for the three markers, the range in each state and range switching; after a weigh-in is saved the chart and the cards show the new estimate without reloading (Ivan, 2026-12-24); the chart's line and band use the tokens in both themes | M5a, M5b, M3b | cc:todo |
 | M5d | [lane:release] Live: Ivan imports his real export on production [tdd:skip:manual-smoke] | On `macros.liftbig.co` his history shows an estimate within what M1f reported; removing recent intake by marking days partly logged shows holding; from here he imports a fresh export at least weekly | M5c, Hd, He, M1f | cc:todo |
 | M5e | [lane:gate] API: body data and the starting expenditure, added 2026-12-24 (Ivan; ADR 0006): sex, year of birth, height and activity level on the user's profile, and the start as a pure calculation from them and a weight [tdd:required] | Tests: the spec's example gives 2,759 kcal, and a woman of 40, 165 cm and 60 kg, lightly active, gives 1,747; each value outside its limits is refused with a message; the data is read and changed only by its owner; reported to Ivan with figures: whether the filter's starting range and the tests' 300 kcal cover a formula's miss, what a user chooses who fits neither of the formula's two values, and what a correction of body data does to a running estimate | M2b, M3a | cc:done (2026-12-24: `GET` and `PUT /api/users/me/body-data` on a table of its own, and `api/src/expenditure/starting-expenditure.ts`, which nothing calls until M5a; 130 unit tests and 20 e2e tests; the migration applies, reverts and applies again, and the drift check is clean. The report to Ivan is in ADR 0006, with a proposal for each question. Draft — Ivan to confirm: height to 0.1 cm, age by calendar year, a 404 before anything is saved) |
@@ -167,14 +167,13 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M1i: whether one wild weigh-in is also tested started too low, where it moves the estimate 185 kcal against 75 in 1 case of 40 (3 of 200 over 100 histories reach 75). Whether the cap and the shift rule keep counting weigh-ins, as proposed; the trial switch and `count-days-report.ts` come out after that. On sparse weigh-ins 2 kg of water moves the estimate 151 to 207 kcal in the middle history and about 505 in the worst, and no target covers it.
   - M5e, with figures and proposals in ADR 0006: keep the starting range at 300 kcal; keep two values for sex; a correction of body data changes past estimates too; and whether 18 by calendar year is enough, as it lets someone in at 17 in the year they turn 18.
   - ADR 0006's drafts: the formula read as Mifflin-St Jeor with five activity levels; nobody types a starting figure any more; with an imported history the start is the formula on its first day; year of birth is kept, not a date; height 100 to 250 cm and age 18 to 100.
-  - M1g: a file with both layouts. The import takes the full export, so the full layout should win; today the short one does and the partly-logged marks are dropped.
+  - M1g: a file with both layouts. The import takes the full export, so there the full layout wins (M5b, a draft); the history report still reads the short one, without the partly-logged marks.
   - M6b: whether the check-in suggests targets while the estimate is updating, or only once it is confident.
   - Readings and numbers of Claude's from recording his decisions, each marked as a draft where it is written: the weigh-in window still includes today (M1h); the import asks once, not day by day (M5b); the margin of 0.5 g and 5 kcal (M4d); the target for sparse weigh-ins, 150 kcal at 28 days (M1i).
 - From M5a (2026-12-25), for Ivan to decide (a draft in `docs/spec.md`):
   - The estimate starts on the first day with a weigh-in or usable intake, also when the first weigh-in comes later. Until then those days show the formula's figure, on pause.
 - From M5a, for the row named:
   - M5c: send the user's today as `to`. Without it the series ends on the last day with anything logged, which can be a day still to come. `missing` is `BODY_DATA`, `WEIGH_IN` or null.
-  - M5b: the imported day totals have to join the usable days in `ExpenditureService.usableIntake`.
 - Open with Ivan since 2026-12-25 (ADR 0007), each a draft there: the name "LiftBig Macros"; Android before iOS; the web build stays, served by the API and not installable; a public store release waits for the consent and privacy texts.
 - From going native (2026-12-25), for the row named:
   - M2f or Hh: CI doesn't build the Android project; only a local build has.
@@ -184,7 +183,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M2q: a local build calls the API on this Mac without TLS. Android allows it for `localhost` in debug builds only; check what iOS needs.
   - Hd: if an address in the runbook changes, it is also in `app/src/environments/` and in the policy in `app/src/index.html`.
   - Hg: a native app can't download a file as a browser does; the export goes through the system's share sheet.
-  - M5b: check choosing the export file on Android and iOS.
+  - M5c: check choosing the export file on Android and iOS.
   - Hh: an installed app can be older than the API. LiftBig's update check is the pattern; worth a row before anyone but Ivan installs the app.
 - From M5f (2026-12-25):
   - `app-routing.spec.ts` can fail in a full run, also before M5f: when another spec has loaded Ionic's own components first, a page loads itself and leaves a request open. The order of tests is random, so CI can meet it.
@@ -194,7 +193,6 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 - From the review of M1a, M1b, M1e and M2a (2026-12-22), each for the row named:
   - M1f: the first export in `import/` covered a short time frame. The full export (2026-12-23, read by M1g) covers the whole history; its last three months are logged less steadily than the long stretches before them, so the report states the difference for both.
   - ESLint 9 is marked unsupported by npm, and the move to 10 is one to make together with LiftBig. It is part of M9a.
-  - M5b: an uploaded export is passed to the reader as bytes, so every failure arrives as one error type; a day the export holds as 0 is read as 0, not as missing, and the import decides what that means; the reader's messages stay out of error reports.
   - Hc or Hf: LiftBig's JSON logger for Cloud Run is not carried over yet.
   - Ha: Postgres 15 for the Neon projects, the version of the local image and of LiftBig (Ivan, 2026-12-24); the runbook's step 3.1 says so.
 - NestJS 12 and TypeORM 1 are out; Macros stays on LiftBig's majors (11 and 0.3) and moves when LiftBig does. Dependabot ignores their majors, and the move is task M9a (Ivan, 2026-12-24).
@@ -219,7 +217,6 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M4a: "Frequent" counts the last 1,000 foods logged, not all time. A quick add of 0 kcal makes a day show as logged while the calculations leave it out (M5a). Saving a food gives its servings new ids.
 - From the same run, for the row named:
   - M4b: recent and frequent foods carry no amount or serving last used; undo of a delete needs either a delete sent when the notice closes or a restore route, because a food edited or deleted since can't be logged again as it was; the week strip needs seven day requests or a summary route; an entry can't be moved to another day.
-  - M5b: `weigh_in` needs a mark for typed or imported; imported day totals need their own table, since an entry needs a time; the import must apply the weigh-in limits itself, as only the HTTP layer checks them.
   - M7c: the check on `log_entry` lists the kinds it knows, so a recipe entry extends it in its own migration.
   - Hg: deleting an account while that user logs a food can deadlock or fail a foreign key.
   - Hd: set `NODE_ENV=production` and the secrets on the deploy; the image doesn't.
@@ -240,13 +237,21 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M4c: when a food was deleted on another device while it was being changed, saving says so and keeps what was typed, but there is no way to save it as a new food.
   - M8e: a food whose values have more than one decimal place is left out and listed, not rounded; a food is never refreshed by a later import; an unweighed recipe gets the weight of its raw ingredients; the wording of the reasons.
 - From the same run, for the row named:
-  - M5b: the import screen also needs a button for the foods (`POST /api/imports/foods`), showing what was left out and why. It reads the days with `readExport`, which has the checks of M8f.
+  - M5c: the import screen also needs a button for the foods (`POST /api/imports/foods`), showing what was left out and why.
   - M7d: a recipe can go in the add flow's list next to foods, and the sheet of an entry already changes a recipe's amount.
   - The preview while an entry's amount is changed says "About", because an entry doesn't carry its values per 100 g; sending them would make it exact.
   - When the session ends with a page open over the tabs, the tabs stay alive under Login. What they show belongs to the user, so the next one doesn't see it.
 - From M8f (2026-12-25), for Ivan to decide:
   - The limits on a workbook are drafts in `docs/spec.md`.
   - The workbook is read on the thread that answers requests. The worst file within the limits held it up for about 1.4 seconds when measured, and several sent at once add up, in memory too. A limit on how often a request is sent, noted above for before registration opens, would cover both; reading in a thread of its own would remove the wait.
+- From M5b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
+  - What happens to imported days beyond the row: a deleted weigh-in comes back with the next import; a day that a newer file lacks stays; entries logged later count in place of the total; the export's own mark can't be taken off in Macros.
+  - The limits of a day total are those of one quick add, and weights are rounded to one decimal place.
+- From M5b, for the row named:
+  - M5c: send the file as `file` to `POST /api/imports/history`. On a 400 with the code `UNMARKED_DAYS`, whose `days` says how many, ask the user and send it again with `unmarkedDays` as `FULLY_LOGGED` or `PARTLY_LOGGED`. The answer has the same counts for `weighIns` and `days`, where `kept` are those entered in Macros, and `leftOut` with dates and reasons. The expenditure has to be loaded again too.
+  - M6b: the check-in's days have to include the imported totals, and their mark, as `usableIntake` does.
+  - The Log tab doesn't know of imported totals: `GET /api/days/:date` shows such a day as empty and not marked. No row covers showing them.
+  - Hg: the export of an account has to include `imported_day`.
 - From M3b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
   - No weigh-in for a day still to come. The API still takes one.
   - The chart opens on 3 months. Trend and scale weight are both drawn in neutral colours, with the accent left for expenditure (M5c).
@@ -259,7 +264,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - A delete notice and a copy notice can lie over each other when both come within five seconds.
 - From M3b, for the row named:
   - M5c: `chart-range.ts` (the ranges and the date axis) and the card's line are ready for the expenditure chart. `WeighInsService` loads the trend again after every save and delete; the expenditure has to follow in the same way.
-  - M5b: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
+  - M5c: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
   - The first load asks for every weigh-in and one row for each day of the history. Fine for a few years; measure it with the imported history.
 - From the run of 2026-12-24 on accounts (M2h, M2i, M2j, M2l), for the row named; what Ivan confirmed is in the four rows:
   - Hb, Hd: without `NODE_ENV=production` registration is open, so production also gets `REGISTRATION_OPEN=false`. Staging gets `REGISTRATION_OPEN=true` if it sets `NODE_ENV=production`. Hd's done-when has a code arrive in production by email, which needs an account: switch registration on for Ivan's own, then off.
@@ -301,6 +306,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5f, M7b, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5b, M7d, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5b, M5f, M7b, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5c, M7d, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

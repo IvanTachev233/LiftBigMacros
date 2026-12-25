@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, Repository } from 'typeorm';
+import { LessThanOrEqual, Repository, SelectQueryBuilder } from 'typeorm';
 import { BodyData } from '../body-data/body-data.entity';
 import { LAST_DATE, type DateRangeDto } from '../common/calendar-date';
 import type { CalendarDate } from '../expenditure/day';
 import { EXPENDITURE_ALGORITHM_VERSION } from '../expenditure/expenditure-filter';
+import { ImportedDay } from '../food-log/imported-day.entity';
 import { LogDay } from '../food-log/log-day.entity';
 import { LogEntry } from '../food-log/log-entry.entity';
 import { WeighIn } from '../weigh-ins/weigh-in.entity';
@@ -36,6 +37,8 @@ export class ExpenditureService {
     private readonly weighIns: Repository<WeighIn>,
     @InjectRepository(LogEntry)
     private readonly entries: Repository<LogEntry>,
+    @InjectRepository(ImportedDay)
+    private readonly importedDays: Repository<ImportedDay>,
   ) {}
 
   /** Worked out anew on every call; nothing is stored (ADR 0002) */
@@ -64,34 +67,68 @@ export class ExpenditureService {
     );
   }
 
-  /** The days of docs/spec.md, "Logged and partly logged", up to `to` */
+  /**
+   * The days of docs/spec.md, "Logged and partly logged", up to `to`. An imported
+   * total counts only on a day without entries.
+   */
   private async usableIntake(
     userId: string,
     to: CalendarDate,
   ): Promise<DayIntake[]> {
-    const rows = await this.entries
-      .createQueryBuilder('entry')
-      // As text: the driver would make a Date in the server's time zone of it
-      .select(`to_char(entry.date, 'YYYY-MM-DD')`, 'date')
-      .addSelect('SUM(entry.kcal)', 'kcal')
-      .where('entry.userId = :userId', { userId })
-      .andWhere('entry.date <= :to', { to })
-      .andWhere((qb) => {
-        const marked = qb
-          .subQuery()
-          .select('1')
-          .from(LogDay, 'marked')
-          .where('marked.userId = entry.userId')
-          .andWhere('marked.date = entry.date')
-          .andWhere('marked.partlyLogged')
-          .getQuery();
-        return `NOT EXISTS ${marked}`;
-      })
-      .groupBy('entry.date')
-      .having('SUM(entry.kcal) > 0')
-      .orderBy('entry.date', 'ASC')
-      .getRawMany<{ date: CalendarDate; kcal: string }>();
-    // Postgres answers a sum of decimals as text
-    return rows.map(({ date, kcal }) => ({ date, kcal: Number(kcal) }));
+    const [logged, imported] = await Promise.all([
+      this.usableDays(this.entries, userId, to)
+        .addSelect('SUM(day.kcal)', 'kcal')
+        .groupBy('day.date')
+        .having('SUM(day.kcal) > 0')
+        .getRawMany<{ date: CalendarDate; kcal: string }>(),
+      this.usableDays(this.importedDays, userId, to)
+        .addSelect('day.kcal', 'kcal')
+        .andWhere('day.kcal > 0')
+        .andWhere('NOT day.partlyLogged')
+        .andWhere(
+          (qb) =>
+            `NOT EXISTS ${qb
+              .subQuery()
+              .select('1')
+              .from(LogEntry, 'entry')
+              .where('entry.userId = day.userId')
+              .andWhere('entry.date = day.date')
+              .getQuery()}`,
+        )
+        .getRawMany<{ date: CalendarDate; kcal: string }>(),
+    ]);
+    return (
+      [...logged, ...imported]
+        // Postgres answers decimals as text
+        .map(({ date, kcal }) => ({ date, kcal: Number(kcal) }))
+        .sort((a, b) => (a.date < b.date ? -1 : 1))
+    );
+  }
+
+  /** The user's rows up to `to`, without the days they marked partly logged */
+  private usableDays<Row extends LogEntry | ImportedDay>(
+    rows: Repository<Row>,
+    userId: string,
+    to: CalendarDate,
+  ): SelectQueryBuilder<Row> {
+    return (
+      rows
+        .createQueryBuilder('day')
+        // As text: the driver would make a Date in the server's time zone of it
+        .select(`to_char(day.date, 'YYYY-MM-DD')`, 'date')
+        .where('day.userId = :userId', { userId })
+        .andWhere('day.date <= :to', { to })
+        .andWhere(
+          (qb) =>
+            `NOT EXISTS ${qb
+              .subQuery()
+              .select('1')
+              .from(LogDay, 'marked')
+              .where('marked.userId = day.userId')
+              .andWhere('marked.date = day.date')
+              .andWhere('marked.partlyLogged')
+              .getQuery()}`,
+        )
+    );
   }
 }

@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Import of weigh-ins and day totals, in the API (M5b)
+**Did:** M5b (done, the API only): `POST /api/imports/history` takes the full export of the app Ivan uses now and saves each day's weigh-in and one total of calories and macros, which the estimate now uses. The same file twice changes nothing, a newer one updates what was imported, and what was entered in Macros stays. The quick export is refused with a message. One new migration, for a table of imported totals and a mark on weigh-ins. 1,247 unit and 456 e2e tests pass; lint and the build are clean. Ivan's real file was read and planned without saving it: nothing is left out.
+**Decision:** Claude's: when days have no partly-logged mark, the API refuses the file with a code until the request says how they count, and keeps no answer; imported totals have a table of their own, and count only on a day without entries, decided when the estimate is read, so food logged after an import needs no clean-up; a value over a limit is left out and listed, not the whole file refused; no new decision record, as the spec and the plan's notes had settled the table (draft — Ivan to confirm)
+**Problem:** The reader takes the quick export when a file has both layouts, which would have dropped the partly-logged marks. A weigh-in typed while an import runs could have been overwritten.
+**Fix:** The import has its own way into the reader, which takes the full layout only. The database checks the mark again as it writes each weigh-in, with a test that types one in between.
+**Learned:** An own throwaway database for the e2e tests lets branches run them at the same time, without the shared one or its password (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the drafts in the spec. Then M5c: the chart and the import screen.
+
 ## 2026-12-25 — The setup screen for body data (M5f)
 **Did:** M5f (done): a signed-in user without body data is taken to a screen that asks for sex, year of birth, height and activity level, and Profile shows and changes the same four. 798 app tests pass, 59 of them new; lint and the build are clean. Looked at in a browser in both themes against a stand-in API, not on a phone.
 **Decision:** Claude's: the whole app waits for body data, not only the estimate; the app opens without waiting for the answer, except right after signing in, where it waits up to 5 seconds so that Log doesn't show first; a request that fails isn't taken for missing body data; the year of birth is asked, as an age could mean either of two years (draft — Ivan to confirm)

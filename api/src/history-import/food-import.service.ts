@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { addFood } from '../foods/foods.service';
 import { OwnFood } from '../foods/own-food.entity';
-import { readCustomFoods, type ExportFood } from './custom-foods-reader';
-import { ExportLayoutError } from './export-sheet';
+import { readCustomFoods } from './custom-foods-reader';
+import { readUpload } from './export-upload';
 import { planFoodImport, type LeftOutFood } from './food-import-plan';
 
 /**
@@ -35,7 +35,7 @@ export class FoodImportService {
    * imported and not changed since (draft — Ivan to confirm)
    */
   async import(userId: string, file: Buffer): Promise<FoodImportView> {
-    const foods = await read(file);
+    const foods = await readUpload(file, readCustomFoods);
     return this.dataSource.transaction(async (manager) => {
       // Another import by this user waits here until this one is saved, and
       // then finds its foods. Nothing else has to wait but a change of the
@@ -62,17 +62,6 @@ export class FoodImportService {
         leftOut,
       };
     });
-  }
-}
-
-async function read(file: Buffer): Promise<ExportFood[]> {
-  try {
-    return await readCustomFoods(file);
-  } catch (error) {
-    if (!(error instanceof ExportLayoutError)) throw error;
-    // To the user only: the message can repeat a cell of the file, and Nest
-    // logs no 400
-    throw new BadRequestException(error.message);
   }
 }
 

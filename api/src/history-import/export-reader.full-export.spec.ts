@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ExportLayoutError, readExport } from './export-reader';
+import { ExportLayoutError, readExport, readFullExport } from './export-reader';
 import {
   buildExport,
   buildFullExport,
@@ -576,5 +576,60 @@ describe("readExport on the app's full export", () => {
       expect(message).toBe(`The file's "${sheet}" sheet is not readable.`);
       expect(cause).toBeDefined();
     });
+  });
+});
+
+describe('readFullExport', () => {
+  it('reads the days as readExport does', async () => {
+    const file = buildFullExport({ rows: fullRows() });
+
+    await expect(readFullExport(file)).resolves.toEqual([FULL_DAY]);
+  });
+
+  it('refuses the quick export, and says which export it needs', async () => {
+    const reading = readFullExport(buildExport({ rows: [{ Date: JAN_1 }] }));
+
+    await expect(reading).rejects.toThrow(ExportLayoutError);
+    await expect(reading).rejects.toThrow(
+      /^This is the quick export, with everything on one sheet\. The import needs the full export, with a sheet for each series\.$/,
+    );
+  });
+
+  it('reads the full export when the file has both, with its marks', async () => {
+    const file = buildFullExport({
+      rows: fullRows(),
+      quickExportRows: [{ Date: JAN_2, 'Weight (kg)': 71 }],
+    });
+
+    await expect(readFullExport(file)).resolves.toEqual([FULL_DAY]);
+  });
+
+  it('names the sheets a full export lacks, also next to a quick one', async () => {
+    const reading = readFullExport(
+      buildFullExport({ without: ['Partial Logging'], quickExportRows: [] }),
+    );
+
+    await expect(reading).rejects.toThrow(
+      /^The file has no "Partial Logging" sheet\. Full export sheets found: /,
+    );
+  });
+
+  it('names a sheet it needs when the file has neither layout', async () => {
+    const reading = readFullExport(buildFullExport({ without: SHEETS }));
+
+    await expect(reading).rejects.toThrow(
+      /^The file has no "Calories & Macros" sheet\. Sheets found: "Steps"\.$/,
+    );
+  });
+
+  it('says when the file is no workbook, or a cut-off one', async () => {
+    const message = /^The file is not a readable \.xlsx workbook\.$/;
+
+    await expect(readFullExport(Buffer.from('no workbook'))).rejects.toThrow(
+      message,
+    );
+    await expect(
+      readFullExport(buildFullExport({ truncated: 'xl/workbook.xml' })),
+    ).rejects.toThrow(message);
   });
 });
