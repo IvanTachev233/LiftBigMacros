@@ -127,6 +127,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - The formula is only the start. From then on the estimate moves by intake and weight, and nobody types a starting figure. With an imported history it starts from the formula on the history's first day. (draft — Ivan to confirm)
   - The app keeps sex, year of birth, height and activity level, and the user can correct them in Profile. Height is 100 to 250 cm and age 18 to 100. (draft — Ivan to confirm)
   - Height has at most one decimal place. Age is the calendar year minus the year of birth, so it can be a year too high before the birthday. The start is a whole number of kcal. The four values are saved together, never one at a time. (draft — Ivan to confirm)
+  - A signed-in user without body data is taken to the setup screen from every page, and can only save it or sign out. The screen says that the figure is an estimate and not medical advice. (draft — Ivan to confirm: that the whole app waits for it, not only the estimate)
+  - Only the API's answer that there is none counts as missing. When the request fails, the app opens as usual and asks again on the next page. (draft — Ivan to confirm)
+  - The app asks for the year of birth, not the age. Sex is asked as which of the formula's two figures to use. Each activity level says what it means, and the screen advises the lower one when in doubt. (draft — Ivan to confirm)
 
 ### Goal and targets
 

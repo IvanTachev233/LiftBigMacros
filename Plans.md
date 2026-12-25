@@ -120,7 +120,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | M5c | [lane:gate] App: the expenditure chart with its range shown in every state and a marker for each of the three states: a square on pause, a circle without colour while updating, a coloured circle when confident (Ivan, 2026-12-24); ranges 1W to All; cards for expenditure, weight trend and energy balance on Trends; the import screen in Profile [tdd:required] | Component tests for the three markers, the range in each state and range switching; after a weigh-in is saved the chart and the cards show the new estimate without reloading (Ivan, 2026-12-24); the chart's line and band use the tokens in both themes | M5a, M5b, M3b | cc:todo |
 | M5d | [lane:release] Live: Ivan imports his real export on production [tdd:skip:manual-smoke] | On `macros.liftbig.co` his history shows an estimate within what M1f reported; removing recent intake by marking days partly logged shows holding; from here he imports a fresh export at least weekly | M5c, Hd, He, M1f | cc:todo |
 | M5e | [lane:gate] API: body data and the starting expenditure, added 2026-12-24 (Ivan; ADR 0006): sex, year of birth, height and activity level on the user's profile, and the start as a pure calculation from them and a weight [tdd:required] | Tests: the spec's example gives 2,759 kcal, and a woman of 40, 165 cm and 60 kg, lightly active, gives 1,747; each value outside its limits is refused with a message; the data is read and changed only by its owner; reported to Ivan with figures: whether the filter's starting range and the tests' 300 kcal cover a formula's miss, what a user chooses who fits neither of the formula's two values, and what a correction of body data does to a running estimate | M2b, M3a | cc:done (2026-12-24: `GET` and `PUT /api/users/me/body-data` on a table of its own, and `api/src/expenditure/starting-expenditure.ts`, which nothing calls until M5a; 130 unit tests and 20 e2e tests; the migration applies, reverts and applies again, and the drift check is clean. The report to Ivan is in ADR 0006, with a proposal for each question. Draft — Ivan to confirm: height to 0.1 cm, age by calendar year, a 404 before anything is saved) |
-| M5f | [lane:gate] App: the setup screen that asks for sex, age, height and activity level before the first estimate, and the same fields in Profile, added 2026-12-24 (Ivan; ADR 0006) [tdd:required] | Component tests: a signed-in user without body data is taken to the screen and can't reach an estimate before saving it; each field shows its limit's message; a saved change in Profile shows at once; the screen says the figure is an estimate and not medical advice | M5e, M2c | cc:todo |
+| M5f | [lane:gate] App: the setup screen that asks for sex, age, height and activity level before the first estimate, and the same fields in Profile, added 2026-12-24 (Ivan; ADR 0006) [tdd:required] | Component tests: a signed-in user without body data is taken to the screen and can't reach an estimate before saving it; each field shows its limit's message; a saved change in Profile shows at once; the screen says the figure is an estimate and not medical advice | M5e, M2c | cc:done (2026-12-25, on branch `LBM-24-Body-Data-Setup`: the screen "About you" comes before every page but the account screens once the API says there is no body data; a request that fails opens the app as before. Profile shows the four values and changes them. 798 app tests, lint and the build pass; looked at in a browser in both themes against a stand-in API, not on a phone. Draft — Ivan to confirm: the wording; the whole app waits for body data, not only the estimate; the year of birth is asked, not the age) |
 
 ### M6 Goal, targets and check-in (planned 2026-12-22)
 
@@ -186,6 +186,9 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - Hg: a native app can't download a file as a browser does; the export goes through the system's share sheet.
   - M5b: check choosing the export file on Android and iOS.
   - Hh: an installed app can be older than the API. LiftBig's update check is the pattern; worth a row before anyone but Ivan installs the app.
+- From M5f (2026-12-25):
+  - `app-routing.spec.ts` can fail in a full run, also before M5f: when another spec has loaded Ionic's own components first, a page loads itself and leaves a request open. The order of tests is random, so CI can meet it.
+  - The label of a text field shows at about 10 px, not the 13 px the theme sets, as Ionic's own scaling wins (`_components.scss`, copied from LiftBig).
 - Barcode scanning (Q18).
 - Saving without a connection (Q5).
 - From the review of M1a, M1b, M1e and M2a (2026-12-22), each for the row named:
@@ -291,6 +294,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5f, M7b, M7d, M8f, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5f and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M7b, M7d, M8f, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

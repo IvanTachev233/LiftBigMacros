@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — The setup screen for body data (M5f)
+**Did:** M5f (done): a signed-in user without body data is taken to a screen that asks for sex, year of birth, height and activity level, and Profile shows and changes the same four. 798 app tests pass, 59 of them new; lint and the build are clean. Looked at in a browser in both themes against a stand-in API, not on a phone.
+**Decision:** Claude's: the whole app waits for body data, not only the estimate; the app opens without waiting for the answer, except right after signing in, where it waits up to 5 seconds so that Log doesn't show first; a request that fails isn't taken for missing body data; the year of birth is asked, as an age could mean either of two years (draft — Ivan to confirm)
+**Problem:** In Profile the four fields were first in a bottom sheet, whose title and close button were off the screen on a phone of 360 × 640.
+**Fix:** They open in the full-screen modal of the add flow, which scrolls.
+**Learned:** A bottom sheet grows with its content and doesn't scroll, so look at it on the smallest phone too (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the drafts in the spec. Then the expenditure chart (M5c), which still waits for M5b.
+
 ## 2026-12-25 — Expenditure in the API (M5a)
 **Did:** M5a (done): `GET /api/expenditure` gives each day's estimate, range, state, trend weight and energy balance, worked out from the whole history on every call. 1,180 unit and 430 e2e tests pass; lint and the build are clean. Three years of days: median 23 ms and at most 27 ms over 100 calls on this Mac; the first call after a start takes about 80 ms.
 **Decision:** Ivan's: an estimate is confident when its range is at most 500 kcal wide, proposed from the widths measured on the generated histories and on his own. Claude's: the answer says whether body data or a weigh-in is missing, where body data alone answers 404; the rule for a series' range is shared with the weight series (draft — Ivan to confirm)
