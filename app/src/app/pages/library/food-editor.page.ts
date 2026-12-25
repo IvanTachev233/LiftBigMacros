@@ -9,6 +9,7 @@ import { closeOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth.service';
 import { FoodsService } from '../../core/foods.service';
 import { loadError, saveError } from '../../core/save-error';
+import { focusField } from '../../shared/focus-field';
 import {
   FoodForm,
   MAX_SERVINGS,
@@ -150,7 +151,7 @@ export class FoodEditorPage {
 
   private focusFirst(fields: string[]) {
     const inputs = Array.from(this.host.nativeElement.querySelectorAll('ion-input'));
-    void inputs.find((input) => fields.includes(input.getAttribute('name') ?? ''))?.setFocus();
+    void focusField(inputs.find((input) => fields.includes(input.getAttribute('name') ?? '')));
   }
 
   /** To the page this one was opened from, as its back button does */

@@ -265,6 +265,24 @@ describe('ChangePasswordSheetComponent in its modal', () => {
     expect(modal()).toBeNull();
   });
 
+  it('gives the current password the focus after a wrong one', async () => {
+    const [current, next] = Array.from(modal().querySelectorAll('ion-input'));
+    current.value = 'Secret-1';
+    next.value = 'Another-2';
+    [current, next].forEach((input) => input.dispatchEvent(new CustomEvent('ionInput')));
+    await update();
+    modal().querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+    const wrong = { code: 'WRONG_PASSWORD', attemptsLeft: 2 };
+    http.expectOne('/api/users/me/password').flush(wrong, { status: 403, statusText: 'Forbidden' });
+    await update();
+    const input = await current.getInputElement();
+    if (document.activeElement !== input) {
+      await new Promise((resolve) => input.addEventListener('focus', resolve, { once: true }));
+    }
+    expect(document.activeElement).toBe(input);
+    close();
+  });
+
   it('names the rule as the description of the new password', () => {
     const input = modal().querySelector('ion-input[name="newPassword"] input')!;
     const rule = document.getElementById(input.getAttribute('aria-describedby')!)!;

@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
 import { BodyData } from '../../core/body-data.service';
+import { focusField } from '../../shared/focus-field';
 import { ChipGroupComponent } from '../../shared/ui/chip-group.component';
 import { ACTIVITY_LEVELS, BodyDataForm, Problems, SEXES, formOf, readForm } from './body-data-form';
 
@@ -90,7 +91,7 @@ export class BodyDataFieldsComponent implements OnInit {
   private focus(field: keyof BodyData) {
     const { nativeElement } = this.host;
     const input = nativeElement.querySelector<HTMLIonInputElement>(`ion-input[name="${field}"]`);
-    if (input) void input.setFocus();
+    if (input) void focusField(input);
     else nativeElement.querySelector<HTMLElement>(`.${field === 'sex' ? 'sex' : 'activity-level'} [tabindex="0"]`)?.focus();
   }
 }

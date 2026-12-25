@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Focus on a field that Ionic hasn't loaded yet
+**Did:** A wrong current password, a wrong value in body data and one in the food editor no longer fail with "setFocus is not a function" when Ionic hasn't loaded the field yet, which now and then ended the whole run of the app's tests. 846 app tests pass, 5 of them new; lint and the build are clean. The two tests that failed every time when run alone now pass, and the whole suite passes in several random orders.
+**Decision:** Claude's: one small helper, `focusField`, that waits for the field, for the three callers that can come too early; the weigh-in and amount sheets stay as they are, as Ionic itself calls them once it has opened the sheet (draft — Ivan to confirm)
+**Problem:** Ionic defines its elements a moment after the app starts. The tests don't wait for that, and put their sheet in a modal that isn't on the page, where a field made before that moment never gets its methods.
+**Fix:** The helper focuses a loaded field at once, as before. Otherwise it waits until the field is defined and drawn, and does nothing for one that is not on the page. A new test checks the real focus in the real modal.
+**Learned:** Running one test alone shows a fault that depends on the order every time, where random orders show it now and then (draft — Ivan to confirm)
+**Next:** Ivan: review and merge. The recipe editor (M7d, not merged yet) has a call of its own to `setFocus`, which should use the helper too.
+
 ## 2026-12-25 — Import of weigh-ins and day totals, in the API (M5b)
 **Did:** M5b (done, the API only): `POST /api/imports/history` takes the full export of the app Ivan uses now and saves each day's weigh-in and one total of calories and macros, which the estimate now uses. The same file twice changes nothing, a newer one updates what was imported, and what was entered in Macros stays. The quick export is refused with a message. One new migration, for a table of imported totals and a mark on weigh-ins. 1,247 unit and 456 e2e tests pass; lint and the build are clean. Ivan's real file was read and planned without saving it: nothing is left out.
 **Decision:** Claude's: when days have no partly-logged mark, the API refuses the file with a code until the request says how they count, and keeps no answer; imported totals have a table of their own, and count only on a day without entries, decided when the estimate is read, so food logged after an import needs no clean-up; a value over a limit is left out and listed, not the whole file refused; no new decision record, as the spec and the plan's notes had settled the table (draft — Ivan to confirm)
