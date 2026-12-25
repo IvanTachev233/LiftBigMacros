@@ -29,4 +29,8 @@ export class WeighIn {
 
   @NumericColumn(4, 1)
   weightKg!: number;
+
+  // False for one the user typed, which an import never changes
+  @Column({ type: 'boolean', default: false })
+  imported!: boolean;
 }

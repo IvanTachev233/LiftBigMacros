@@ -25,7 +25,7 @@ export interface DayIntake {
 /** What a user logged, each in date order and with only the days that count */
 export interface LoggedHistory {
   readonly weighIns: readonly WeighInView[];
-  /** Days with food above 0 kcal that aren't marked partly logged */
+  /** Days with food above 0 kcal, logged or imported, not partly logged */
   readonly usableIntake: readonly DayIntake[];
 }
 

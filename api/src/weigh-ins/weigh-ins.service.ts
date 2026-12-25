@@ -21,8 +21,9 @@ export class WeighInsService {
   ) {}
 
   /**
-   * Saves the day's weigh-in, in place of the one it had. A caller other than
-   * the controller must apply the limits of SaveWeighInDto itself.
+   * Saves the day's weigh-in as typed by the user, in place of the one it had,
+   * also an imported one. A caller other than the controller must apply the
+   * limits of SaveWeighInDto itself.
    */
   async save(
     userId: string,
@@ -30,7 +31,10 @@ export class WeighInsService {
     weightKg: number,
   ): Promise<WeighInView> {
     // One statement, so that two requests at once can't both insert
-    await this.weighIns.upsert({ userId, date, weightKg }, ['userId', 'date']);
+    await this.weighIns.upsert({ userId, date, weightKg, imported: false }, [
+      'userId',
+      'date',
+    ]);
     return { date, weightKg };
   }
 

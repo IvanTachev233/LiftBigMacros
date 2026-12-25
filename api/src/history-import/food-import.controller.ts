@@ -10,10 +10,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { EXPORT_LIMITS } from './export-upload';
 import { FoodImportService } from './food-import.service';
-
-// The export is well under 1 MB (draft — Ivan to confirm)
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 @UseGuards(JwtAuthGuard)
 @Controller('imports')
@@ -22,9 +20,7 @@ export class FoodImportController {
 
   // The file is only held in memory, and gone after the answer
   @Post('foods')
-  @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1 } }),
-  )
+  @UseInterceptors(FileInterceptor('file', { limits: EXPORT_LIMITS }))
   importFoods(
     @Request() req: AuthenticatedRequest,
     // Refuses a request without a file
