@@ -21,6 +21,7 @@ import {
   ChangeEntryDto,
   LogFoodDto,
   LogQuickAddDto,
+  LogRecipeDto,
   PartlyLoggedDto,
 } from './log-entry.dto';
 
@@ -46,6 +47,11 @@ export class FoodLogController {
   @Post('log-entries/food')
   logFood(@Request() req: AuthenticatedRequest, @Body() body: LogFoodDto) {
     return this.log.logFood(req.user.id, body);
+  }
+
+  @Post('log-entries/recipe')
+  logRecipe(@Request() req: AuthenticatedRequest, @Body() body: LogRecipeDto) {
+    return this.log.logRecipe(req.user.id, body);
   }
 
   @Post('log-entries/quick-add')

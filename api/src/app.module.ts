@@ -8,6 +8,7 @@ import { databaseConfig } from './config/database.config';
 import { FoodLogModule } from './food-log/food-log.module';
 import { FoodsModule } from './foods/foods.module';
 import { HealthModule } from './health/health.module';
+import { RecipesModule } from './recipes/recipes.module';
 import { UsersModule } from './users/users.module';
 import { WeighInsModule } from './weigh-ins/weigh-ins.module';
 
@@ -23,6 +24,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     BodyDataModule,
     WeighInsModule,
     FoodsModule,
+    RecipesModule,
     FoodLogModule,
   ],
 })

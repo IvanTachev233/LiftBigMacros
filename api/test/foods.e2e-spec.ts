@@ -8,13 +8,13 @@ import {
   apiFor,
   BAR,
   createFood,
+  EntryBody,
   FoodBody,
+  ID,
   messageOf,
   OATS,
 } from './api-call';
 import { createE2eApp, E2eUser, registerAndLogin } from './e2e-app';
-
-const ID = expect.any(String) as string;
 
 // Own foods with their servings, through HTTP and the real database
 describe('Own foods (e2e)', () => {
@@ -86,6 +86,61 @@ describe('Own foods (e2e)', () => {
     expect(rows).toEqual([{ kcalPer100g: '403.571429' }]);
   });
 
+  it('takes a small serving whose label was rounded up, and logs it', async () => {
+    const scoop = { grams: 4.6, kcal: 18, proteinG: 5, fatG: 0, carbsG: 0 };
+    const { id } = await createFood(api, {
+      name: 'Protein powder',
+      nutrition: scoop,
+      servings: [{ name: 'Scoop', grams: 4.6 }],
+    });
+
+    const food = (await api.get(`/foods/${id}`).expect(200)).body as FoodBody;
+    expect(food.nutrition).toEqual(scoop);
+    expect(food.servings).toEqual([{ ...scoop, id: ID, name: 'Scoop' }]);
+
+    const entry = {
+      date: '2026-03-05',
+      time: '08:00',
+      foodId: id,
+      servingId: food.servings[0].id,
+      servingCount: 1,
+    };
+    const logged = (await api.post('/log-entries/food', entry).expect(201))
+      .body as EntryBody;
+    expect(logged).toMatchObject(scoop);
+  });
+
+  // The margin counts most in the smallest weight: 600 g of a macro and
+  // 6,000 kcal per 100 g
+  it('has room for the highest values, and for the largest entry of them', async () => {
+    const highest = {
+      grams: 0.1,
+      kcal: 6,
+      proteinG: 0.6,
+      fatG: 0.6,
+      carbsG: 0.6,
+    };
+    const { id } = await createFood(api, { ...OATS, nutrition: highest });
+
+    const food = (await api.get(`/foods/${id}`).expect(200)).body as FoodBody;
+    expect(food.nutrition).toEqual(highest);
+
+    const entry = {
+      date: '2026-03-05',
+      time: '08:00',
+      foodId: id,
+      grams: 10_000,
+    };
+    const logged = (await api.post('/log-entries/food', entry).expect(201))
+      .body as EntryBody;
+    expect(logged).toMatchObject({
+      kcal: 600_000,
+      proteinG: 60_000,
+      fatG: 60_000,
+      carbsG: 60_000,
+    });
+  });
+
   it('needs no servings', async () => {
     const food = await createFood(api, { ...OATS, servings: undefined });
     expect(food.servings).toEqual([]);
@@ -146,7 +201,7 @@ describe('Own foods (e2e)', () => {
 
     expect(messageOf(res)).toEqual([
       'name must be 1 to 100 characters long',
-      'nutrition.kcal is 400 for 28 g, which comes to 1428.571 per 100 g; the most is 1000',
+      'nutrition.kcal is 400 for 28 g; the most is 285',
       'servings.0.grams must be between 0.1 and 5000',
     ]);
     expect(await foods()).toEqual([]);

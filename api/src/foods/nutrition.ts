@@ -28,32 +28,44 @@ export function roundTo(value: number, places: number): number {
   return Math.round(Number((value * factor).toFixed(4))) / factor;
 }
 
-function mapValues(values: Values, change: (value: number) => number): Values {
+// Multiplied first and rounded once, so that nothing is lost on the way
+function share(
+  values: Values,
+  part: number,
+  whole: number,
+  places: number,
+): Values {
+  const of = (value: number) => roundTo((value * part) / whole, places);
   return {
-    kcal: change(values.kcal),
-    proteinG: change(values.proteinG),
-    fatG: change(values.fatG),
-    carbsG: change(values.carbsG),
+    kcal: of(values.kcal),
+    proteinG: of(values.proteinG),
+    fatG: of(values.fatG),
+    carbsG: of(values.carbsG),
   };
 }
 
 /** The values of 100 g, from those of a weight */
 export function valuesPer100g(values: Values, grams: number): Values {
-  return mapValues(values, (value) =>
-    roundTo((value * 100) / grams, STORED_PLACES),
-  );
+  return share(values, 100, grams, STORED_PLACES);
+}
+
+/** The values of a part, such as 2 of 3 servings, from those of the whole */
+export function valuesOfPart(
+  values: Values,
+  part: number,
+  whole: number,
+): Values {
+  return share(values, part, whole, SHOWN_PLACES);
 }
 
 /** The values of a weight, from those of 100 g */
 export function valuesForGrams(per100g: Values, grams: number): Values {
-  return mapValues(per100g, (value) =>
-    roundTo((value * grams) / 100, SHOWN_PLACES),
-  );
+  return valuesOfPart(per100g, grams, 100);
 }
 
 /**
- * A day's totals: the sum of the values its entries show. A macro that wasn't
- * given counts as 0 (draft — Ivan to confirm).
+ * The totals of a day or a recipe: the sum of the values its lines show. A
+ * macro that wasn't given counts as 0 (draft — Ivan to confirm).
  */
 export function sumOf(entries: readonly PartialValues[]): Values {
   const total = (of: keyof Values) =>

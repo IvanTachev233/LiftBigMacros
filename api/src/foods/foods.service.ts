@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { RecipeIngredient } from '../recipes/recipe-ingredient.entity';
 import type { SaveFoodDto } from './food.dto';
 import { valuesForGrams, valuesPer100g, type Values } from './nutrition';
 import { OwnFoodServing } from './own-food-serving.entity';
@@ -97,18 +98,23 @@ export class FoodsService {
     });
   }
 
-  /** Puts the name, values and servings in place of the ones the food had */
+  /**
+   * Puts the name, values and servings in place of the ones the food had, and
+   * the name and values in the recipes that use it
+   */
   replace(userId: string, id: string, dto: SaveFoodDto): Promise<FoodView> {
     return this.dataSource.transaction(async (manager) => {
       // The update locks the row until the end, so that another change, or an
       // entry being logged from this food, comes before all of this or after
+      const columns = columnsOf(dto);
       const { affected } = await manager.update(
         OwnFood,
         { id, userId },
-        columnsOf(dto),
+        columns,
       );
       if (!affected) throw noSuchFood();
       // The food is the user's, or the update would have found none
+      await manager.update(RecipeIngredient, { foodId: id }, foodCopy(columns));
       await manager.delete(OwnFoodServing, { foodId: id });
       await addServings(manager, id, dto);
       return read(manager, userId, id);
@@ -165,13 +171,22 @@ async function read(
   return toView(food);
 }
 
-/** The values per 100 g of a food, or of an entry's copy of one */
-export function per100gOf(
-  row: Pick<
-    OwnFood,
-    'kcalPer100g' | 'proteinPer100g' | 'fatPer100g' | 'carbsPer100g'
-  >,
-): Values {
+export type Per100gColumns = Pick<
+  OwnFood,
+  'kcalPer100g' | 'proteinPer100g' | 'fatPer100g' | 'carbsPer100g'
+>;
+
+/** What an entry or a recipe copies from a food, or from such a copy */
+export const foodCopy = (food: Pick<OwnFood, 'name'> & Per100gColumns) => ({
+  name: food.name,
+  kcalPer100g: food.kcalPer100g,
+  proteinPer100g: food.proteinPer100g,
+  fatPer100g: food.fatPer100g,
+  carbsPer100g: food.carbsPer100g,
+});
+
+/** The values per 100 g of a food, or of a copy of one */
+export function per100gOf(row: Per100gColumns): Values {
   return {
     kcal: row.kcalPer100g,
     proteinG: row.proteinPer100g,

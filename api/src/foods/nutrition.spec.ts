@@ -1,4 +1,9 @@
-import { sumOf, valuesForGrams, valuesPer100g } from './nutrition';
+import {
+  sumOf,
+  valuesForGrams,
+  valuesOfPart,
+  valuesPer100g,
+} from './nutrition';
 
 describe('valuesPer100g and valuesForGrams', () => {
   it('keep what was typed per 100 g as it is', () => {
@@ -49,6 +54,34 @@ describe('valuesPer100g and valuesForGrams', () => {
       carbsG: 0.1,
     });
   });
+});
+
+describe('valuesOfPart', () => {
+  const whole = { kcal: 497.8, proteinG: 27, fatG: 11.1, carbsG: 68.9 };
+
+  it('takes a part of the whole, rounded once', () => {
+    // Twice a third rounded first would be 331.8 and 46
+    expect(valuesOfPart(whole, 2, 3)).toEqual({
+      kcal: 331.9,
+      proteinG: 18,
+      fatG: 7.4,
+      carbsG: 45.9,
+    });
+    // 5.55 and 34.45: halves upwards
+    expect(valuesOfPart(whole, 1.5, 3)).toEqual({
+      kcal: 248.9,
+      proteinG: 13.5,
+      fatG: 5.6,
+      carbsG: 34.5,
+    });
+  });
+
+  it.each([1, 3, 7, 99.9, 350, 49_999.9])(
+    'gives back the whole for %d of as many',
+    (all) => {
+      expect(valuesOfPart(whole, all, all)).toEqual(whole);
+    },
+  );
 });
 
 describe('sumOf', () => {

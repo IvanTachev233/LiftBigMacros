@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-24 (M2h, M2i, M2j and M2l done: the password rule, unconfirmed accounts expire, changing a password, the registration switch; M2f closed by Ivan. Ha waits for Ivan)
+> **Last updated**: 2026-12-25 (M4d, M7a and M7c done: a margin for label rounding, copying entries and days, recipes in the API. Ha waits for Ivan)
 > **Updated by**: Claude Code
 
 ---
@@ -101,7 +101,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | M4a | [lane:gate] API: own foods with named servings; log entries with time of day and a copy of name, calories and macros; quick add; a day with its entries and totals; the partly-logged mark; recent and frequent foods [tdd:required] | Tests: editing or deleting a food leaves past entries and day totals unchanged; a food entered per serving is stored per 100 g and reads back the same; quick add with calories only works; a user never sees another's rows | M2b | cc:done (2026-12-23: foods at `/api/foods` with `recent` and `frequent`; entries at `POST /api/log-entries/food` and `/quick-add` with `PATCH` and `DELETE`; the day at `GET /api/days/:date` and its mark at `PUT /api/days/:date/partly-logged`; tables `own_food`, `own_food_serving`, `log_entry` and `log_day`. An entry stores its own per-100 g copy and its worked-out totals, so a day reads the same after its food is edited or deleted; a food's values are kept with the weight they were typed for and read back as typed. Logging a food locks it against a delete at the same moment. 64 e2e tests. The limits, decimal places, rounding and the 1,000-entry window for recent and frequent are in `docs/spec.md`, draft — Ivan to confirm) |
 | M4b | [lane:gate] App, Log tab: the day as a timeline, a week strip and date picker, the totals bar, the add flow with recents and own foods first, quick add, change an amount, delete with undo, the partly-logged mark in the day's menu [tdd:required] | Component tests for add, edit, delete, undo and the mark; by hand: Ivan logs a full day of 12 entries from recents in under two minutes | M4a, M2c, M2g | cc:todo |
 | M4c | [lane:fast] App, Library tab: create and edit own foods, per 100 g or per serving, with named servings [tdd:required] | Component tests for both ways of entering; a food made here appears in the add flow at once | M4a, M2c | cc:todo |
-| M4d | [lane:fast] A margin for label rounding on own foods, added 2026-12-24 (Ivan): a small serving whose rounded label values go just over the limits per 100 g is accepted [tdd:required] | Tests: 5 g of protein in a 4.6 g scoop is accepted and reads back the same; a macro more than 0.5 g over the serving's weight is still refused (the margin is a draft — Ivan to confirm) | M4a | cc:todo |
+| M4d | [lane:fast] A margin for label rounding on own foods, added 2026-12-24 (Ivan): a small serving whose rounded label values go just over the limits per 100 g is accepted [tdd:required] | Tests: 5 g of protein in a 4.6 g scoop is accepted and reads back the same; a macro more than 0.5 g over the serving's weight is still refused (the margin is a draft — Ivan to confirm) | M4a | cc:done (2026-12-25, uncommitted: a value may be 0.5 g or 5 kcal over what its weight allows, at any weight, so per 100 g up to 100.5 g and 1,005 kcal pass too; the message names the most for that weight. The scoop reads back as typed and logs as 5 g. Neither margin can reach 9 kcal or 9.9 g without larger columns) |
 
 ### M5 Expenditure in the app (planned 2026-12-22)
 
@@ -126,9 +126,9 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
-| M7a | [lane:gate] API: copy chosen entries, or a whole day, to a set of dates; always adds; one undo for the whole copy [tdd:required] | Tests: the target days keep what they had; copies keep their time of day and their copied values; copying to five dates makes five sets; undo removes exactly what the copy made | M4a | cc:todo |
+| M7a | [lane:gate] API: copy chosen entries, or a whole day, to a set of dates; always adds; one undo for the whole copy [tdd:required] | Tests: the target days keep what they had; copies keep their time of day and their copied values; copying to five dates makes five sets; undo removes exactly what the copy made | M4a | cc:done (2026-12-25, uncommitted: `POST /api/log-copies` with `dates` and either `entryIds` or `fromDate`, answering the copy's id and how many entries it made; `DELETE /api/log-copies/:id` undoes it. Each entry a copy makes carries the copy's id, in a new column with its own migration. 10,000 entries copy in about 0.4 s and undo in under 20 ms locally. 35 e2e tests. The limits are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7b | [lane:gate] App: select entries on a day, "Copy to" with today, tomorrow and a multi-date picker; "Copy day to" in the day's menu; "Copy yesterday" on an empty day; undo [tdd:required] | Component tests for selection, the picker and undo; by hand: tomorrow is filled from today in three taps | M7a, M4b | cc:todo |
-| M7c | [lane:gate] API: recipes from foods with gram amounts, a number of servings and an optional cooked weight; logged by servings or grams as one entry with copied values [tdd:required] | Tests: per-serving and per-gram values add up from the ingredients; editing or deleting a recipe leaves past entries unchanged; logging by grams is refused without a cooked weight | M4a | cc:todo |
+| M7c | [lane:gate] API: recipes from foods with gram amounts, a number of servings and an optional cooked weight; logged by servings or grams as one entry with copied values [tdd:required] | Tests: per-serving and per-gram values add up from the ingredients; editing or deleting a recipe leaves past entries unchanged; logging by grams is refused without a cooked weight | M4a | cc:done (2026-12-25, uncommitted: recipes at `/api/recipes`, logged at `POST /api/log-entries/recipe` by `servingCount` or `grams`, changed with the same `PATCH` as other entries; tables `recipe` and `recipe_ingredient`, and the kind `RECIPE` on `log_entry` with a copy of the whole recipe, in one migration. An ingredient holds a copy of its food that follows the food's edits and stays when the food is deleted. The limits and rules are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7d | [lane:gate] App: the recipe editor in Library and logging a recipe from the add flow [tdd:required] | Component tests for the editor's totals and both ways of logging; a new recipe appears in the add flow at once | M7c, M4c | cc:todo |
 
 ### M8 Food database and the switch (planned 2026-12-22)
@@ -198,6 +198,17 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - Hg: deleting an account while that user logs a food can deadlock or fail a foreign key.
   - Hd: set `NODE_ENV=production` and the secrets on the deploy; the image doesn't.
   - The secret-scan action ran green on the first pull requests with its settings as written.
+- From the run of 2026-12-25 on M4d, M7a and M7c, for Ivan to decide (each is a draft in `docs/spec.md`):
+  - M4d: the margin counts at every weight, not only for a small serving.
+  - M7c: correcting a food corrects the recipes that use it, and deleting a food leaves them as they were; a recipe's totals add its ingredients' rounded values; an entry is its share of the whole recipe, rounded once; the limits of a recipe and of one entry of it.
+  - M7a: the limits of one copy (366 dates, 500 chosen entries, 10,000 made); undo also removes a copied entry that was changed since. Copies count in the recent and frequent foods, so one large copy can fill the last 1,000 that both lists are made from.
+- From the same run, for the row named:
+  - M7b: the undo needs only the id the copy answers with. A copy is all or nothing: when a chosen entry was deleted meanwhile it answers 404 and copies nothing.
+  - M7d: work out a preview from the recipe's `totals`, not from `perServing` or `per100g`, which are rounded. Every save gives the ingredients new ids, so go on from the last answer, and send `ingredientId` only for a line whose food is gone; the same save sent twice with one answers 404. Recipes aren't in the recent and frequent lists.
+  - Before registration opens: nothing limits how often a request is sent, and one copy can write 10,000 entries (found by the review; worth a row if Ivan agrees).
+  - M8e: the import must apply the limits of a recipe itself, or say what it leaves out, as only the HTTP layer checks them.
+  - Hg: logging a recipe and copying entries can deadlock with deleting the account, as logging a food can.
+  - The migration for recipes can't be reverted while there are recipe entries: it fails and changes nothing.
 - From the run of 2026-12-24 on accounts (M2h, M2i, M2j, M2l), for the row named; what Ivan confirmed is in the four rows:
   - Hb, Hd: without `NODE_ENV=production` registration is open, so production also gets `REGISTRATION_OPEN=false`. Staging gets `REGISTRATION_OPEN=true` if it sets `NODE_ENV=production`. Hd's done-when has a code arrive in production by email, which needs an account: switch registration on for Ivan's own, then off.
   - M2k: a mail that can't be sent must give up well under 60 s, as Resend's does after 10. After 60 s the user can ask for a second code while the first is still being sent.
@@ -239,6 +250,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-24 (M2f, M2h, M2i, M2j and M2l done; Ha waiting for Ivan; ready to run: M2d, M2m, M3b, M4b, M4c, M4d, M5f, M7a, M7c, Hg)
+- **Updated at**: 2026-12-25 (M4d, M7a and M7c done; Ha waiting for Ivan; ready to run: M2d, M2m, M3b, M4b, M4c, M5f, M8e, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: LBM-16-Accounts
