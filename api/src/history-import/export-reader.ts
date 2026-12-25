@@ -1,11 +1,21 @@
-import {
-  readSheet,
-  SheetNotFoundError,
-  type CellValue,
-  type Row,
-  type SheetData,
-} from 'read-excel-file/node';
+import { SheetNotFoundError, type SheetData } from 'read-excel-file/node';
 import type { CalendarDate } from '../expenditure/day';
+import {
+  cellError,
+  ExportLayoutError,
+  findColumns,
+  found,
+  missingSheetError,
+  NOT_A_WORKBOOK,
+  quoted,
+  readNumber,
+  readSheetData,
+  sheetsFound,
+  type Cell,
+  unreadableSheet,
+} from './export-sheet';
+
+export { ExportLayoutError };
 
 /** One day of the export. `null` means the file has no value for it. */
 export interface ExportDay {
@@ -26,17 +36,6 @@ export interface ExportDay {
    */
   readonly partlyLogged: boolean | null;
 }
-
-/** The file isn't laid out like the export. The message can be shown to the user. */
-export class ExportLayoutError extends Error {
-  override readonly name = 'ExportLayoutError';
-}
-
-/** How much of a text from the file a message repeats. */
-const MAX_SHOWN_CHARACTERS = 40;
-
-/** How many of the file's sheets a message names. */
-const MAX_SHOWN_SHEETS = 10;
 
 const DATE_HEADER = 'Date';
 
@@ -131,11 +130,7 @@ function fullExportSheet(
 export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
   let data: SheetData;
   try {
-    data = await readSheetData(
-      input,
-      QUICK_EXPORT.name,
-      'The file is not a readable .xlsx workbook.',
-    );
+    data = await readSheetData(input, QUICK_EXPORT.name, NOT_A_WORKBOOK);
   } catch (error) {
     if (!(error instanceof SheetNotFoundError)) {
       throw error;
@@ -144,28 +139,13 @@ export async function readExport(input: string | Buffer): Promise<ExportDay[]> {
     if (sheets && FULL_EXPORT.some(({ name }) => sheets.includes(name))) {
       return readFullExport(input, sheets);
     }
-    throw new ExportLayoutError(
-      `The file has no "${QUICK_EXPORT.name}" sheet${
-        sheets
-          ? `. Sheets found: ${shownSheets(sheets)}`
-          : ', and its other sheets could not be listed'
-      }.`,
-      { cause: error },
-    );
+    throw missingSheetError(QUICK_EXPORT.name, error);
   }
   return [...readRows(QUICK_EXPORT, data)].map(([date, values]) => ({
     date,
     ...NO_VALUES,
     ...values,
   }));
-}
-
-/** The names of the workbook's sheets, or `null` when the library gives none. */
-function sheetsFound(error: SheetNotFoundError): string[] | null {
-  // The library sets `sheets` but leaves it out of its types, so an update could
-  // drop it unnoticed.
-  const { sheets } = error as SheetNotFoundError & { sheets?: unknown };
-  return Array.isArray(sheets) ? sheets.map(String) : null;
 }
 
 /** One day for each date on any of the sheets, in date order. */
@@ -190,7 +170,7 @@ async function readFullExport(
     const data = await readSheetData(
       input,
       layout.name,
-      `The file's "${layout.name}" sheet is not readable.`,
+      unreadableSheet(layout.name),
     );
     for (const [date, values] of readRows(layout, data)) {
       const day = days.get(date) ?? { date, ...NO_VALUES };
@@ -200,44 +180,17 @@ async function readFullExport(
   return [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-/**
- * The rows of a sheet, headers first. Blank rows at the end are left out.
- *
- * @param unreadable the message for a file the library can't read
- * @throws {SheetNotFoundError} when the workbook has no such sheet
- */
-async function readSheetData(
-  input: string | Buffer,
-  sheet: string,
-  unreadable: string,
-): Promise<SheetData> {
-  try {
-    return await readSheet(input, sheet);
-  } catch (error) {
-    if (
-      error instanceof SheetNotFoundError ||
-      (typeof input === 'string' && isSystemError(error))
-    ) {
-      throw error;
-    }
-    // The library throws a plain Error for broken XML, so its own error classes
-    // don't cover every unreadable file.
-    throw new ExportLayoutError(unreadable, { cause: error });
-  }
-}
-
-/** Node's own error for a file that isn't there or can't be read. */
-function isSystemError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'syscall' in error;
-}
-
 /** The values of each row by its date, in the sheet's order. */
 function readRows(
   layout: SheetLayout,
   [headerRow = [], ...rows]: SheetData,
 ): Map<CalendarDate, Partial<DayValues>> {
-  const columns = findColumns(layout, headerRow);
   const headers = Object.entries(layout.headers);
+  const columns = findColumns(
+    layout.name,
+    [DATE_HEADER, ...Object.values(layout.headers)],
+    headerRow,
+  );
   const rowByDate = new Map<CalendarDate, number>();
   const valuesByDate = new Map<CalendarDate, Partial<DayValues>>();
 
@@ -266,52 +219,6 @@ function readRows(
     valuesByDate.set(date, Object.fromEntries(values) as Partial<DayValues>);
   });
   return valuesByDate;
-}
-
-/** The position in a row of each needed column, by header. */
-function findColumns(
-  { name, headers }: SheetLayout,
-  headerRow: Row,
-): Record<string, number> {
-  const needed = [DATE_HEADER, ...Object.values(headers)];
-
-  const missing = needed.filter((header) => !headerRow.includes(header));
-  if (missing.length > 0) {
-    throw new ExportLayoutError(
-      `Missing from the "${name}" sheet: ${columnNames(missing)}.`,
-    );
-  }
-
-  const repeated = needed.filter(
-    (header) => headerRow.indexOf(header) !== headerRow.lastIndexOf(header),
-  );
-  if (repeated.length > 0) {
-    throw new ExportLayoutError(
-      `More than once in the "${name}" sheet: ${columnNames(repeated)}.`,
-    );
-  }
-
-  return Object.fromEntries(
-    needed.map((header) => [header, headerRow.indexOf(header)]),
-  );
-}
-
-interface Cell {
-  readonly value: CellValue | null;
-  /** Where the cell is, as a message says it. */
-  readonly place: string;
-}
-
-/**
- * An Excel error such as `#DIV/0!` comes from the library as an empty cell, so it
- * reads as missing. (draft — Ivan to confirm)
- */
-function readNumber(cell: Cell): number | null {
-  const { value } = cell;
-  if (value === null || typeof value === 'number') {
-    return value;
-  }
-  throw cellError(cell, `expected a number, found ${found(value)}`);
 }
 
 /**
@@ -381,38 +288,4 @@ function utcDate(moment: Date): string | null {
   return Number.isNaN(moment.getTime())
     ? null
     : moment.toISOString().split('T')[0];
-}
-
-/** A wrong cell value for a message, with long text cut. */
-function found(value: CellValue): string {
-  if (value instanceof Date) {
-    return 'a date';
-  }
-  return JSON.stringify(typeof value === 'string' ? cut(value) : value);
-}
-
-/** The first sheets of the file for a message, with long names cut. */
-function shownSheets(sheets: readonly string[]): string {
-  const names = quoted(sheets.slice(0, MAX_SHOWN_SHEETS).map(cut));
-  const more = sheets.length - MAX_SHOWN_SHEETS;
-  return more > 0 ? `${names} and ${more} more` : names;
-}
-
-function cut(text: string): string {
-  const characters = [...text];
-  return characters.length > MAX_SHOWN_CHARACTERS
-    ? `${characters.slice(0, MAX_SHOWN_CHARACTERS).join('')}…`
-    : text;
-}
-
-function cellError({ place }: Cell, problem: string): ExportLayoutError {
-  return new ExportLayoutError(`${place}: ${problem}.`);
-}
-
-function columnNames(headers: readonly string[]): string {
-  return `${headers.length === 1 ? 'column' : 'columns'} ${quoted(headers)}`;
-}
-
-function quoted(names: readonly string[]): string {
-  return names.map((name) => `"${name}"`).join(', ');
 }
