@@ -56,6 +56,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A recipe is a list of foods with gram amounts and a number of servings, with an optional cooked weight (Q30).
 - It is logged by servings, or by grams when it has a cooked weight.
 - It appears in the log as one entry.
+- Correcting a food corrects the recipes that use it. Deleting a food leaves them as they were, and such a recipe can still be edited. (draft — Ivan to confirm)
+- A recipe's calories and macros are the sum of what its ingredients show, each rounded to one decimal place, so a whole recipe adds the same to a day as its ingredients logged one by one. (draft — Ivan to confirm)
+- A recipe makes 1 to 100 servings and has 1 to 100 ingredients of 0.1 to 10,000 g each; a cooked weight is 0.1 to 50,000 g. Each has at most one decimal place, and names are 1 to 100 characters. There is no cap on the number of recipes. (draft — Ivan to confirm)
+- A recipe is logged by 0.01 to 100 servings or by 0.1 to 10,000 g. One entry of it is at most 10,000 kcal and 1,000 g of each macro, as a quick add is, and at most 10,000 g where its weight is known. (draft — Ivan to confirm)
+- An entry of a recipe is its share of the whole recipe, rounded once, so two servings can differ by 0.1 from twice what one shows. (draft — Ivan to confirm)
+- An entry logged by servings can be changed to grams and back, when the recipe had a cooked weight as it was logged. (draft — Ivan to confirm)
 
 ### Copy
 
@@ -63,6 +69,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A copy always adds. It never replaces or removes what is on the target day.
 - Copies keep their time of day (Q8).
 - An empty day offers "copy yesterday".
+- A copy carries the entry's own values, also when its food or recipe has changed or is gone. Copies come after what the day already has at the same time, in the order of the originals. (draft — Ivan to confirm)
+- A copied food counts as added to the log in the recent and frequent foods, once for each entry the copy makes. (draft — Ivan to confirm)
+- Undoing a copy removes every entry it made that is still there, one changed since included, and nothing else. (draft — Ivan to confirm)
+- One copy goes to 1 to 366 dates, takes up to 500 chosen entries or a whole day, and makes at most 10,000 entries. The partly-logged mark is not copied. A copy is all or nothing: a chosen entry that is gone refuses it, and so does a day without entries. (draft — Ivan to confirm)
 
 ### Logged and partly logged
 
