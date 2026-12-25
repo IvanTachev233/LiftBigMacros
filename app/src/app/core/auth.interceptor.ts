@@ -6,7 +6,7 @@ import { AuthService, SessionChangedError } from './auth.service';
 
 // The endpoints that need no session: a 401 from login is about the
 // password, not the session, and refresh and logout must not trigger a refresh of their own
-const SESSION_FREE_URLS = [
+const SESSION_FREE = [
   'login',
   'register',
   'registration',
@@ -16,7 +16,12 @@ const SESSION_FREE_URLS = [
   'reset-password',
   'refresh',
   'logout',
-].map((p) => `${environment.apiUrl}/auth/${p}`);
+];
+
+/** Whether a request goes to the API of this build, and to an endpoint that takes the token */
+const needsSession = (url: string) =>
+  url.startsWith(`${environment.apiUrl}/`) &&
+  !SESSION_FREE.some((p) => url.split(/[?#]/)[0] === `${environment.apiUrl}/auth/${p}`);
 
 const isUnauthorized = (error: unknown) => error instanceof HttpErrorResponse && error.status === 401;
 
@@ -27,9 +32,7 @@ const isUnauthorized = (error: unknown) => error instanceof HttpErrorResponse &&
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const needsSession =
-    req.url.startsWith(`${environment.apiUrl}/`) && !SESSION_FREE_URLS.includes(req.url.split(/[?#]/)[0]);
-  if (!needsSession || !authService.hasSession()) return next(req);
+  if (!needsSession(req.url) || !authService.hasSession()) return next(req);
 
   const withToken = (token: string | null): HttpRequest<unknown> =>
     token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;

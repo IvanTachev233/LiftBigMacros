@@ -1,5 +1,6 @@
 # Build output, caches and test coverage (the repository root ignores node_modules/ and dist/)
 /www/
+/www-native/
 /.angular/
 /out-tsc/
 /coverage/

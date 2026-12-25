@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { calendarOutline, ellipsisHorizontal } from 'ionicons/icons';
 import { filter, fromEvent, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { ConnectionService } from '../../core/connection.service';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
 import { FoodsService } from '../../core/foods.service';
 import { localDay } from '../../core/local-date';
@@ -63,9 +64,12 @@ export class LogPage {
   private monday = signal('');
   /** From opening the add flow until it is closed, a new food made on the way included */
   private adding = false;
+  /** The app opened on an older day, the last one loaded, as the API could not be reached */
+  private openedOnOlderDay = false;
 
   protected readonly date = this.log.date;
   protected readonly day = this.log.day;
+  protected readonly fromPhone = this.log.fromPhone;
   protected readonly loadFailed = signal('');
 
   protected readonly title = computed(() => dayTitle(this.date(), this.today()));
@@ -96,6 +100,14 @@ export class LogPage {
       )
       .subscribe(() => this.comeBack());
 
+    const { offline } = inject(ConnectionService);
+    let wasOffline = offline();
+    effect(() => {
+      const back = wasOffline && !offline();
+      wasOffline = offline();
+      if (back) untracked(() => this.authService.hasSession() && this.comeBack());
+    });
+
     let shownTo = this.authService.currentUser()?.id;
     effect(() => {
       const userId = this.authService.currentUser()?.id;
@@ -114,11 +126,28 @@ export class LogPage {
 
   protected load() {
     this.loadFailed.set('');
-    this.log.load().subscribe({ error: (err: HttpErrorResponse) => this.loadFailed.set(loadError(err)) });
+    const asked = this.date();
+    this.log.load().subscribe({
+      next: () => {
+        if (this.date() !== asked) {
+          this.openedOnOlderDay = true;
+          this.monday.set(mondayOf(this.date()));
+        } else if (!this.fromPhone()) this.leaveOlderDay();
+      },
+      error: (err: HttpErrorResponse) => this.loadFailed.set(loadError(err)),
+    });
+  }
+
+  /** The API answers again: today, or food would go on the older day by mistake; but not under foods being added */
+  private leaveOlderDay() {
+    if (!this.openedOnOlderDay || this.adding) return;
+    this.openedOnOlderDay = false;
+    this.selectDay(localDay());
   }
 
   protected selectDay(date: string) {
     if (date < FIRST_DATE || date > LAST_DATE) return;
+    this.openedOnOlderDay = false;
     this.today.set(localDay());
     this.show(date);
     this.load();

@@ -31,7 +31,10 @@
 **/out-tsc
 **/*.tsbuildinfo
 app/www
+app/www-native
 app/.angular
+# The phone app's project; the image serves the web build only
+app/android
 api/client
 
 # Files neither build needs: tests, docs, local state

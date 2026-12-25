@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiftBig's mark with an M in place of its L (draft — Ivan to confirm). The splash screen shows it too -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F3F3F1" android:pathData="M30,75.22V32.59H39.5L46.5,50L53.5,32.59H63V75.22H53.9V52.5L48.9,64.5H44.1L39.1,52.5V75.22Z"/>
+    <path android:fillColor="#FF6A3D" android:pathData="M66,69.6a5.62,5.62 0,1 0,11.24 0a5.62,5.62 0,1 0,-11.24 0Z"/>
+</vector>
