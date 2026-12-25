@@ -18,6 +18,11 @@ export function addDays(date: string, days: number): string {
   return localDay(dateAt(date, days));
 }
 
+/** From one date to a later one, however long the days between are when the clocks change */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / 86_400_000;
+}
+
 export function mondayOf(date: string): string {
   return addDays(date, -((dateAt(date).getDay() + 6) % 7));
 }
@@ -48,6 +53,11 @@ export function dayTitle(date: string, today: string): string {
 /** "Friday, 25 December 2026" */
 export function fullDate(date: string): string {
   return formatDate(dateAt(date), 'EEEE, d MMMM y', 'en-US');
+}
+
+/** "25 Dec 2026" */
+export function shortDate(date: string): string {
+  return formatDate(dateAt(date), 'd MMM y', 'en-US');
 }
 
 /** The device's time as HH:MM */

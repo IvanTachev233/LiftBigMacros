@@ -26,6 +26,18 @@ export interface SoftDelete {
   failed?: string;
 }
 
+/** The buttons above the tab bar, or the tab bar, of the page on screen; none on full-screen pages */
+export function toastAnchor(): HTMLElement | undefined {
+  const top = (el: HTMLElement) => el.getBoundingClientRect().top;
+  return Array.from(document.querySelectorAll<HTMLElement>('ion-tab-bar, ion-tabs ion-footer'))
+    .filter((el) => {
+      if (el.closest('.ion-page-hidden')) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    })
+    .sort((a, b) => top(a) - top(b))[0];
+}
+
 /**
  * Undo toast for deletes (design handoff § Destructive actions): a soft
  * delete hides the item, shows the toast above the tab bar with a 5 s
@@ -104,25 +116,13 @@ export class UndoToastService {
       icon: 'trash-outline',
       duration: UNDO_MS,
       position: 'bottom',
-      positionAnchor: this.anchor(),
+      positionAnchor: toastAnchor(),
       cssClass: 'undo-toast',
       buttons: [{ text: 'Undo', role: 'cancel' }],
     });
     this.current = toast;
     void toast.present();
     return toast;
-  }
-
-  /** The buttons above the tab bar, or the tab bar, of the page on screen; none on full-screen pages */
-  private anchor(): HTMLElement | undefined {
-    const top = (el: HTMLElement) => el.getBoundingClientRect().top;
-    return Array.from(document.querySelectorAll<HTMLElement>('ion-tab-bar, ion-tabs ion-footer'))
-      .filter((el) => {
-        if (el.closest('.ion-page-hidden')) return false;
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      })
-      .sort((a, b) => top(a) - top(b))[0];
   }
 
   private async presentError(message: string) {

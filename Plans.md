@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-25 (M2r done: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
+> **Last updated**: 2026-12-25 (M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
 > **Updated by**: Claude Code
 
 ---
@@ -77,6 +77,7 @@ A module with no dependencies in `api/src/expenditure/`, proven on generated his
 | M2p | [lane:gate] No connection, taken out of M2d on 2026-12-25: the app opens and says that saving isn't possible (Q5) [tdd:required] | Tests: a save that fails without a connection shows the notice and keeps what was typed; opening without a connection never ends the session, also when the access token has run out; by hand on the emulator in flight mode: the app opens signed in | M2o | cc:done (2026-12-25, uncommitted: a line above the tab bar says "No connection. Saving isn't possible." while the phone reports none, through LiftBig's network plugin, `@capacitor/network` 8.0.1. Added at Ivan's request: Login says "There was an issue. Please try again." when secure storage can't be read. 633 app tests, lint, the image, the web build and the debug build pass. By hand on an Android 16 emulator in flight mode, in both themes: opens signed in, also without a usable access token. The last loaded day isn't kept, see the follow-ups. Draft — Ivan to confirm: the wording and place of the line) |
 | M2q | [lane:gate] The iOS project, added 2026-12-25 (Ivan; ADR 0007): the same app id, name, icons and splash screen, with M2n to M2p working on it. Needs Xcode 26, and this Mac has 16.4 (checked 2026-12-25), so Ivan updates it first [tdd:required] | A build opens in the iPhone simulator in both themes with nothing under the notch or the home indicator; by hand there: register, confirm, close and open again still signed in, sign out, and open without a connection; no signing value or team id is tracked by git | M2p, Ivan's Xcode update | cc:todo |
 | M2r | [lane:gate] The last loaded day on the phone, added 2026-12-25 (Ivan; Q5): the installed app keeps the day it last loaded, for the signed-in user, and shows it when it is opened without a connection; the web build keeps none [tdd:required] | Tests: the kept day comes back after a restart, with what was added or deleted since; never another user's, and none after signing out; an answer that isn't a lost connection shows its error; when the app opened on an older day it goes to today once the API answers; by hand on the emulator in flight mode: the day is there after the app is closed and opened | M2p, M4b | cc:done (2026-12-25, uncommitted: kept with Capacitor's Preferences, `@capacitor/preferences` 8.0.1, LiftBig's version. 642 app tests, lint, the image and the debug build pass. By hand on an Android 16 emulator: today's entries in flight mode after a restart; the new ones by themselves when the connection is back; opened on yesterday when that was loaded last, then today; nothing on the phone after signing out. Draft — Ivan to confirm: the line over a kept day; one day only, so browsing an old day makes that the one the app opens on without a connection) |
+| M2s | [lane:gate] App: a password change doesn't end its own session, added 2026-12-25 (Ivan): while it runs, no other request renews the session with the old tokens; it has a time limit; in the browser, a tab that renews late doesn't store its pair over that of a password change in another tab [tdd:required] | Tests: a request refused while the password is being changed is sent again with the new token, and the user stays signed in; after a change that failed, the session is renewed as before; the change can renew the session for itself; without an answer it ends after its limit, and what waited goes on; a late renewal keeps the pair of the newer password, and stores its own when the other tab has only renewed the session | M2j | cc:done (2026-12-25, uncommitted: `refresh()` in `auth.service.ts` waits while the password is being changed; the change gives up after 15 seconds. Not tried by hand: the moment is too short to hit. In a browser, a second tab that renews at the wrong moment can still end the session; that needs a lock shared between tabs, and the phone app has none) |
 
 ### H Hosting (planned 2026-12-22)
 
@@ -99,7 +100,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
 | M3a | [lane:gate] API: weigh-ins by calendar date, one per day with a second replacing the first, limits per the spec; a weight series with scale and trend for a date range [tdd:required] | Tests: two weigh-ins on one day leave one; out-of-range values are refused with a message; the series' trend equals the engine's for the same data; a user never sees another's rows | M2b, M1b | cc:done (2026-12-23: `PUT` and `DELETE /api/weigh-ins/:date`, `GET /api/weigh-ins` and `GET /api/weight-series`; table `weigh_in` with one row per user and date, saved in one insert-or-replace statement. The series has a row per day with the scale weight and the engine's trend, which is fed every earlier weigh-in. 31 e2e tests, among them six saves of one day at once and a trend compared with the engine's. Draft — Ivan to confirm: dates between 1900 and 2199; a series covers at most 7,320 days and without a start is the last 7,320 up to its end; with no bounds it runs from the first to the last weigh-in; the trend is sent unrounded; deleting a day without a weigh-in answers 404) |
-| M3b | [lane:gate] App: a weigh-in sheet opened from Log and Trends, list with edit and delete with undo, the weight chart (scale and trend) with ranges 1W to All, the weight card on Trends [tdd:required] | Component tests for the sheet, undo and range switching; by hand on the phone: a weigh-in entered shows on the chart without reloading | M3a, M2c | cc:todo |
+| M3b | [lane:gate] App: a weigh-in sheet opened from Log and Trends, list with edit and delete with undo, the weight chart (scale and trend) with ranges 1W to All, the weight card on Trends [tdd:required] | Component tests for the sheet, undo and range switching; by hand on the phone: a weigh-in entered shows on the chart without reloading | M3a, M2c | cc:done (2026-12-25, uncommitted: "Add weigh-in" on Log, for the day it shows, and on Trends opens the sheet; the weight card on Trends opens the weight page, `/trends/weight`, with the trend now and its change, the chart, the six ranges and every weigh-in. After a save or a delete the chart follows by itself. By hand on an Android 16 emulator against a local API: a weigh-in saved on the weight page changed the chart in place, and one entered on Log was there when the page opened. Charts are drawn with Chart.js through ng2-charts, at LiftBig's versions. A request refused with 401 is no longer repeated for someone who has signed in since. New rules are in `docs/spec.md`, draft — Ivan to confirm) |
 
 ### M4 Food log core (planned 2026-12-22)
 
@@ -204,7 +205,6 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M2c: the refresh token is kept in `localStorage`, as LiftBig's web build does; two tabs that refresh at the same instant can end one session.
   - M2c: the reset link inside the lock message is smaller than 44 px, with "Forgot password?" above it opening the same screen.
 - From the same run, for the row named:
-  - M3b: the first screen that needs a signed-in user beyond `users/me`; open the tab pages only after the API has confirmed the session.
   - Hd: the database role must be able to create the `uuid-ossp` extension on first start, as LiftBig's does.
   - Hf: Nest logs an unexpected database error with its parameters, which is an address today and food and weight values later; log such errors without them.
   - There is no `.nvmrc` at the repository root; `app/.nvmrc` is LiftBig's (24).
@@ -212,10 +212,9 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M2f: jobs run by changed paths, so a pull request that touches only the app or the docs shows a green `ci-ok` while the API tests are red on `main`. The e2e tests run even after failing unit tests (draft). On Dependabot's pull request for `@nestjs/serve-static` 12 the address check failed too; not looked into, and that update is now ignored.
   - M2e: the image sets no `NODE_ENV`, so it connects to the database without TLS and accepts the example `JWT_SECRET` unless the deploy sets both (Hd). The policy allows inline styles, which Ionic needs. A path such as `/.git/config` answers with the app's page, never a file. `docker compose up -d` now also builds and starts the app; `docker compose up -d postgres` starts the database alone. Compose passes no mail settings, so codes appear in the container's log until M2k.
   - M2g: the three colours are confirmed (Ivan, 2026-12-24). Under simulated blue-yellow colour blindness the light theme's protein blue is close to the success green (4.9), so the two must not be told apart by colour alone; in the dark theme neighbours in the bar differ little in lightness, which is worth a look on the phone in M4b.
-  - M3a: future days are accepted, because the API doesn't know the user's today. A weigh-in mistyped far in the future ends a series without bounds there, so M3b should send the user's today as the end.
+  - M3a: future days are accepted, because the API doesn't know the user's today.
   - M4a: "Frequent" counts the last 1,000 foods logged, not all time. A quick add of 0 kcal makes a day show as logged while the calculations leave it out (M5a). Saving a food gives its servings new ids.
 - From the same run, for the row named:
-  - M3b: treat a 404 on deleting a weigh-in as done, since a retry after a lost answer gets one. For "All", leave the start out: a fixed early start is refused once the last weigh-in is more than 7,320 days after it.
   - M4b: recent and frequent foods carry no amount or serving last used; undo of a delete needs either a delete sent when the notice closes or a restore route, because a food edited or deleted since can't be logged again as it was; the week strip needs seven day requests or a summary route; an entry can't be moved to another day.
   - M5b: `weigh_in` needs a mark for typed or imported; imported day totals need their own table, since an entry needs a time; the import must apply the weigh-in limits itself, as only the HTTP layer checks them.
   - M7c: the check on `log_entry` lists the kinds it knows, so a recipe entry extends it in its own migration.
@@ -241,12 +240,21 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M5b: the import screen also needs a button for the foods (`POST /api/imports/foods`), showing what was left out and why. It needs M8f first.
   - M7d: a recipe can go in the add flow's list next to foods, and the sheet of an entry already changes a recipe's amount.
   - The preview while an entry's amount is changed says "About", because an entry doesn't carry its values per 100 g; sending them would make it exact.
-  - M3b or M2o: after a 401 the app repeats the request with the newest token without checking that it belongs to the same user (`auth.interceptor.ts`). When the session ends with a page open over the tabs, the tabs stay alive under Login.
+  - When the session ends with a page open over the tabs, the tabs stay alive under Login. What they show belongs to the user, so the next one doesn't see it.
+- From M3b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
+  - No weigh-in for a day still to come. The API still takes one.
+  - The chart opens on 3 months. Trend and scale weight are both drawn in neutral colours, with the accent left for expenditure (M5c).
+  - Changing a weigh-in from the list has no Undo, and its day can't be changed there.
+  - While a deleted weigh-in can still be undone the trend line keeps counting it, because only the API works the trend out.
+  - Dropped: that the tabs open only after the API has confirmed the session. Since M2p the app opens without a connection.
+- From M3b, for the row named:
+  - M5c: `chart-range.ts` (the ranges and the date axis) and the card's line are ready for the expenditure chart. `WeighInsService` loads the trend again after every save and delete; the expenditure has to follow in the same way.
+  - M5b: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
+  - The first load asks for every weigh-in and one row for each day of the history. Fine for a few years; measure it with the imported history.
 - From the run of 2026-12-24 on accounts (M2h, M2i, M2j, M2l), for the row named; what Ivan confirmed is in the four rows:
   - Hb, Hd: without `NODE_ENV=production` registration is open, so production also gets `REGISTRATION_OPEN=false`. Staging gets `REGISTRATION_OPEN=true` if it sets `NODE_ENV=production`. Hd's done-when has a code arrive in production by email, which needs an account: switch registration on for Ivan's own, then off.
   - M2k: a mail that can't be sent must give up well under 60 s, as Resend's does after 10. After 60 s the user can ask for a second code while the first is still being sent.
   - Hg: deleting an account can ask for the current password through M2j's check, which shares login's count and lock.
-  - M3b, with the first screens that ask the API more often: a request sent with the old token while a password change is on its way can end this session although the change succeeds, and a second tab that renews the session in that same moment can store a pair that no longer works. The user then logs in with the new password.
   - M2j: if the answer to a password change is lost, the sheet says there is no connection although the password is changed, and the change has no time limit of its own. A reset code mailed before the change still works until it runs out.
   - M2l: when registration closes while the form is being sent, a screen reader hears the message but the focus isn't moved to it.
 
@@ -283,6 +291,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M4b, M4c and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M3b, M5f, M7b, M7d, M8f, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5f, M7b, M7d, M8f, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

@@ -57,6 +57,11 @@ describe('NoticeService', () => {
     expect(undo).toHaveBeenCalledTimes(1);
   });
 
+  it('has no Undo for what cannot be undone', async () => {
+    await notices.added('Oats', null);
+    expect(toasts[0].options.buttons).toEqual([]);
+  });
+
   it('shows only the last of several adds', async () => {
     await notices.added('Oats', () => undefined);
     await Promise.all([notices.added('Bread', () => undefined), notices.added('Soup', () => undefined)]);

@@ -5,7 +5,7 @@ import { AuthService } from '../../core/auth.service';
 import { saveError } from '../../core/save-error';
 
 /**
- * What the log's sheets and the add flow share: they save by themselves, so
+ * What the sheets of the log and of weigh-ins and the add flow share: they save by themselves, so
  * that a failure leaves them open with what was typed, and close when the user
  * signs out or changes, as Ionic would leave them open over Login.
  */

@@ -1,19 +1,62 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
+import { WeighInsService } from '../../core/weigh-ins.service';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
+import { WeighInActionsService } from './weigh-in-actions.service';
+import { WeightCardComponent } from './weight-card.component';
 
+/** A card for each chart. (wording: draft — Ivan to confirm) */
 @Component({
   selector: 'app-trends',
   template: `
     <app-tab-header title="Trends" />
 
     <ion-content class="screen-tab" [fullscreen]="true">
-      <app-large-title title="Trends" />
-      <p class="text-secondary">Your weight and energy expenditure over time will be here.</p>
+      <app-large-title title="Trends">
+        <ion-button slot="end" class="add-weigh-in btn-text" fill="clear" (click)="actions.add()">Add weigh-in</ion-button>
+      </app-large-title>
+
+      @if (error()) {
+        <div class="load-error" role="alert">
+          <p class="text-secondary">{{ error() }}</p>
+          <ion-button class="btn-secondary" (click)="load()">Try again</ion-button>
+        </div>
+      }
+      @if (trend(); as trend) {
+        <app-weight-card [trend]="trend" />
+      } @else if (!error()) {
+        <ion-spinner class="block mx-auto mt-10" aria-label="Loading your weight"></ion-spinner>
+      }
     </ion-content>
   `,
+  styles: `
+    // In a toolbar Ionic takes the toolbar's colour before the button's own. The
+    // text ends at the edge of the page, its touch area beyond it
+    ion-button.add-weigh-in.btn-text {
+      --ion-toolbar-color: var(--accent-text);
+      margin-inline-end: -16px;
+    }
+
+    .load-error {
+      margin-bottom: 16px;
+    }
+  `,
   standalone: true,
-  imports: [IonicModule, TabHeaderComponent, LargeTitleComponent],
+  imports: [IonicModule, TabHeaderComponent, LargeTitleComponent, WeightCardComponent],
 })
-export class TrendsPage {}
+export class TrendsPage {
+  private weighIns = inject(WeighInsService);
+  protected readonly actions = inject(WeighInActionsService);
+
+  protected readonly trend = this.weighIns.trend;
+  protected readonly error = this.weighIns.error;
+
+  ionViewWillEnter() {
+    this.load();
+  }
+
+  protected load() {
+    this.weighIns.refresh();
+  }
+}
