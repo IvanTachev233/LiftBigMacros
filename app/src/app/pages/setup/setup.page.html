@@ -1,0 +1,35 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="end">
+      <ion-button class="sign-out btn-text muted" fill="clear" [disabled]="saving()" (click)="signOut()">Sign out</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+@if (sameUser()) {
+  <ion-content class="screen-pushed">
+    <h1 class="title-screen">About you</h1>
+    <p class="disclaimer text-secondary">
+      Your daily expenditure starts from a formula, and then follows what you eat and weigh. It is an estimate, and not
+      medical advice. You can change your answers in Profile.
+    </p>
+    <form [attr.inert]="saving() ? '' : null" (ngSubmit)="save()">
+      <app-body-data-fields />
+      <!-- For Enter: the button is outside the form -->
+      <button type="submit" hidden></button>
+    </form>
+  </ion-content>
+
+  <ion-footer class="action-bar stacked ion-no-border">
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+    <ion-button class="btn-primary" expand="block" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+      }
+      Save
+    </ion-button>
+  </ion-footer>
+}

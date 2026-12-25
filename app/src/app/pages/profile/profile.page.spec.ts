@@ -2,12 +2,16 @@ import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AlertController, ModalController, ToastController } from '@ionic/angular';
+import { AlertController, ModalController, NavController, ToastController } from '@ionic/angular';
 import { authInterceptor } from '../../core/auth.interceptor';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
+import { BodyDataService } from '../../core/body-data.service';
+import { BODY_DATA, NO_BODY_DATA, expectBodyData } from '../../core/body-data.testing';
 import { ThemeService } from '../../core/theme.service';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
+import { FullModalService } from '../../shared/ui/full-modal.service';
+import { BodyDataModalComponent } from './body-data-modal.component';
 import { ChangePasswordSheetComponent } from './change-password-sheet.component';
 import { ProfilePage } from './profile.page';
 
@@ -138,6 +142,70 @@ describe('ProfilePage', () => {
     it('says nothing when the sheet is closed without a change', async () => {
       const { toast } = await changePassword('cancel');
       expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('body data', () => {
+    const shown = (fixture: ReturnType<typeof create>['fixture']) => {
+      fixture.detectChanges();
+      const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.body-data .setting-row:not(button)');
+      return Array.from(rows, (row) => Array.from(row.children, (cell) => cell.textContent?.trim()));
+    };
+
+    it('shows the four values, and a saved change at once', () => {
+      const { fixture, http } = create();
+      TestBed.inject(BodyDataService).load().subscribe();
+      expectBodyData(http).flush(BODY_DATA);
+      expect(shown(fixture)).toEqual([
+        ['Sex', 'Female'],
+        ['Year of birth', '1986'],
+        ['Height', '165.5 cm'],
+        ['Activity level', 'Lightly active'],
+      ]);
+
+      const changed = { sex: 'MALE', yearOfBirth: 1987, heightCm: 180, activityLevel: 'VERY_ACTIVE' } as const;
+      TestBed.inject(BodyDataService).save(changed).subscribe();
+      expectBodyData(http, 'PUT').flush(changed);
+      expect(shown(fixture)).toEqual([
+        ['Sex', 'Male'],
+        ['Year of birth', '1987'],
+        ['Height', '180 cm'],
+        ['Activity level', 'Very active'],
+      ]);
+    });
+
+    it('opens the form that changes it, once there is something to change', () => {
+      const { fixture, el, http } = create();
+      const open = spyOn(TestBed.inject(FullModalService), 'open').and.resolveTo({ role: 'confirm' });
+      expect(el('button.change-body-data')).toBeNull();
+      TestBed.inject(BodyDataService).load().subscribe();
+      expectBodyData(http).flush(BODY_DATA);
+      fixture.detectChanges();
+      el('button.change-body-data')!.click();
+      expect(open).toHaveBeenCalledOnceWith(BodyDataModalComponent, { label: 'Body data' });
+    });
+
+    it('says when it could not be loaded, and tries again', () => {
+      const { fixture, el, http } = create();
+      TestBed.inject(BodyDataService).load().subscribe();
+      expectBodyData(http).error(new ProgressEvent('offline'));
+      fixture.detectChanges();
+      expect(el('.body-data [role="alert"]')?.textContent).toContain("couldn't be loaded");
+      el('.body-data .try-again')!.click();
+      expectBodyData(http).flush(BODY_DATA);
+      expect(shown(fixture).length).toBe(4);
+      expect(el('.body-data [role="alert"]')).toBeNull();
+    });
+
+    it('opens the setup screen when trying again finds none', () => {
+      const { fixture, el, http } = create();
+      const navigateRoot = spyOn(TestBed.inject(NavController), 'navigateRoot').and.resolveTo(true);
+      TestBed.inject(BodyDataService).load().subscribe();
+      expectBodyData(http).error(new ProgressEvent('offline'));
+      fixture.detectChanges();
+      el('.body-data .try-again')!.click();
+      expectBodyData(http).flush({}, NO_BODY_DATA);
+      expect(navigateRoot).toHaveBeenCalledOnceWith('/setup');
     });
   });
 

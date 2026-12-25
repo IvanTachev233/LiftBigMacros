@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — The setup screen for body data (M5f)
+**Did:** M5f (done): a signed-in user without body data is taken to a screen that asks for sex, year of birth, height and activity level, and Profile shows and changes the same four. 798 app tests pass, 59 of them new; lint and the build are clean. Looked at in a browser in both themes against a stand-in API, not on a phone.
+**Decision:** Claude's: the whole app waits for body data, not only the estimate; the app opens without waiting for the answer, except right after signing in, where it waits up to 5 seconds so that Log doesn't show first; a request that fails isn't taken for missing body data; the year of birth is asked, as an age could mean either of two years (draft — Ivan to confirm)
+**Problem:** In Profile the four fields were first in a bottom sheet, whose title and close button were off the screen on a phone of 360 × 640.
+**Fix:** They open in the full-screen modal of the add flow, which scrolls.
+**Learned:** A bottom sheet grows with its content and doesn't scroll, so look at it on the smallest phone too (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the drafts in the spec. Then the expenditure chart (M5c), which still waits for M5b.
+
 ## 2026-12-25 — Copying entries and days in the app (M7b)
 **Did:** M7b (done): entries are selected on a day or the whole day is taken, and copied to today, tomorrow or any days picked in a calendar; an empty day offers "Copy yesterday"; one Undo takes a whole copy back. Tomorrow is filled from today in three taps. 782 app tests pass; lint and the build are clean; looked at in a browser at 360 px in both themes, against a local API.
 **Decision:** Claude's: one sheet for both, where today and tomorrow copy at once and picked days need its button; the shown day is loaded again after a copy, as the API answers only the copy's id; an answer older than the last one is dropped, so that a slow one can't take the copies off the screen; a failed undo is offered again (draft — Ivan to confirm)

@@ -1,0 +1,64 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<div class="sex">
+  <span class="field-label" aria-hidden="true">Sex</span>
+  <p class="text-secondary">
+    The formula for your starting estimate has a figure for each. Choose the one it should use for you. It also decides
+    when a calorie target counts as low, and nothing else.
+  </p>
+  <app-chip-group class="wrap" label="Sex" [options]="sexes" [value]="form().sex" (valueChange)="set('sex', $event)" />
+  <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems().sex, id: 'sex-error' }" />
+</div>
+
+<div>
+  <ion-input
+    class="input-field num"
+    name="yearOfBirth"
+    label="Year of birth"
+    labelPlacement="stacked"
+    inputmode="numeric"
+    autocomplete="bday-year"
+    aria-describedby="yearOfBirth-error"
+    [value]="form().yearOfBirth"
+    (ionInput)="set('yearOfBirth', $any($event).detail.value ?? '')"
+    (ionFocus)="typing.set('yearOfBirth')"
+    (ionBlur)="leave('yearOfBirth')"
+  ></ion-input>
+  <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems().yearOfBirth, id: 'yearOfBirth-error' }" />
+</div>
+
+<div>
+  <ion-input
+    class="input-field num"
+    name="heightCm"
+    label="Height (cm)"
+    labelPlacement="stacked"
+    inputmode="decimal"
+    autocomplete="off"
+    aria-describedby="heightCm-error"
+    [value]="form().heightCm"
+    (ionInput)="set('heightCm', $any($event).detail.value ?? '')"
+    (ionFocus)="typing.set('heightCm')"
+    (ionBlur)="leave('heightCm')"
+  ></ion-input>
+  <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems().heightCm, id: 'heightCm-error' }" />
+</div>
+
+<div class="activity-level">
+  <span class="field-label" aria-hidden="true">Activity level</span>
+  <p class="text-secondary">Your usual week, work included. Between two, choose the lower one.</p>
+  <app-chip-group
+    class="wrap"
+    label="Activity level"
+    [options]="activityLevels"
+    [value]="form().activityLevel"
+    (valueChange)="set('activityLevel', $event)"
+  />
+  <p class="means text-secondary" role="status">{{ means() }}</p>
+  <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems().activityLevel, id: 'activityLevel-error' }" />
+</div>
+
+<ng-template #problem let-message let-id="id">
+  @if (message) {
+    <p class="field-error" role="alert" [id]="id">{{ message }}</p>
+  }
+</ng-template>

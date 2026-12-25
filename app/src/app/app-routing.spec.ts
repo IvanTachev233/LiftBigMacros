@@ -9,6 +9,7 @@ import { routes } from './app-routing.module';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { clearStoredSession, fakeToken } from './core/auth.testing';
+import { answerBodyData } from './core/body-data.testing';
 import { LibraryPage } from './pages/library/library.page';
 import { RegisterPage } from './pages/register/register.page';
 import { pageDriver, recordStorageWrites } from './shared/page.testing';
@@ -40,7 +41,16 @@ describe('App navigation', () => {
   const page = () => pageDriver(harness.fixture);
   const url = () => TestBed.inject(Router).url;
   const el = (selector: string) => page().el(selector);
-  const settle = () => page().settle();
+  // The guard's question; without body data is body-data.guard.spec.ts
+  const settle = () => {
+    answerBodyData(http);
+    return page().settle();
+  };
+  /** Signing in waits for the answer, and asks a moment after it was accepted */
+  const settleSignedIn = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+  };
   const open = async (to: string) => {
     await harness.navigateByUrl(to);
     await settle();
@@ -174,7 +184,7 @@ describe('App navigation', () => {
     page().fill({ email: 'jane@example.com', password: 'my secret' });
     page().submit();
     http.expectOne('/api/auth/login').flush(signedIn());
-    await settle();
+    await settleSignedIn();
     expect(url()).toBe('/log');
     expect(el('app-log')).toBeTruthy();
     expect(el('ion-tab-bar')).toBeTruthy();
@@ -193,7 +203,7 @@ describe('App navigation', () => {
     const req = http.expectOne('/api/auth/verify-email');
     expect(req.request.body).toEqual({ email: 'jane@example.com', code: '123456' });
     req.flush(signedIn());
-    await settle();
+    await settleSignedIn();
     expect(url()).toBe('/log');
     expect(el('ion-tab-bar')).toBeTruthy();
     expect(sessionStorage.getItem('pending-email')).toBeNull();
