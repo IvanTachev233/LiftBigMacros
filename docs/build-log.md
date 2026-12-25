@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Copying entries and days in the app (M7b)
+**Did:** M7b (done): entries are selected on a day or the whole day is taken, and copied to today, tomorrow or any days picked in a calendar; an empty day offers "Copy yesterday"; one Undo takes a whole copy back. Tomorrow is filled from today in three taps. 782 app tests pass; lint and the build are clean; looked at in a browser at 360 px in both themes, against a local API.
+**Decision:** Claude's: one sheet for both, where today and tomorrow copy at once and picked days need its button; the shown day is loaded again after a copy, as the API answers only the copy's id; an answer older than the last one is dropped, so that a slow one can't take the copies off the screen; a failed undo is offered again (draft — Ivan to confirm)
+**Problem:** A deleted entry is still in the API while its Undo is offered, so copying the day would have brought it back on the other day. On the real screen names ran into the calories while selecting, and "Copy tomorrow" on a later empty day read as when to copy.
+**Fix:** The entries of such a day are sent by their ids, without the deleted one. The checkbox's label takes the whole row and wraps. On other days the button says "Copy the day before".
+**Learned:** Component tests found neither the layout nor the wording; a look at the screen did (draft — Ivan to confirm)
+**Next:** Ivan: the three taps on the phone and the drafts in the spec. Then M7d.
+
 ## 2026-12-25 — Safe reading of an uploaded workbook (M8f)
 **Did:** M8f (done): an uploaded export is unpacked under a limit and the addresses of its rows and cells are checked before it is read, for the import of foods and the one of days to come. A file that goes over a limit is refused with a message. 1,214 unit and 431 end-to-end tests pass; lint and the build are clean; Ivan's real file gives the same cells as before.
 **Decision:** Claude's: the library that reads the sheets gets a new archive with only the checked parts, not the uploaded file, so that nothing in it can be read one way by the check and another way by the library; 10 MB unpacked, 1,000 parts, 100,000 rows and 1,000,000 cells a sheet; `fflate`, which only the tests used and the library brings anyway, is now a dependency of the API (draft — Ivan to confirm)

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
 import { LogEntry } from '../../core/food-log.service';
@@ -5,24 +6,42 @@ import { SwipeDeleteRowComponent } from '../../shared/ui/swipe-delete-row.compon
 import { amountText, entryName, shownKcal } from './amount';
 import { MacrosComponent } from './macros.component';
 
-/** One line of the day: tap to change it, swipe to delete it */
+/** One line of the day: tap to change it, swipe to delete it; or, while selecting, tap to choose it */
 @Component({
   selector: 'app-entry-row',
   template: `
-    <app-swipe-delete-row [label]="'Delete ' + name()" (delete)="delete.emit()">
-      <ion-item button lines="none" [detail]="false" (click)="choose.emit()">
-        <div class="entry">
-          <span class="entry-name">{{ name() }}</span>
-          <span class="entry-kcal"><span class="num">{{ kcal() }}</span> kcal</span>
-          <span class="entry-details">
-            @if (amount(); as amount) {
-              <span class="entry-amount">{{ amount }}</span>
-            }
-            <app-macros [values]="entry()" />
-          </span>
-        </div>
+    @if (selecting()) {
+      <ion-item lines="none">
+        <ion-checkbox
+          class="round-check"
+          labelPlacement="end"
+          justify="start"
+          [checked]="selected()"
+          (ionChange)="choose.emit()"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
+        </ion-checkbox>
       </ion-item>
-    </app-swipe-delete-row>
+    } @else {
+      <app-swipe-delete-row [label]="'Delete ' + name()" (delete)="delete.emit()">
+        <ion-item button lines="none" [detail]="false" (click)="choose.emit()">
+          <ng-container [ngTemplateOutlet]="content" />
+        </ion-item>
+      </app-swipe-delete-row>
+    }
+
+    <ng-template #content>
+      <div class="entry">
+        <span class="entry-name">{{ name() }}</span>
+        <span class="entry-kcal"><span class="num">{{ kcal() }}</span> kcal</span>
+        <span class="entry-details">
+          @if (amount(); as amount) {
+            <span class="entry-amount">{{ amount }}</span>
+          }
+          <app-macros [values]="entry()" />
+        </span>
+      </div>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -34,6 +53,18 @@ import { MacrosComponent } from './macros.component';
       --padding-start: 0;
       --inner-padding-end: 0;
       --min-height: 56px;
+    }
+
+    // The entry as wide as the row allows, and wrapping: Ionic keeps a label on one line
+    ion-checkbox {
+      margin-inline-end: 0;
+
+      &::part(label) {
+        flex: 1;
+        margin-block: 0;
+        margin-inline-start: 14px;
+        white-space: normal;
+      }
     }
 
     .entry {
@@ -76,10 +107,13 @@ import { MacrosComponent } from './macros.component';
     }
   `,
   standalone: true,
-  imports: [IonicModule, SwipeDeleteRowComponent, MacrosComponent],
+  imports: [IonicModule, NgTemplateOutlet, SwipeDeleteRowComponent, MacrosComponent],
 })
 export class EntryRowComponent {
   readonly entry = input.required<LogEntry>();
+  /** Shows a checkbox instead of the row's own actions */
+  readonly selecting = input(false);
+  readonly selected = input(false);
   readonly choose = output<void>();
   readonly delete = output<void>();
 

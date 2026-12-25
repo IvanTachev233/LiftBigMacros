@@ -6,9 +6,9 @@ import { AuthService } from '../../core/auth.service';
 import { UNDO_MS } from './undo-toast.service';
 
 /**
- * Short notices: what was added, with Undo, looking like the undo toast of a
- * delete; and what went wrong. Unlike a delete, an add is saved before its
- * notice shows, so only Undo has something to send.
+ * Short notices: what was added or copied, with Undo, looking like the undo
+ * toast of a delete; and what went wrong. Unlike a delete, these are saved
+ * before their notice shows, so only Undo has something to send.
  */
 @Injectable({ providedIn: 'root' })
 export class NoticeService {
@@ -28,11 +28,20 @@ export class NoticeService {
   }
 
   /** Takes the place of the notice before it, and of its Undo (draft — Ivan to confirm). Null for one that can't be undone. `above` is what it must not cover */
-  async added(name: string, undo: (() => void) | null, above?: HTMLElement) {
+  added(name: string, undo: (() => void) | null, above?: HTMLElement) {
+    return this.show(`Added ${name}`, undo, above);
+  }
+
+  /** As `added`, e.g. "2 entries to tomorrow" */
+  copied(what: string, undo: () => void, above?: HTMLElement) {
+    return this.show(`Copied ${what}`, undo, above);
+  }
+
+  private async show(header: string, undo: (() => void) | null, above?: HTMLElement) {
     this.clear();
     const shown = this.latest;
     const toast = await this.toastController.create({
-      header: `Added ${name}`,
+      header,
       icon: 'checkmark-outline',
       duration: UNDO_MS,
       position: 'bottom',
@@ -40,7 +49,7 @@ export class NoticeService {
       cssClass: 'undo-toast',
       buttons: undo ? [{ text: 'Undo', role: 'cancel', handler: undo }] : [],
     });
-    // Another add or another user came first
+    // Another notice or another user came first
     if (shown !== this.latest) {
       toast.remove();
       return;

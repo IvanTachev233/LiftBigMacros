@@ -85,7 +85,11 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Selected entries, or a whole day, are copied to today, tomorrow or any set of dates, past or future (Q29).
 - A copy always adds. It never replaces or removes what is on the target day.
 - Copies keep their time of day (Q8).
-- An empty day offers "copy yesterday".
+- An empty day offers "copy yesterday". On another day than today it copies the day before that one, and its button says so. (draft — Ivan to confirm)
+- Entries are selected from the day's menu, which also copies the whole day. Selecting ends with Cancel, Android's back button, a finished copy, or when another day or tab is opened. (draft — Ivan to confirm)
+- Today and tomorrow copy with one tap; days picked in the calendar are copied to with its button. When a whole day is copied, that day itself has no shortcut but can still be picked. (draft — Ivan to confirm)
+- An entry waiting for its delete notice to end is not copied with its day. When a chosen entry is gone, the app says that nothing was copied and keeps the others selected. (draft — Ivan to confirm)
+- The notice after a copy offers Undo for the latest copy only, and goes when a form opens or an entry is deleted. When the undo fails it is offered again. (draft — Ivan to confirm)
 - A copy carries the entry's own values, also when its food or recipe has changed or is gone. Copies come after what the day already has at the same time, in the order of the originals. (draft — Ivan to confirm)
 - A copied food counts as added to the log in the recent and frequent foods, once for each entry the copy makes. (draft — Ivan to confirm)
 - Undoing a copy removes every entry it made that is still there, one changed since included, and nothing else. (draft — Ivan to confirm)

@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationError, Router } from '@angular/router';
-import { ActionSheetController, IonicModule, NavController } from '@ionic/angular';
+import { ActionSheetController, IonicModule, NavController, Platform } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { calendarOutline, ellipsisHorizontal } from 'ionicons/icons';
 import { filter, fromEvent, take } from 'rxjs';
@@ -16,13 +16,14 @@ import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { NoticeService } from '../../shared/ui/notice.service';
-import { OverflowMenuService } from '../../shared/ui/overflow-menu.service';
+import { OverflowAction, OverflowMenuService } from '../../shared/ui/overflow-menu.service';
 import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
 import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { WeekStripComponent } from '../../shared/ui/week-strip.component';
 import { WeighInActionsService } from '../trends/weigh-in-actions.service';
 import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
 import { entryName } from './amount';
+import { CopyActionsService, entriesText } from './copy-actions.service';
 import { DateSheetComponent } from './date-sheet.component';
 import { FIRST_DATE, LAST_DATE, addDays, dayTitle, fullDate, mondayOf, weekFrom } from './days';
 import { EntryRowComponent } from './entry-row.component';
@@ -30,6 +31,9 @@ import { EntrySheetComponent } from './entry-sheet.component';
 import { TotalsBarComponent } from './totals-bar.component';
 
 const NEW_FOOD_URL = '/library/foods/new';
+
+// Above the app's own handling of Android's back button (1), below open menus and sheets (99 and 100)
+const BACK_BUTTON_PRIORITY = 2;
 
 @Component({
   selector: 'app-log',
@@ -55,6 +59,8 @@ export class LogPage {
   private undoToast = inject(UndoToastService);
   private notices = inject(NoticeService);
   private weighInActions = inject(WeighInActionsService);
+  private copyActions = inject(CopyActionsService);
+  private platform = inject(Platform);
   private actionSheetController = inject(ActionSheetController);
   private navController = inject(NavController);
   private router = inject(Router);
@@ -79,6 +85,17 @@ export class LogPage {
   protected readonly weeks = computed(() =>
     [-7, 0, 7].map((days) => weekFrom(addDays(this.monday(), days), this.today())),
   );
+
+  /** The ids tapped while selecting entries; null when not selecting */
+  protected readonly selection = signal<ReadonlySet<string> | null>(null);
+  /** Without those that have left the day since */
+  protected readonly chosen = computed(() =>
+    (this.day()?.entries ?? []).map(({ id }) => id).filter((id) => this.selection()?.has(id)),
+  );
+  protected readonly entriesText = entriesText;
+  protected readonly copyBusy = this.copyActions.busy;
+  // "Copy tomorrow" would read as when to copy, not what (wording: draft — Ivan to confirm)
+  protected readonly dayBefore = computed(() => (this.date() === this.today() ? 'yesterday' : 'the day before'));
 
   /** The entries of each time together */
   protected readonly timeline = computed(() => {
@@ -115,15 +132,27 @@ export class LogPage {
       const userId = this.authService.currentUser()?.id;
       if (userId === shownTo) return;
       shownTo = userId;
+      this.stopSelecting();
       // Ionic would leave the menu open over Login when the session ends
       void this.actionSheetController.getTop().then((menu) => menu?.dismiss());
       // Someone else can take over the session in another tab while this page is open
       if (userId) untracked(() => this.load());
     });
+
+    const selecting = computed(() => !!this.selection());
+    effect((onCleanup) => {
+      if (!selecting()) return;
+      const back = this.platform.backButton.subscribeWithPriority(BACK_BUTTON_PRIORITY, () => this.stopSelecting());
+      onCleanup(() => back.unsubscribe());
+    });
   }
 
   ionViewWillEnter() {
     this.comeBack();
+  }
+
+  ionViewWillLeave() {
+    this.stopSelecting();
   }
 
   protected load() {
@@ -173,20 +202,57 @@ export class LogPage {
   }
 
   protected async openMenu() {
-    const partlyLogged = !this.day()!.partlyLogged;
-    const text = `Mark as ${partlyLogged ? 'partly' : 'fully'} logged`;
-    if (!(await this.overflowMenu.open([{ id: 'mark', text }]))) return;
+    // Midnight may have passed with the page on screen, and copying to tomorrow would then surprise
+    this.today.set(localDay());
+    const { date, entries, ...day } = this.day()!;
+    const partlyLogged = !day.partlyLogged;
+    // (wording: draft — Ivan to confirm)
+    const copying: OverflowAction[] = [
+      { id: 'copy', text: 'Copy day to…' },
+      { id: 'select', text: 'Select entries' },
+    ];
+    const action = await this.overflowMenu.open([
+      ...(entries.length ? copying : []),
+      { id: 'mark', text: `Mark as ${partlyLogged ? 'partly' : 'fully'} logged` },
+    ]);
+    if (action === 'copy') void this.copyActions.copyDay(date, entries);
+    if (action === 'select') this.selection.set(new Set());
+    if (action !== 'mark') return;
     this.log.markPartlyLogged(partlyLogged).subscribe({
       error: (err: HttpErrorResponse) => this.notices.error(saveError(err)),
     });
   }
 
+  protected toggle({ id }: LogEntry) {
+    this.selection.update((selection) => {
+      const others = [...(selection ?? [])].filter((other) => other !== id);
+      return new Set(selection?.has(id) ? others : [...others, id]);
+    });
+  }
+
+  protected stopSelecting() {
+    this.selection.set(null);
+  }
+
+  protected async copyChosen() {
+    if (await this.copyActions.copyEntries(this.chosen())) this.stopSelecting();
+  }
+
+  protected copyDayBefore() {
+    const date = this.date();
+    this.copyActions.copyDayTo(addDays(date, -1), date);
+  }
+
   protected async openEntry(entry: LogEntry) {
+    // It would cover the buttons of the sheet
+    this.notices.clear();
     const { role } = await this.bottomSheet.open(EntrySheetComponent, { label: entryName(entry), props: { entry } });
     if (role === 'delete') this.delete(entry);
   }
 
   protected delete(entry: LogEntry) {
+    // Its own notice comes in the same place
+    this.notices.clear();
     void this.undoToast.softDelete({
       title: 'Entry deleted',
       sub: entryName(entry),
@@ -211,6 +277,8 @@ export class LogPage {
   }
 
   private async openAddFlow(returning: ReturnWithFood | null) {
+    // One of a copy would cover the list
+    this.notices.clear();
     this.adding = true;
     const { role, data } = await this.fullModal.open<string>(AddFlowComponent, {
       label: 'Add food',
@@ -242,6 +310,7 @@ export class LogPage {
   }
 
   private show(date: string) {
+    if (date !== this.date()) this.stopSelecting();
     this.log.show(date);
     this.monday.set(mondayOf(date));
   }
