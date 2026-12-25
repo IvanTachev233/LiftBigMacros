@@ -1,9 +1,22 @@
 <!-- (wording: draft — Ivan to confirm) -->
-<app-tab-header title="Library" />
+<app-tab-header title="Library" [filters]="true">
+  <ion-segment aria-label="What is shown" [value]="kind()" (ionChange)="show($any($event).detail.value)">
+    <ion-segment-button value="foods"><ion-label>Foods</ion-label></ion-segment-button>
+    <ion-segment-button value="recipes"><ion-label>Recipes</ion-label></ion-segment-button>
+  </ion-segment>
+</app-tab-header>
 
 <ion-content class="screen-tab" [fullscreen]="true">
   <app-large-title title="Library">
-    <ion-button slot="end" class="new-food btn-text" fill="clear" routerLink="/library/foods/new">New food</ion-button>
+    <ion-button
+      slot="end"
+      class="btn-text"
+      [class.new-food]="kind() === 'foods'"
+      fill="clear"
+      [routerLink]="['/library', kind(), 'new']"
+    >
+      New {{ one() }}
+    </ion-button>
   </app-large-title>
 
   @if (error()) {
@@ -13,43 +26,47 @@
     </div>
   }
 
-  @if (foods(); as foods) {
-    @if (foods.length) {
+  @if (items(); as items) {
+    @if (items.length) {
       <ion-searchbar
         class="search-field"
-        placeholder="Search foods"
-        aria-label="Search foods"
+        [placeholder]="'Search ' + kind()"
+        [attr.aria-label]="'Search ' + kind()"
         showClearButton="focus"
         [debounce]="0"
         [value]="query()"
         (ionInput)="query.set($any($event).detail.value ?? '')"
       ></ion-searchbar>
       <div class="food-list list-divided">
-        @for (row of shownFoods(); track row.id) {
-          <app-swipe-delete-row [label]="'Delete ' + row.name" (delete)="delete(row.food)">
-            <ion-item class="food-row" lines="none" [detail]="false" [routerLink]="['/library/foods', row.id]">
+        @for (row of rows(); track row.id) {
+          <app-swipe-delete-row [label]="'Delete ' + row.name" (delete)="delete(row.item)">
+            <ion-item class="food-row" lines="none" [detail]="false" [routerLink]="['/library', kind(), row.id]">
               <span class="food-text">
                 <span class="food-name">{{ row.name }}</span>
                 <span class="food-values" aria-hidden="true">
                   <span class="num">{{ row.kcal }}</span> kcal · P <span class="num">{{ row.proteinG }}</span> F
-                  <span class="num">{{ row.fatG }}</span> C <span class="num">{{ row.carbsG }}</span> per 100 g
+                  <span class="num">{{ row.fatG }}</span> C <span class="num">{{ row.carbsG }}</span> per {{ row.per }}
                 </span>
                 <span class="visually-hidden">
                   {{ row.kcal }} kcal, {{ row.proteinG }} g protein, {{ row.fatG }} g fat and {{ row.carbsG }} g carbs
-                  per 100 g
+                  per {{ row.per }}
                 </span>
               </span>
             </ion-item>
           </app-swipe-delete-row>
         }
       </div>
-      @if (!shownFoods().length) {
-        <p class="empty-note text-secondary" role="status">No foods match “{{ query().trim() }}”.</p>
+      @if (!rows().length) {
+        <p class="empty-note text-secondary" role="status">No {{ kind() }} match “{{ query().trim() }}”.</p>
       }
     } @else {
-      <p class="empty-note text-secondary">No foods yet. Tap New food to add your first.</p>
+      <p class="empty-note text-secondary">No {{ kind() }} yet. Tap New {{ one() }} to add your first.</p>
     }
   } @else if (!error()) {
-    <ion-spinner class="block mx-auto mt-10" name="crescent" aria-label="Loading your foods"></ion-spinner>
+    <ion-spinner
+      class="block mx-auto mt-10"
+      name="crescent"
+      [attr.aria-label]="'Loading your ' + kind()"
+    ></ion-spinner>
   }
 </ion-content>

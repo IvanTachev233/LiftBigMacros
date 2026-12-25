@@ -91,6 +91,8 @@ describe('App navigation', () => {
     '/library',
     '/library/foods/new',
     '/library/foods/f1',
+    '/library/recipes/new',
+    '/library/recipes/r1',
     '/profile',
     '/no-such-page',
     '/verify-email',

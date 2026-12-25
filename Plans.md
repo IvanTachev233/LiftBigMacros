@@ -137,7 +137,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | M7a | [lane:gate] API: copy chosen entries, or a whole day, to a set of dates; always adds; one undo for the whole copy [tdd:required] | Tests: the target days keep what they had; copies keep their time of day and their copied values; copying to five dates makes five sets; undo removes exactly what the copy made | M4a | cc:done (2026-12-25, uncommitted: `POST /api/log-copies` with `dates` and either `entryIds` or `fromDate`, answering the copy's id and how many entries it made; `DELETE /api/log-copies/:id` undoes it. Each entry a copy makes carries the copy's id, in a new column with its own migration. 10,000 entries copy in about 0.4 s and undo in under 20 ms locally. 35 e2e tests. The limits are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7b | [lane:gate] App: select entries on a day, "Copy to" with today, tomorrow and a multi-date picker; "Copy day to" in the day's menu; "Copy yesterday" on an empty day; undo [tdd:required] | Component tests for selection, the picker and undo; by hand: tomorrow is filled from today in three taps | M7a, M4b | cc:done (2026-12-25: "Copy day to…" and "Select entries" in the day's menu, one sheet with today, tomorrow and a calendar for several days, "Copy yesterday" on an empty day, and Undo for the whole copy. Tomorrow is filled with the menu, "Copy day to…" and "Tomorrow". Looked at in a browser at 360 px in both themes against a local API. Ivan checks the three taps by hand on the phone. Its rules are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7c | [lane:gate] API: recipes from foods with gram amounts, a number of servings and an optional cooked weight; logged by servings or grams as one entry with copied values [tdd:required] | Tests: per-serving and per-gram values add up from the ingredients; editing or deleting a recipe leaves past entries unchanged; logging by grams is refused without a cooked weight | M4a | cc:done (2026-12-25, uncommitted: recipes at `/api/recipes`, logged at `POST /api/log-entries/recipe` by `servingCount` or `grams`, changed with the same `PATCH` as other entries; tables `recipe` and `recipe_ingredient`, and the kind `RECIPE` on `log_entry` with a copy of the whole recipe, in one migration. An ingredient holds a copy of its food that follows the food's edits and stays when the food is deleted. The limits and rules are in `docs/spec.md`, draft — Ivan to confirm) |
-| M7d | [lane:gate] App: the recipe editor in Library and logging a recipe from the add flow [tdd:required] | Component tests for the editor's totals and both ways of logging; a new recipe appears in the add flow at once | M7c, M4c | cc:todo |
+| M7d | [lane:gate] App: the recipe editor in Library and logging a recipe from the add flow [tdd:required] | Component tests for the editor's totals and both ways of logging; a new recipe appears in the add flow at once | M7c, M4c | cc:done (2026-12-25, on `LBM-26-Recipe-Editor`: Library shows foods or recipes, a recipe has its own page with an ingredient picker and live totals, and the add flow has a list of recipes, finds them by its search and logs them by servings or cooked weight. Looked at in a browser at 360 px in both themes against a local API, not on a phone. Its rules are in `docs/spec.md`, draft — Ivan to confirm) |
 
 ### M8 Food database and the switch (planned 2026-12-22)
 
@@ -262,6 +262,11 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - Copying again adds again; nothing warns when a day already has the same entries.
   - The app doesn't check the limits of one copy before sending it. Past them, as with 30 entries to more than 333 days, it says that an entry was deleted, which is wrong.
   - A delete notice and a copy notice can lie over each other when both come within five seconds.
+- From M7d (2026-12-25), for Ivan to decide (the rules are drafts in `docs/spec.md`):
+  - A recipe can only be deleted by swiping, as a food can (see M4c above).
+  - Ingredients stay in the order they were added; they can't be moved.
+  - A recipe can't be started from the add flow, only from Library.
+- Found in M7d, fixed 2026-12-25: `change-password-sheet.component.ts` called `setFocus` on its field before Ionic had loaded it. In a random order of the app's tests this now and then ended the whole run with "setFocus is not a function". The body data fields had the same fault. Both, and the editors of foods and recipes, now use `focusField` (`app/src/app/shared/focus-field.ts`), which waits for the field.
 - From M3b, for the row named:
   - M5c: `chart-range.ts` (the ranges and the date axis) and the card's line are ready for the expenditure chart. `WeighInsService` loads the trend again after every save and delete; the expenditure has to follow in the same way.
   - M5c: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
@@ -306,6 +311,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5b, M5f, M7b, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5c, M7d, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5b, M5f, M7b, M7d, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5c, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

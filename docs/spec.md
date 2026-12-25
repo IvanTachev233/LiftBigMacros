@@ -79,6 +79,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A recipe is logged by 0.01 to 100 servings or by 0.1 to 10,000 g. One entry of it is at most 10,000 kcal and 1,000 g of each macro, as a quick add is, and at most 10,000 g where its weight is known. (draft — Ivan to confirm)
 - An entry of a recipe is its share of the whole recipe, rounded once, so two servings can differ by 0.1 from twice what one shows. (draft — Ivan to confirm)
 - An entry logged by servings can be changed to grams and back, when the recipe had a cooked weight as it was logged. (draft — Ivan to confirm)
+- Library shows either foods or recipes. A recipe in the list shows its values per serving. (draft — Ivan to confirm)
+- While a recipe is edited its totals count the ingredients that have a valid weight. They say "About" when the weight of an ingredient whose food was deleted has changed, as only rounded values are left of it. (draft — Ivan to confirm)
+- The number of servings has to be typed; nothing is filled in for it. (draft — Ivan to confirm)
+- A food made while a recipe is edited becomes its next ingredient. (draft — Ivan to confirm)
+- Adding food has a list of recipes next to recent, frequent and all foods, and its search finds both. One tap adds one serving, or opens the amount when one serving is more than an entry can hold. (draft — Ivan to confirm)
+- When a food was deleted elsewhere while a recipe with it was edited, saving keeps the ingredient with the values it had in the recipe. One that was only just added can't be kept, and the app says so. (draft — Ivan to confirm)
 
 ### Copy
 
