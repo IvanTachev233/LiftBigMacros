@@ -2,6 +2,8 @@ import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
 import { AuthGuard } from './core/auth.guard';
+import { BodyDataGuard } from './core/body-data.guard';
+import { SetupGuard } from './core/setup.guard';
 import { SignedOutGuard } from './core/signed-out.guard';
 
 export const routes: Routes = [
@@ -26,20 +28,27 @@ export const routes: Routes = [
     canActivate: [SignedOutGuard],
     loadComponent: () => import('./pages/forgot-password/forgot-password.page').then((m) => m.ForgotPasswordPage),
   },
+  {
+    path: 'setup',
+    canActivate: [AuthGuard, SetupGuard],
+    loadComponent: () => import('./pages/setup/setup.page').then((m) => m.SetupPage),
+  },
   // Beside the tabs, so they open over them, without the tab bar
   ...['library/foods/new', 'library/foods/:id'].map((path) => ({
     path,
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/library/food-editor.page').then((m) => m.FoodEditorPage),
   })),
   {
     path: 'trends/weight',
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/trends/weight.page').then((m) => m.WeightPage),
   },
   {
     path: '',
     canActivate: [AuthGuard],
+    // On each change of tab, where canActivate runs only when the tabs open
+    canActivateChild: [BodyDataGuard],
     loadComponent: () => import('./pages/tabs/tabs.page').then((m) => m.TabsPage),
     children: [
       { path: 'log', loadComponent: () => import('./pages/log/log.page').then((m) => m.LogPage) },

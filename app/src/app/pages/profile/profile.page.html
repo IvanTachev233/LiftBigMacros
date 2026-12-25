@@ -4,6 +4,32 @@
   <app-large-title title="Profile" />
   <p class="text-secondary">Your goal and daily targets will be here.</p>
 
+  <!-- (wording: draft — Ivan to confirm) -->
+  <section class="profile-section body-data" aria-labelledby="body-data-heading">
+    <h2 class="eyebrow" id="body-data-heading">Body data</h2>
+    <div class="settings-group">
+      @if (bodyDataRows(); as rows) {
+        @for (row of rows; track row.label) {
+          <div class="setting-row">
+            <span class="setting-label">{{ row.label }}</span>
+            <span class="body-data-value">{{ row.value }}</span>
+          </div>
+        }
+        <button type="button" class="setting-row change-body-data" (click)="changeBodyData()">
+          <span class="setting-label">Change body data</span>
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
+      } @else if (bodyData.error()) {
+        <div class="setting-row stacked" role="alert">
+          <span class="text-secondary">{{ bodyData.error() }}</span>
+          <ion-button class="try-again btn-secondary" (click)="bodyData.check()">Try again</ion-button>
+        </div>
+      } @else {
+        <div class="setting-row"><ion-spinner aria-label="Loading your body data"></ion-spinner></div>
+      }
+    </div>
+  </section>
+
   <section class="profile-section" aria-labelledby="preferences-heading">
     <h2 class="eyebrow" id="preferences-heading">Preferences</h2>
     <div class="settings-group">
