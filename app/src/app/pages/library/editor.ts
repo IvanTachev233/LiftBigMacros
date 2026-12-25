@@ -5,6 +5,7 @@ import { IonRouterOutlet, NavController } from '@ionic/angular';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { loadError, saveError } from '../../core/save-error';
+import { focusField } from '../../shared/focus-field';
 import { Problems } from './typed-fields';
 
 /**
@@ -109,7 +110,7 @@ export abstract class Editor<Form> {
 
   protected focusFirst(fields: string[]) {
     const inputs = Array.from(this.host.nativeElement.querySelectorAll('ion-input'));
-    void inputs.find((input) => fields.includes(input.getAttribute('name') ?? ''))?.setFocus();
+    void focusField(inputs.find((input) => fields.includes(input.getAttribute('name') ?? '')));
   }
 
   /** To the page this one was opened from, as its back button does */

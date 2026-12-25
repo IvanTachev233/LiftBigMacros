@@ -6,6 +6,7 @@ import { fieldError, isPasswordTooLong, isPasswordValid, passwordHint } from '..
 import { AuthService, SessionChangedError } from '../../core/auth.service';
 import { emailCodeError } from '../../core/email-code';
 import { wrongTriesError } from '../../core/wrong-tries';
+import { focusField } from '../../shared/focus-field';
 import { BottomSheetComponent } from '../../shared/ui/bottom-sheet.component';
 
 /**
@@ -82,8 +83,7 @@ export class ChangePasswordSheetComponent {
   }
 
   private focusCurrentPassword() {
-    const field = this.host.nativeElement.querySelector<HTMLIonInputElement>('ion-input[name="currentPassword"]');
-    void field?.setFocus();
+    void focusField(this.host.nativeElement.querySelector<HTMLIonInputElement>('ion-input[name="currentPassword"]'));
   }
 
   private errorFor(err: HttpErrorResponse): string {

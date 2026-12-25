@@ -266,7 +266,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - A recipe can only be deleted by swiping, as a food can (see M4c above).
   - Ingredients stay in the order they were added; they can't be moved.
   - A recipe can't be started from the add flow, only from Library.
-- Found in M7d: `change-password-sheet.component.ts` calls `setFocus` on its field before Ionic has loaded it. In a random order of the app's tests this now and then ends the whole run with "setFocus is not a function".
+- Found in M7d, fixed 2026-12-25: `change-password-sheet.component.ts` called `setFocus` on its field before Ionic had loaded it. In a random order of the app's tests this now and then ended the whole run with "setFocus is not a function". The body data fields had the same fault. Both, and the editors of foods and recipes, now use `focusField` (`app/src/app/shared/focus-field.ts`), which waits for the field.
 - From M3b, for the row named:
   - M5c: `chart-range.ts` (the ranges and the date axis) and the card's line are ready for the expenditure chart. `WeighInsService` loads the trend again after every save and delete; the expenditure has to follow in the same way.
   - M5c: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
