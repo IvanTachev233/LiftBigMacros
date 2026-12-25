@@ -76,28 +76,34 @@ describe('SaveFoodDto', () => {
     ]);
   });
 
-  it('takes up to 1,000 kcal and 100 g of a macro per 100 g', async () => {
-    // Exactly the most, where 0.7 * 100 / 0.7 is not quite 100
-    expect(
-      await checkNutrition({
-        grams: 0.7,
-        kcal: 7,
-        proteinG: 0.7,
-        fatG: 0.7,
-        carbsG: 0.7,
-      }),
-    ).toEqual([]);
-    expect(await checkNutrition({ kcal: 300.1 })).toEqual([
-      'nutrition.kcal is 300.1 for 30 g, which comes to 1000.333 per 100 g; the most is 1000',
-    ]);
-    for (const field of ['proteinG', 'fatG', 'carbsG']) {
-      expect(
-        await checkNutrition({ grams: 4.6, kcal: 1, [field]: 5 }),
-      ).toContain(
-        `nutrition.${field} is 5 for 4.6 g, which comes to 108.696 per 100 g; the most is 100`,
-      );
-    }
-  });
+  // 1,000 kcal and 100 g of a macro per 100 g, and 5 kcal or 0.5 g over that
+  it.each([
+    { grams: 0.1, mostKcal: 6, mostMacro: 0.6 },
+    { grams: 4.6, mostKcal: 51, mostMacro: 5.1 },
+    // Where 1000 * 32.3 / 100 + 5 is not quite 328
+    { grams: 32.3, mostKcal: 328, mostMacro: 32.8 },
+    { grams: 100, mostKcal: 1005, mostMacro: 100.5 },
+    { grams: 5000, mostKcal: 50_005, mostMacro: 5000.5 },
+  ])(
+    'takes up to $mostKcal kcal and $mostMacro g of each macro for $grams g',
+    async ({ grams, mostKcal, mostMacro }) => {
+      const most = {
+        kcal: mostKcal,
+        proteinG: mostMacro,
+        fatG: mostMacro,
+        carbsG: mostMacro,
+      };
+      expect(await checkNutrition({ grams, ...most })).toEqual([]);
+      for (const [field, value] of Object.entries(most)) {
+        const over = Number((value + 0.1).toFixed(1));
+        expect(await checkNutrition({ grams, ...most, [field]: over })).toEqual(
+          [
+            `nutrition.${field} is ${over} for ${grams} g; the most is ${value}`,
+          ],
+        );
+      }
+    },
+  );
 
   it('refuses values below 0', async () => {
     for (const field of ['kcal', 'proteinG', 'fatG', 'carbsG']) {
