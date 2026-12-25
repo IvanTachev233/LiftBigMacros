@@ -6,7 +6,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 
 ### Who and when
 
-- The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist. Until then registration is switched off in production (Ivan, 2026-12-24).
+- The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist. Until then registration is switched off in production (Ivan, 2026-12-24). While it is off the Register screen says so, and everyone who has an account can still confirm it within its 24 hours, log in and reset the password (confirmed by Ivan, 2026-12-24). When the API doesn't answer within 10 seconds whether registration is open, the screen shows the form, and the API still decides (Ivan, 2026-12-25).
 - It is finished when Ivan logs every day in Macros and no longer opens his current app (Q2).
 
 ### Days and units
@@ -154,9 +154,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
 
 - The user registers with an email address and a password and logs in with the password. A six-digit code sent to the address confirms it once after registering, and resets a forgotten password (ADR 0005).
 - Five wrong passwords in a row lock login for that account for 15 minutes. After 15 wrong code entries in 24 hours no code of that kind is accepted or sent for the account until the 24 hours have passed (confirmed by Ivan, 2026-12-24).
-- A password has at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character (Ivan, 2026-12-24).
+- A password has at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character (Ivan, 2026-12-24). Letters and digits of any script count, a space counts as the other character, and the form says what a typed password still lacks (confirmed by Ivan, 2026-12-24).
 - An account whose address isn't confirmed within 24 hours is removed, and the address can be registered again (Ivan, 2026-12-24).
-- A signed-in user can change their password (Ivan, 2026-12-24).
+- A signed-in user can change their password in Profile (Ivan, 2026-12-24). It takes the current password, and signs the account out on every other device. Wrong current passwords count together with those at login towards the five that lock both (confirmed by Ivan, 2026-12-24).
 - The user can export all their data and delete their account.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).

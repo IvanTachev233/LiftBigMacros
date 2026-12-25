@@ -42,7 +42,7 @@ Option B.
 - **Limits** (Ivan, 2026-12-23: "add the limits"; he confirmed the numbers on 2026-12-24): five wrong passwords in a row lock an account's login for 15 minutes, and 15 wrong code entries in 24 hours, counted per account and kind of code across codes, stop that kind of code for the account until the 24 hours have passed.
 - **Passwords:** stored only as a bcrypt hash. At least six characters, as in LiftBig.
 
-Changed and added by Ivan on 2026-12-24, when he accepted this record. Each is built in the task named and is not in the code before it:
+Changed and added by Ivan on 2026-12-24, when he accepted this record. Each is built in the task named and is not in the code before it. M2h, M2i, M2j and M2l were built the same day, so the lines under Consequences on six characters, accounts that never expire and changing a password describe the code before them:
 
 - **Passwords** (task M2h): at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character. This replaces the six-character minimum.
 - **Unconfirmed accounts** (task M2i): an account whose address isn't confirmed within 24 hours is removed, so the address can be registered again. That ends both the block on an address someone else registered first and the confirmation mails without end.
