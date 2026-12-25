@@ -18,6 +18,22 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — A password change keeps its own session (M2s)
+**Did:** M2s (done, a new row): while the password is being changed, other requests wait for the new tokens instead of renewing with the old ones, which signed the user out although the change had worked. The change gives up after 15 seconds. 739 app tests pass; lint and the builds are clean. Not tried by hand, as the moment is too short to hit.
+**Decision:** Ivan's: fix it now, in the app. Claude's: the API doesn't take old tokens a little longer, as that would keep other devices signed in too; 15 seconds; no lock shared between browser tabs, so a second tab can still end the session at the wrong moment (draft — Ivan to confirm)
+**Problem:** The plan was that a tab which renews late uses the pair another tab has stored whenever it differs. Of two renewals at once the API keeps only the pair it gave last, so that could have kept a dead one.
+**Fix:** The access token says how often the password has been changed. Only a stored pair with a higher number wins.
+**Learned:** Read what the server does with both tokens before deciding which one the app keeps (draft — Ivan to confirm)
+**Next:** Ivan: review and commit, apart from M3b.
+
+## 2026-12-25 — Weigh-ins and the weight chart (M3b)
+**Did:** M3b (done): a weigh-in sheet opened from Log and Trends, the weight card on Trends, and a weight page with scale and trend weight over six ranges and the list of weigh-ins, with edit, delete and undo. A request refused with 401 is no longer repeated with the token of someone who has signed in since. 726 app tests pass; lint and the builds are clean; looked at in a browser in both themes and on an Android emulator, against a local API.
+**Decision:** Claude's: all weigh-ins and the whole trend are loaded once and the ranges cut from them, so switching asks nothing; the trend is never worked out in the app; no weigh-in for a day still to come; both lines in neutral colours, the accent being kept for expenditure; Chart.js through ng2-charts as in LiftBig, but with `@angular/cdk` installed for it where LiftBig turns off npm's peer checks (draft — Ivan to confirm)
+**Problem:** A weigh-in has no id, only its day. A delete waiting for its undo notice to end would have removed a new weigh-in saved for that day meanwhile, and the review found the same for a delete already on its way. On the real screen today's dot was cut in half at the edge of the chart, and a single weigh-in gave a scale of 15 kg.
+**Fix:** A waiting delete is dropped when its day gets another weigh-in, and the saves and deletes of one day are sent one after the other, with tests for both. The dots are drawn over the edge, and the scale leaves half a kilogram around the weights.
+**Learned:** In a browser pane that isn't on screen animations nearly stand still, which looks like buttons that don't work (draft — Ivan to confirm)
+**Next:** Ivan: the drafts in the spec, and an own look on the phone. The expenditure chart (M5c) still waits for M5a and M5b.
+
 ## 2026-12-25 — The last loaded day without a connection (M2r)
 **Did:** M2r (done, a new row): the installed app keeps the day it loaded last, with what was added and deleted since, and shows it when the API can't be reached. The Log tab loads again by itself when the connection is back. 642 app tests pass; lint and the builds are clean; checked on an emulator in flight mode.
 **Decision:** Claude's: Capacitor's Preferences, as in LiftBig; one day of one user, removed when the session ends, where LiftBig keeps its stored answers for 30 days; nothing kept in a browser, which can't open the app without a connection; back to today once the API answers, so that food doesn't go on an older day by mistake (draft — Ivan to confirm)

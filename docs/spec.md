@@ -28,6 +28,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - One weigh-in per day, for any day. A second one for the same day replaces the first (Q29).
 - A weigh-in is between 20 and 400 kg, to one decimal place. (confirmed by Ivan, 2026-12-24)
 - One weight series covers at most 7,320 days (about twenty years); without a start date it is the last 7,320 days up to its end. (confirmed by Ivan, 2026-12-24)
+- The app takes a weigh-in for today or an earlier day, not for one still to come. (draft — Ivan to confirm)
+- The sheet says when the chosen day already has a weigh-in, and what it is. Undo after an add puts that one back, or takes the new one away when there was none. When the weigh-ins couldn't be loaded it can still be saved, without either. Changing one from the list has no Undo, and its day can't be changed. (draft — Ivan to confirm)
+- A deleted weigh-in leaves the list and the scale-weight line at once, and the trend when its notice has ended. (draft — Ivan to confirm)
 
 ### Food log
 
@@ -100,6 +103,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Trend weight is a smoothing of scale weight alone. It needs no food log.
 - Charts show scale weight and trend weight over 1 week, 1 month, 3 months, 6 months, 1 year or everything.
+- The ranges end today. A week is seven days; the others start on the same day of an earlier month, or on that month's last day. The weight chart opens on 3 months. (draft — Ivan to confirm)
+- With the chart the app shows the trend weight now and its change over the range. The card on Trends shows the last 7 days. (draft — Ivan to confirm)
+- Trend weight is the strong line and scale weight the thin one, both in neutral colours; the accent colour is kept for expenditure. (draft — Ivan to confirm)
 
 ### Expenditure
 
@@ -185,6 +191,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A password has at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character (Ivan, 2026-12-24). Letters and digits of any script count, a space counts as the other character, and the form says what a typed password still lacks (confirmed by Ivan, 2026-12-24).
 - An account whose address isn't confirmed within 24 hours is removed, and the address can be registered again (Ivan, 2026-12-24).
 - A signed-in user can change their password in Profile (Ivan, 2026-12-24). It takes the current password, and signs the account out on every other device. Wrong current passwords count together with those at login towards the five that lock both (confirmed by Ivan, 2026-12-24).
+- A password change keeps the user signed in on the device it was made on, also when the app asks for something else at that moment (Ivan, 2026-12-25). Without an answer within 15 seconds the sheet says that there is no connection; the password may have been changed all the same, and the user then logs in with the new one. (draft — Ivan to confirm)
 - The user can export all their data and delete their account.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).
