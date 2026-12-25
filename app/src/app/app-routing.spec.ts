@@ -3,10 +3,12 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ModalController } from '@ionic/angular';
 import { routes } from './app-routing.module';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { clearStoredSession, fakeToken } from './core/auth.testing';
+import { RegisterPage } from './pages/register/register.page';
 import { pageDriver, recordStorageWrites } from './shared/page.testing';
 
 /** The app's own routes, guards and pages; only the API is faked */
@@ -20,6 +22,8 @@ describe('App navigation', () => {
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter(routes),
+        // Profile asks for it, and only IonicModule.forRoot() provides it
+        { provide: ModalController, useValue: {} },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -53,7 +57,11 @@ describe('App navigation', () => {
   };
   const register = async () => {
     await openFromLogin('/register');
-    page().fill({ email: 'jane@example.com', password: 'my secret', confirmPassword: 'my secret' });
+    // The harness has Angular's outlet, which doesn't tell a page it was entered
+    (harness.routeDebugElement!.componentInstance as RegisterPage).ionViewWillEnter();
+    http.expectOne('/api/auth/registration').flush({ open: true });
+    await settle();
+    page().fill({ email: 'jane@example.com', password: 'My secret 1', confirmPassword: 'My secret 1' });
     page().submit();
     http
       .expectOne('/api/auth/register')
@@ -138,7 +146,7 @@ describe('App navigation', () => {
     expect(el('ion-tab-bar')).toBeTruthy();
     expect(sessionStorage.getItem('pending-email')).toBeNull();
     expect(written()).toContain('pending-email');
-    expect(written()).not.toContain('my secret');
+    expect(written()).not.toContain('My secret 1');
   });
 
   it('sends a login with an unconfirmed address to confirm it', async () => {
@@ -179,7 +187,7 @@ describe('App navigation', () => {
     http.expectOne('/api/auth/forgot-password').flush(null, noContent);
     await settle();
 
-    page().fill({ code: '123456', newPassword: 'new secret' });
+    page().fill({ code: '123456', newPassword: 'New secret 1' });
     page().submit();
     http.expectOne('/api/auth/reset-password').flush(null, noContent);
     await settle();
@@ -188,7 +196,7 @@ describe('App navigation', () => {
     expect(page().field('email')?.value).toBe('jane@example.com');
     expect(page().field('password')?.value).toBe('');
     expect(TestBed.inject(AuthService).hasSession()).toBeFalse();
-    expect(written()).not.toContain('new secret');
+    expect(written()).not.toContain('New secret 1');
   });
 
   it('signs out from Profile to Login, and the tabs are closed again', async () => {

@@ -11,6 +11,7 @@ import { AuthSessionService } from './auth-session.service';
 import { accessTokenTtl } from './session-config';
 import { jwtSecret } from './jwt-secret';
 import { JwtStrategy } from './jwt.strategy';
+import { registrationOpenProvider } from './registration-open';
 import { EmailCodesModule } from '../email-codes/email-codes.module';
 
 @Module({
@@ -31,7 +32,13 @@ import { EmailCodesModule } from '../email-codes/email-codes.module';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, AuthSessionService, JwtStrategy],
+  providers: [
+    AuthService,
+    AuthSessionService,
+    JwtStrategy,
+    registrationOpenProvider,
+  ],
   controllers: [AuthController],
+  exports: [AuthService],
 })
 export class AuthModule {}

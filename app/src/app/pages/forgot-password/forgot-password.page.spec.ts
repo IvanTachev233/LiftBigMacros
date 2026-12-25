@@ -98,7 +98,7 @@ describe('ForgotPasswordPage', () => {
     });
 
     const reset = () => {
-      page.fill({ code: '123456', newPassword: 'new secret' });
+      page.fill({ code: '123456', newPassword: 'New secret 1' });
       page.submit();
       return http.expectOne(resetUrl);
     };
@@ -118,24 +118,56 @@ describe('ForgotPasswordPage', () => {
       expect(page.el('.password-toggle')?.getAttribute('aria-label')).toBe('Hide password');
     });
 
-    it('enables Reset password with 6 digits and a password of 6 characters to 72 bytes; a full code alone sends nothing', () => {
+    it('states the password rule under the field, then names what is still missing', () => {
+      // One element throughout, or a screen reader would not announce the change
+      const status = page.el('.password-rule[role="status"]')!;
+      const hint = () => status.textContent?.trim();
+      expect(page.el('ion-input[name="newPassword"] + .password-rule')).toBe(status);
+      expect(hint()).toBe(
+        'At least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol or a space.',
+      );
+      expect(page.field('newPassword')?.placeholder).toBeFalsy();
+      page.fill({ code: '123456', newPassword: 'secret--' });
+      expect(hint()).toBe('Your password still needs an uppercase letter and a digit.');
+      expect(page.submitButton()?.disabled).toBeTrue();
+      page.submit();
+      http.expectNone(resetUrl);
+      page.fill({ newPassword: 'Secret-1' });
+      expect(hint()).toBe('Your password has all it needs.');
+      expect(page.submitButton()?.disabled).toBeFalse();
+      expect(page.el('.password-rule[role="status"]')).toBe(status);
+      // Typing never interrupts a screen reader
+      expect(page.el('[role="alert"]')).toBeNull();
+    });
+
+    it('describes the password field with the rule', () => {
+      // Ionic hands the attribute on to the native input once it has set the field up
+      const described = `[aria-describedby="${page.el('.password-rule')!.id}"]`;
+      expect(page.el(described)?.closest('ion-input')).toBe(page.field('newPassword'));
+    });
+
+    it('enables Reset password with 6 digits and a password with all the rule asks for, up to 72 bytes; a full code alone sends nothing', () => {
       const disabled = () => page.submitButton()?.disabled;
       page.fill({ code: '12 34 56' });
       http.expectNone(resetUrl);
       expect(disabled()).toBeTrue();
-      page.fill({ newPassword: '12345' });
+      page.fill({ newPassword: 'Secre-1' });
       expect(disabled()).toBeTrue();
-      page.fill({ newPassword: 'a'.repeat(73) });
+      page.fill({ newPassword: 'Secret-1' + 'a'.repeat(65) });
       expect(disabled()).toBeTrue();
       expect(page.text('.field-error')).toBe('That password is too long. Use a shorter one.');
-      page.fill({ newPassword: '123456' });
+      // Lacks parts as well, but isn't asked for more
+      page.fill({ newPassword: 'a'.repeat(73) });
+      expect(page.text('.field-error')).toBe('That password is too long. Use a shorter one.');
+      expect(page.text('.password-rule')).toBe('');
+      page.fill({ newPassword: 'Secret-1' });
       expect(disabled()).toBeFalse();
     });
 
     it("resets, can't be used meanwhile, then opens Login with the address, which stays out of the URL", async () => {
       const written = recordStorageWrites();
       const req = reset();
-      expect(req.request.body).toEqual({ email: 'jane@example.com', code: '123456', newPassword: 'new secret' });
+      expect(req.request.body).toEqual({ email: 'jane@example.com', code: '123456', newPassword: 'New secret 1' });
       expect(page.isLocked()).toBeTrue();
       expect(resend()?.disabled).toBeTrue();
       page.submit();
@@ -147,20 +179,20 @@ describe('ForgotPasswordPage', () => {
         state: { email: 'jane@example.com' },
         replaceUrl: true,
       });
-      expect(written()).not.toContain('new secret');
+      expect(written()).not.toContain('New secret 1');
     });
 
     for (const [name, status, body, message] of [
       ['a wrong code, with the tries left', 400, { message: 'Wrong code', attemptsLeft: 3 }, 'Wrong code. 3 tries left.'],
       ['a spent code', 409, {}, 'This code no longer works. Tap Resend code to get a new one.'],
-      ['a password the API refuses', 400, { message: ['newPassword is too long'] }, 'Use a password of 6 to 72 characters.'],
+      ['a password the API refuses', 400, { message: ['newPassword is too long'] }, 'Use a password of 8 to 72 characters, with an uppercase letter, a lowercase letter, a digit and a symbol or a space.'],
       ['a server error', 500, {}, 'Something went wrong. Please try again.'],
     ] as const) {
       it(`explains ${name}, and keeps the new password`, () => {
         reset().flush(body, { status, statusText: 'Error' });
         fixture.detectChanges();
         expect(page.text('.field-error[role="alert"]')).toBe(message);
-        expect(page.field('newPassword')?.value).toBe('new secret');
+        expect(page.field('newPassword')?.value).toBe('New secret 1');
         expect(page.isLocked()).toBeFalse();
         expect(navigate).not.toHaveBeenCalled();
       });
@@ -195,7 +227,7 @@ describe('ForgotPasswordPage', () => {
         refuse(18_600);
         expect(page.text('.field-error')).toContain('Too many wrong codes.');
         expect(page.field('code')?.value).toBe('123456');
-        expect(page.field('newPassword')?.value).toBe('new secret');
+        expect(page.field('newPassword')?.value).toBe('New secret 1');
         expect(page.isLocked()).toBeFalse();
         expect(page.submitButton()?.disabled).toBeFalse();
         expect(navigate).not.toHaveBeenCalled();
@@ -206,7 +238,7 @@ describe('ForgotPasswordPage', () => {
         expect(http.expectOne(resetUrl).request.body).toEqual({
           email: 'jane@example.com',
           code: '123456',
-          newPassword: 'new secret',
+          newPassword: 'New secret 1',
         });
       });
 
@@ -246,7 +278,7 @@ describe('ForgotPasswordPage', () => {
     });
 
     it('Use a different email goes back to step 1 with the address kept and the rest cleared', async () => {
-      page.fill({ code: '123456', newPassword: 'new secret' });
+      page.fill({ code: '123456', newPassword: 'New secret 1' });
       page.click('ion-button.different-email');
       await page.settle();
       expect(page.text('h1')).toBe('Reset password');

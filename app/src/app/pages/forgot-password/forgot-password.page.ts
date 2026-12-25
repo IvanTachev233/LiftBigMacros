@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
-import { fieldError, isEmail, isPasswordTooLong, isPasswordValid } from '../../core/account-form';
+import { fieldError, isEmail, isPasswordTooLong, isPasswordValid, passwordHint } from '../../core/account-form';
 import { AuthService } from '../../core/auth.service';
 import { Countdown, RESEND_COOLDOWN_SECONDS, emailCodeError, retryAfter, waitLabel } from '../../core/email-code';
 import { wrongTriesError } from '../../core/wrong-tries';
@@ -26,6 +26,7 @@ export class ForgotPasswordPage implements OnDestroy {
   readonly code = signal('');
   readonly cooldown = new Countdown();
   readonly waitLabel = waitLabel;
+  readonly passwordHint = passwordHint;
 
   email: string = this.router.currentNavigation()?.extras.state?.['email'] ?? '';
   // The address the code went to

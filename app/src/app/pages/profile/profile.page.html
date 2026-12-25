@@ -29,6 +29,10 @@
         <span class="setting-label">Email</span>
         <span class="profile-email">{{ user()?.email }}</span>
       </div>
+      <button type="button" class="setting-row change-password" (click)="changePassword()">
+        <span class="setting-label">Change password</span>
+        <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+      </button>
       <button type="button" class="setting-row sign-out danger" (click)="signOut()">Sign out</button>
     </div>
   </section>

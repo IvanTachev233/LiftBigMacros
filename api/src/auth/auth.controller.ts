@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import {
   ForgotPasswordDto,
@@ -9,13 +18,27 @@ import {
   ResetPasswordDto,
   VerifyEmailDto,
 } from './dto/auth.dto';
+import { REGISTRATION_OPEN } from './registration-open';
+import { RegistrationOpenGuard } from './registration-open.guard';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    @Inject(REGISTRATION_OPEN) private registrationOpen: boolean,
+  ) {}
 
-  // Registers a new user; mails a code to confirm the email
+  // Whether anyone can register, so the app can say so before they type
+  @Get('registration')
+  @Header('Cache-Control', 'no-store')
+  registration() {
+    return { open: this.registrationOpen };
+  }
+
+  // Registers a new user; mails a code to confirm the email. 403
+  // REGISTRATION_CLOSED while registration is closed
   @Post('register')
+  @UseGuards(RegistrationOpenGuard)
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }

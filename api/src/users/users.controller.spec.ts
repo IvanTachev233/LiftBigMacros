@@ -7,6 +7,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { configureApp } from '../app.setup';
+import { AuthService } from '../auth/auth.service';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { User } from '../auth/user.entity';
 import { UsersController } from './users.controller';
@@ -21,6 +22,7 @@ const USER: User = {
   failedPasswordAttempts: 0,
   passwordLockedUntil: null,
   emailVerifiedAt: new Date('2026-01-01'),
+  createdAt: new Date('2026-01-01'),
 };
 
 // The route over HTTP behind the real token check, with the users table faked
@@ -36,6 +38,7 @@ describe('GET /api/users/me', () => {
       providers: [
         UsersService,
         JwtStrategy,
+        { provide: AuthService, useValue: {} },
         {
           provide: ConfigService,
           useValue: new ConfigService({ JWT_SECRET: SECRET }),

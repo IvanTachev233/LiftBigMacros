@@ -12,6 +12,7 @@ import {
   mailedCode,
   registerAndLogin,
   sentMails,
+  weakPasswords,
 } from './e2e-app';
 
 // Forgot password through HTTP: forgot-password mails a RESET_PASSWORD code
@@ -21,7 +22,7 @@ describe('Password reset (e2e)', () => {
   let dataSource: DataSource;
   let user: E2eUser;
 
-  const newPassword = 'brand-new-secret';
+  const newPassword = 'Brand-new-secret-1';
   const server = () => app.getHttpServer();
   const forgot = (email: string) =>
     request(server()).post('/api/auth/forgot-password').send({ email });
@@ -84,7 +85,7 @@ describe('Password reset (e2e)', () => {
       const email = `e2e-unverified-${randomUUID()}@example.com`;
       await request(server())
         .post('/api/auth/register')
-        .send({ email, password: 'secret1' })
+        .send({ email, password: 'Secret-1' })
         .expect(201);
       await ageCodes(app, email);
       await forgot(email).expect(204);
@@ -271,7 +272,7 @@ describe('Password reset (e2e)', () => {
     it('answers a used code with 409', async () => {
       const code = await requestCode();
       await reset(user.email, code).expect(204);
-      await reset(user.email, code, 'another-secret').expect(409);
+      await reset(user.email, code, 'Another-secret-1').expect(409);
       await login(user.email, newPassword).expect(200);
     });
 
@@ -279,7 +280,7 @@ describe('Password reset (e2e)', () => {
       const email = `e2e-purpose-${randomUUID()}@example.com`;
       await request(server())
         .post('/api/auth/register')
-        .send({ email, password: 'secret1' })
+        .send({ email, password: 'Secret-1' })
         .expect(201);
       await reset(email, mailedCode(app, email)).expect(409);
       await login(email, newPassword).expect(401);
@@ -296,10 +297,17 @@ describe('Password reset (e2e)', () => {
       });
     });
 
-    it('rejects a new password under 6 characters or over 72 bytes before checking the code', async () => {
+    it('rejects a new password that lacks a part or is over 72 bytes, naming why, before checking the code', async () => {
       const code = await requestCode();
-      for (const bad of ['12345', 'a'.repeat(73)]) {
+      for (const [bad, reason] of [
+        ...weakPasswords('newPassword'),
+        [
+          newPassword + 'a'.repeat(55),
+          'newPassword must be at most 72 bytes long',
+        ],
+      ]) {
         const res = await reset(user.email, wrongFor(code), bad).expect(400);
+        expect((res.body as { message: string[] }).message).toEqual([reason]);
         expect(res.body).not.toHaveProperty('attemptsLeft');
       }
       // Those requests did not count as wrong codes

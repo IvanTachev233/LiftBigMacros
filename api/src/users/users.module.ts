@@ -6,7 +6,7 @@ import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 @Module({
-  // AuthModule holds the token check JwtAuthGuard runs
+  // AuthModule holds the token check JwtAuthGuard runs, and changes passwords
   imports: [TypeOrmModule.forFeature([User]), AuthModule],
   controllers: [UsersController],
   providers: [UsersService],
