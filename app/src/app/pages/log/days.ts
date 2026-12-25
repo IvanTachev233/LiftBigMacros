@@ -1,0 +1,56 @@
+import { formatDate } from '@angular/common';
+import { localDay } from '../../core/local-date';
+import { StripDay } from '../../shared/ui/week-strip.component';
+
+/** The dates the API takes */
+export const FIRST_DATE = '1900-01-01';
+export const LAST_DATE = '2199-12-31';
+
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** A YYYY-MM-DD date moved by whole days on the device's calendar */
+function dateAt(date: string, days = 0): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day + days);
+}
+
+export function addDays(date: string, days: number): string {
+  return localDay(dateAt(date, days));
+}
+
+export function mondayOf(date: string): string {
+  return addDays(date, -((dateAt(date).getDay() + 6) % 7));
+}
+
+/** The seven days from a Monday on, for the week strip */
+export function weekFrom(monday: string, today: string): StripDay[] {
+  return WEEKDAYS.map((weekday, i) => {
+    const date = addDays(monday, i);
+    // Marks for logged days would take a request for each day
+    return { date, weekday, day: Number(date.slice(8)), today: date === today, dot: null };
+  });
+}
+
+/** "Today", "Yesterday", "Tomorrow", or e.g. "Fri 25 Dec" */
+export function dayTitle(date: string, today: string): string {
+  switch (date) {
+    case today:
+      return 'Today';
+    case addDays(today, -1):
+      return 'Yesterday';
+    case addDays(today, 1):
+      return 'Tomorrow';
+    default:
+      return formatDate(dateAt(date), 'EEE d MMM', 'en-US');
+  }
+}
+
+/** "Friday, 25 December 2026" */
+export function fullDate(date: string): string {
+  return formatDate(dateAt(date), 'EEEE, d MMMM y', 'en-US');
+}
+
+/** The device's time as HH:MM */
+export function timeNow(): string {
+  return formatDate(new Date(), 'HH:mm', 'en-US');
+}

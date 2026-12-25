@@ -1,0 +1,74 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="flow-bar">
+    <ion-button slot="start" class="btn-text done" fill="clear" (click)="done()">Done</ion-button>
+    <div class="flow-title">
+      <h2>Add food</h2>
+      <span class="text-secondary">{{ dayTitle() }}</span>
+    </div>
+    <ion-input
+      slot="end"
+      class="flow-time"
+      type="time"
+      name="time"
+      aria-label="Time"
+      aria-describedby="flow-time-error"
+      [value]="time()"
+      (ionInput)="time.set($any($event).detail.value ?? '')"
+    ></ion-input>
+  </ion-toolbar>
+  <ion-toolbar>
+    @if (!time()) {
+      <p class="field-error" id="flow-time-error" role="alert">Enter a time.</p>
+    }
+    <ion-searchbar
+      class="search-field"
+      placeholder="Search your foods"
+      aria-label="Search your foods"
+      showClearButton="focus"
+      [debounce]="0"
+      [value]="query()"
+      (ionInput)="query.set($any($event).detail.value ?? '')"
+    ></ion-searchbar>
+    @if (!query().trim()) {
+      <app-chip-group label="Foods" [options]="tabs" [value]="tab()" (valueChange)="chooseTab($event)" />
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (rows(); as rows) {
+    <div class="list-divided">
+      @for (row of rows; track row.food.id) {
+        <div class="food-row">
+          <button type="button" class="row-button" (click)="openAmount(row.food)">
+            <span class="food-name">{{ row.food.name }}</span>
+            <span class="food-usual text-secondary">{{ row.usual }} · {{ row.kcal }} kcal</span>
+          </button>
+          <button
+            type="button"
+            class="add-food"
+            [attr.aria-label]="'Add ' + row.food.name + ', ' + row.usual"
+            [disabled]="adding().has(row.food.id)"
+            (click)="addUsual(row.food)"
+          >
+            <span><ion-icon name="add" aria-hidden="true"></ion-icon></span>
+          </button>
+        </div>
+      } @empty {
+        <p class="no-foods text-secondary">{{ query().trim() ? 'No foods match.' : 'No foods yet.' }}</p>
+      }
+    </div>
+  } @else if (loadFailed()) {
+    <div class="load-failed" role="alert">
+      <p>{{ loadFailed() }}</p>
+      <ion-button class="btn-secondary" (click)="load()">Try again</ion-button>
+    </div>
+  } @else {
+    <ion-spinner class="block mx-auto mt-10" aria-label="Loading foods"></ion-spinner>
+  }
+</ion-content>
+
+<ion-footer class="action-bar ion-no-border">
+  <ion-button class="btn-secondary quick-add" expand="block" (click)="openQuickAdd()">Quick add</ion-button>
+  <ion-button class="btn-secondary new-food" expand="block" (click)="newFood()">New food</ion-button>
+</ion-footer>

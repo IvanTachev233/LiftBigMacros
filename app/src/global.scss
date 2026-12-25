@@ -141,6 +141,11 @@ ion-input.code-input .native-input {
   letter-spacing: 0.35em;
 }
 
+// A field for a number: only the number is condensed, not its label
+ion-input.num .label-text-wrapper {
+  font-family: var(--font-ui);
+}
+
 // 44px target inside the password field
 .password-toggle {
   display: grid;

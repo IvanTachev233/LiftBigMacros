@@ -1,0 +1,43 @@
+<app-bottom-sheet
+  [title]="name"
+  primaryLabel="Save"
+  [primaryDisabled]="!change() || saving()"
+  [saving]="saving()"
+  (primary)="submit()"
+>
+  <form [attr.inert]="saving() ? '' : null" (ngSubmit)="submit()">
+    @if (entry.kind === 'QUICK_ADD') {
+      <app-quick-add-fields [(text)]="quickAdd" />
+    } @else {
+      <app-amount-fields
+        [units]="units()"
+        [(unit)]="unit"
+        [(text)]="text"
+        [values]="values()"
+        [about]="about()"
+        [refused]="refused()"
+      />
+    }
+    <ion-input
+      class="input-field"
+      type="time"
+      name="time"
+      label="Time"
+      labelPlacement="stacked"
+      aria-describedby="time-error"
+      [value]="time()"
+      (ionInput)="time.set($any($event).detail.value ?? '')"
+    ></ion-input>
+    @if (!time()) {
+      <p class="field-error" id="time-error" role="alert">Enter a time.</p>
+    }
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+    <!-- For Enter: the sheet's own button is outside the form -->
+    <button type="submit" hidden></button>
+  </form>
+  <ion-button class="btn-text danger delete-entry" fill="clear" [disabled]="saving()" (click)="delete()">
+    Delete
+  </ion-button>
+</app-bottom-sheet>
