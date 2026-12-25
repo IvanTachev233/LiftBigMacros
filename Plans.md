@@ -135,7 +135,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
 | M7a | [lane:gate] API: copy chosen entries, or a whole day, to a set of dates; always adds; one undo for the whole copy [tdd:required] | Tests: the target days keep what they had; copies keep their time of day and their copied values; copying to five dates makes five sets; undo removes exactly what the copy made | M4a | cc:done (2026-12-25, uncommitted: `POST /api/log-copies` with `dates` and either `entryIds` or `fromDate`, answering the copy's id and how many entries it made; `DELETE /api/log-copies/:id` undoes it. Each entry a copy makes carries the copy's id, in a new column with its own migration. 10,000 entries copy in about 0.4 s and undo in under 20 ms locally. 35 e2e tests. The limits are in `docs/spec.md`, draft — Ivan to confirm) |
-| M7b | [lane:gate] App: select entries on a day, "Copy to" with today, tomorrow and a multi-date picker; "Copy day to" in the day's menu; "Copy yesterday" on an empty day; undo [tdd:required] | Component tests for selection, the picker and undo; by hand: tomorrow is filled from today in three taps | M7a, M4b | cc:todo |
+| M7b | [lane:gate] App: select entries on a day, "Copy to" with today, tomorrow and a multi-date picker; "Copy day to" in the day's menu; "Copy yesterday" on an empty day; undo [tdd:required] | Component tests for selection, the picker and undo; by hand: tomorrow is filled from today in three taps | M7a, M4b | cc:done (2026-12-25: "Copy day to…" and "Select entries" in the day's menu, one sheet with today, tomorrow and a calendar for several days, "Copy yesterday" on an empty day, and Undo for the whole copy. Tomorrow is filled with the menu, "Copy day to…" and "Tomorrow". Looked at in a browser at 360 px in both themes against a local API. Ivan checks the three taps by hand on the phone. Its rules are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7c | [lane:gate] API: recipes from foods with gram amounts, a number of servings and an optional cooked weight; logged by servings or grams as one entry with copied values [tdd:required] | Tests: per-serving and per-gram values add up from the ingredients; editing or deleting a recipe leaves past entries unchanged; logging by grams is refused without a cooked weight | M4a | cc:done (2026-12-25, uncommitted: recipes at `/api/recipes`, logged at `POST /api/log-entries/recipe` by `servingCount` or `grams`, changed with the same `PATCH` as other entries; tables `recipe` and `recipe_ingredient`, and the kind `RECIPE` on `log_entry` with a copy of the whole recipe, in one migration. An ingredient holds a copy of its food that follows the food's edits and stays when the food is deleted. The limits and rules are in `docs/spec.md`, draft — Ivan to confirm) |
 | M7d | [lane:gate] App: the recipe editor in Library and logging a recipe from the add flow [tdd:required] | Component tests for the editor's totals and both ways of logging; a new recipe appears in the add flow at once | M7c, M4c | cc:todo |
 
@@ -247,6 +247,10 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - Changing a weigh-in from the list has no Undo, and its day can't be changed there.
   - While a deleted weigh-in can still be undone the trend line keeps counting it, because only the API works the trend out.
   - Dropped: that the tabs open only after the API has confirmed the session. Since M2p the app opens without a connection.
+- From M7b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
+  - Copying again adds again; nothing warns when a day already has the same entries.
+  - The app doesn't check the limits of one copy before sending it. Past them, as with 30 entries to more than 333 days, it says that an entry was deleted, which is wrong.
+  - A delete notice and a copy notice can lie over each other when both come within five seconds.
 - From M3b, for the row named:
   - M5c: `chart-range.ts` (the ranges and the date axis) and the card's line are ready for the expenditure chart. `WeighInsService` loads the trend again after every save and delete; the expenditure has to follow in the same way.
   - M5b: after an import the weigh-ins have to be loaded again (`WeighInsService.refresh`).
@@ -291,6 +295,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5f, M7b, M7d, M8f, Hg)
+- **Updated at**: 2026-12-25 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M7b and M8e done; Ha waiting for Ivan; M2q waiting for Xcode 26; ready to run: M2m, M5f, M7d, M8f, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

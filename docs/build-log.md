@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Copying entries and days in the app (M7b)
+**Did:** M7b (done): entries are selected on a day or the whole day is taken, and copied to today, tomorrow or any days picked in a calendar; an empty day offers "Copy yesterday"; one Undo takes a whole copy back. Tomorrow is filled from today in three taps. 782 app tests pass; lint and the build are clean; looked at in a browser at 360 px in both themes, against a local API.
+**Decision:** Claude's: one sheet for both, where today and tomorrow copy at once and picked days need its button; the shown day is loaded again after a copy, as the API answers only the copy's id; an answer older than the last one is dropped, so that a slow one can't take the copies off the screen; a failed undo is offered again (draft — Ivan to confirm)
+**Problem:** A deleted entry is still in the API while its Undo is offered, so copying the day would have brought it back on the other day. On the real screen names ran into the calories while selecting, and "Copy tomorrow" on a later empty day read as when to copy.
+**Fix:** The entries of such a day are sent by their ids, without the deleted one. The checkbox's label takes the whole row and wraps. On other days the button says "Copy the day before".
+**Learned:** Component tests found neither the layout nor the wording; a look at the screen did (draft — Ivan to confirm)
+**Next:** Ivan: the three taps on the phone and the drafts in the spec. Then M7d.
+
 ## 2026-12-25 — Expenditure in the API (M5a)
 **Did:** M5a (done): `GET /api/expenditure` gives each day's estimate, range, state, trend weight and energy balance, worked out from the whole history on every call. 1,180 unit and 430 e2e tests pass; lint and the build are clean. Three years of days: median 23 ms and at most 27 ms over 100 calls on this Mac; the first call after a start takes about 80 ms.
 **Decision:** Ivan's: an estimate is confident when its range is at most 500 kcal wide, proposed from the widths measured on the generated histories and on his own. Claude's: the answer says whether body data or a weigh-in is missing, where body data alone answers 404; the rule for a series' range is shared with the weight series (draft — Ivan to confirm)
