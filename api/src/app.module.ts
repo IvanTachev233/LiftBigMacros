@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { BodyDataModule } from './body-data/body-data.module';
 import { ClientModule } from './client/client.module';
 import { databaseConfig } from './config/database.config';
+import { ExpenditureSeriesModule } from './expenditure-series/expenditure-series.module';
 import { FoodLogModule } from './food-log/food-log.module';
 import { FoodsModule } from './foods/foods.module';
 import { HealthModule } from './health/health.module';
@@ -27,6 +28,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     FoodsModule,
     RecipesModule,
     FoodLogModule,
+    ExpenditureSeriesModule,
     HistoryImportModule,
   ],
 })
