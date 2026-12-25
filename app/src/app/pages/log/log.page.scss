@@ -1,0 +1,64 @@
+.full-date {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.title-actions {
+  display: flex;
+  margin-inline-end: -10px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-soft);
+    font-size: 22px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+}
+
+app-week-strip,
+app-totals-bar {
+  display: block;
+  margin-bottom: var(--gap-section);
+}
+
+.partly-logged {
+  margin: 0 0 var(--gap-section);
+}
+
+.time-group {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  border-top: 1px solid var(--divider);
+}
+
+// On the line of the first entry's name
+.time {
+  padding-top: 9px;
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.empty-day,
+.load-failed {
+  padding-top: 24px;
+  text-align: center;
+}
+
+// The tab bar below already keeps clear of the screen's edge
+ion-footer {
+  --ion-safe-area-bottom: 0px;
+
+  ion-button {
+    flex: 1;
+  }
+}

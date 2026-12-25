@@ -1,0 +1,163 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/library" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">{{ id ? 'Edit food' : 'New food' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  @if (!sameUser()) {
+    <!-- Someone else's now: nothing, while the page closes -->
+  } @else if (form; as form) {
+    @let problems = this.problems(form);
+    <form class="food-form" [attr.inert]="saving ? '' : null" (ngSubmit)="save()" (ionFocus)="enter(form, $event)" (ionBlur)="leave($event)">
+      <div>
+        <ion-input
+          class="input-field"
+          label="Name"
+          labelPlacement="stacked"
+          type="text"
+          name="name"
+          autocapitalize="sentences"
+          [(ngModel)]="form.name"
+          aria-describedby="name-error"
+        ></ion-input>
+        <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems['name'], id: 'name-error' }" />
+      </div>
+
+      <ion-segment
+        aria-label="What the values are for"
+        [value]="form.perServing ? 'serving' : '100g'"
+        (ionChange)="setPer(form, $any($event).detail.value)"
+      >
+        <ion-segment-button value="100g"><ion-label>Per 100 g</ion-label></ion-segment-button>
+        <ion-segment-button value="serving"><ion-label>Per serving</ion-label></ion-segment-button>
+      </ion-segment>
+
+      @if (form.perServing) {
+        <ng-container
+          *ngTemplateOutlet="servingFields; context: { $implicit: form.basis, label: 'Serving name', problems }"
+        />
+      }
+
+      <div class="value-fields">
+        @for (field of valueFields; track field.key) {
+          <div>
+            <ion-input
+              class="input-field num"
+              [label]="field.label"
+              labelPlacement="stacked"
+              type="text"
+              inputmode="decimal"
+              [name]="field.key"
+              [attr.name]="field.key"
+              [(ngModel)]="form.values[field.key]"
+              [attr.aria-describedby]="field.key + '-error'"
+            ></ion-input>
+            <ng-container
+              *ngTemplateOutlet="problem; context: { $implicit: problems[field.key], id: field.key + '-error' }"
+            />
+          </div>
+        }
+      </div>
+
+      <section class="servings" aria-labelledby="servings-heading">
+        <h2 class="heading-section" id="servings-heading" tabindex="-1">{{ form.perServing ? 'Other servings' : 'Servings' }}</h2>
+        @for (serving of form.servings; track serving.id) {
+          <div class="serving-row" role="group" [attr.aria-label]="serving.name.trim() || 'New serving'">
+            <ng-container
+              *ngTemplateOutlet="servingFields; context: { $implicit: serving, label: 'Name', problems }"
+            />
+            <button
+              type="button"
+              class="remove-serving"
+              [attr.aria-label]="'Remove ' + (serving.name.trim() || 'new serving')"
+              (click)="removeServing(form, serving)"
+            >
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        }
+        @if (isFull(form)) {
+          <p class="servings-full text-secondary">A food can have at most {{ maxServings }} servings.</p>
+        } @else {
+          <ion-button class="add-serving btn-secondary" type="button" (click)="addServing(form)">Add serving</ion-button>
+        }
+      </section>
+
+      <!-- For Enter: the button is outside the form -->
+      <button type="submit" hidden></button>
+    </form>
+  } @else if (gone) {
+    <p class="text-secondary" role="alert">This food no longer exists.</p>
+  } @else if (error) {
+    <div role="alert">
+      <p class="text-secondary">{{ error }}</p>
+      <ion-button class="try-again btn-secondary" (click)="load()">Try again</ion-button>
+    </div>
+  } @else {
+    <ion-spinner class="block mx-auto mt-10" name="crescent" aria-label="Loading the food"></ion-spinner>
+  }
+</ion-content>
+
+@if (form && sameUser()) {
+  <ion-footer class="action-bar stacked ion-no-border">
+    @if (error) {
+      <p class="field-error" role="alert">{{ error }}</p>
+    }
+    <ion-button class="btn-primary" expand="block" [disabled]="saving" (click)="save()">
+      @if (saving) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+      }
+      Save food
+    </ion-button>
+  </ion-footer>
+}
+
+<ng-template #servingFields let-serving let-label="label" let-problems="problems">
+  @let nameField = 'serving-name-' + serving.id;
+  @let gramsField = 'serving-grams-' + serving.id;
+  <div class="serving-fields">
+    <div>
+      <ion-input
+        class="input-field"
+        [label]="label"
+        labelPlacement="stacked"
+        type="text"
+        autocapitalize="sentences"
+        [name]="nameField"
+        [attr.name]="nameField"
+        [(ngModel)]="serving.name"
+        [ngModelOptions]="{ standalone: true }"
+        [attr.aria-describedby]="nameField + '-error'"
+      ></ion-input>
+      <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems[nameField], id: nameField + '-error' }" />
+    </div>
+    <div>
+      <ion-input
+        class="input-field num"
+        label="Weight (g)"
+        labelPlacement="stacked"
+        type="text"
+        inputmode="decimal"
+        [name]="gramsField"
+        [attr.name]="gramsField"
+        [(ngModel)]="serving.grams"
+        [ngModelOptions]="{ standalone: true }"
+        [attr.aria-describedby]="gramsField + '-error'"
+      ></ion-input>
+      <ng-container
+        *ngTemplateOutlet="problem; context: { $implicit: problems[gramsField], id: gramsField + '-error' }"
+      />
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #problem let-message let-id="id">
+  @if (message) {
+    <p class="field-error" role="alert" [id]="id">{{ message }}</p>
+  }
+</ng-template>

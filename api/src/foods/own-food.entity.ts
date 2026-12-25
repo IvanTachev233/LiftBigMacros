@@ -6,6 +6,7 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  Unique,
 } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { NumericColumn } from '../common/numeric-column';
@@ -14,6 +15,7 @@ import { OwnFoodServing } from './own-food-serving.entity';
 // A food the user entered. Log entries copy what they need from it, so it can
 // be changed and deleted without touching a past day.
 @Entity('own_food')
+@Unique(['userId', 'exportName'])
 export class OwnFood {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -28,6 +30,11 @@ export class OwnFood {
 
   @Column({ type: 'varchar' })
   name!: string;
+
+  // The name the food had in the current app's export, for one that was imported
+  // from it. It stays when the food is renamed, so that the next import knows it
+  @Column({ type: 'varchar', nullable: true })
+  exportName!: string | null;
 
   // The weight the user typed the values for: 100, or a serving's. The values
   // are stored per 100 g; this gives them back as they were typed.

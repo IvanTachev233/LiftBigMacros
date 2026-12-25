@@ -26,6 +26,12 @@ export const routes: Routes = [
     canActivate: [SignedOutGuard],
     loadComponent: () => import('./pages/forgot-password/forgot-password.page').then((m) => m.ForgotPasswordPage),
   },
+  // Beside the tabs, so it opens over them, without the tab bar
+  ...['library/foods/new', 'library/foods/:id'].map((path) => ({
+    path,
+    canActivate: [AuthGuard],
+    loadComponent: () => import('./pages/library/food-editor.page').then((m) => m.FoodEditorPage),
+  })),
   {
     path: '',
     canActivate: [AuthGuard],

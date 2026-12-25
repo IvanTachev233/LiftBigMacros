@@ -1,0 +1,48 @@
+// In a toolbar Ionic takes the toolbar's colour before the button's own. The
+// text ends at the edge of the page, its touch area beyond it
+ion-button.new-food.btn-text {
+  --ion-toolbar-color: var(--accent-text);
+  margin-inline-end: -16px;
+}
+
+.search-field,
+.load-error {
+  margin-bottom: 16px;
+}
+
+.food-list {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.food-row {
+  --background: var(--surface);
+  --padding-start: 16px;
+  --inner-padding-end: 16px;
+  --min-height: 62px;
+}
+
+.food-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.food-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.food-values {
+  font-size: 13px;
+  color: var(--text-2);
+
+  .num {
+    font-size: 16px;
+    font-weight: 600;
+  }
+}

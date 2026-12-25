@@ -1,0 +1,81 @@
+import { importProvidersFrom } from '@angular/core';
+import { ComponentFixture } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { IonicModule } from '@ionic/angular';
+import { LogEntry, LoggedDay } from '../../core/food-log.service';
+import { Food, Serving } from '../../core/foods.service';
+import { sumOf } from '../../core/nutrition';
+
+// Ionic's ModalController needs what forRoot() provides
+export const logProviders = [
+  provideHttpClient(),
+  provideHttpClientTesting(),
+  provideRouter([]),
+  importProvidersFrom(IonicModule.forRoot({ animated: false })),
+];
+
+export const NO_CONTENT = { status: 204, statusText: 'No Content' };
+export const NOT_FOUND = { status: 404, statusText: 'Not Found' };
+export const SERVER_ERROR = { status: 500, statusText: 'Internal Server Error' };
+
+/** An entry as the API answers it: 150 g of a made-up food unless told otherwise */
+export function fakeEntry(entry: Partial<LogEntry> = {}): LogEntry {
+  return {
+    id: 'e1',
+    date: '2026-12-25',
+    time: '08:10',
+    kind: 'FOOD',
+    name: 'Oats',
+    foodId: 'f1',
+    grams: 150,
+    serving: null,
+    recipeId: null,
+    recipe: null,
+    kcal: 555,
+    proteinG: 19.5,
+    fatG: 10.5,
+    carbsG: 90,
+    ...entry,
+  };
+}
+
+export const fakeQuickAdd = (entry: Partial<LogEntry> = {}) =>
+  fakeEntry({ id: 'q1', kind: 'QUICK_ADD', name: 'Lunch out', foodId: null, grams: null, ...entry });
+
+export const fakeRecipeEntry = (entry: Partial<LogEntry> = {}) =>
+  fakeEntry({
+    id: 'r1',
+    kind: 'RECIPE',
+    name: 'Stew',
+    foodId: null,
+    grams: null,
+    recipeId: 'rec1',
+    recipe: { servings: 4, cookedGrams: null, servingCount: 1.5 },
+    ...entry,
+  });
+
+export function fakeDay(entries: LogEntry[] = [], day: Partial<LoggedDay> = {}): LoggedDay {
+  return { date: '2026-12-25', partlyLogged: false, totals: sumOf(entries), entries, ...day };
+}
+
+export function fakeFood(id: string, name: string, servings: Pick<Serving, 'name' | 'grams'>[] = []): Food {
+  const per100g = { kcal: 370, proteinG: 13, fatG: 7, carbsG: 60 };
+  return {
+    id,
+    name,
+    nutrition: { grams: 100, ...per100g },
+    per100g,
+    servings: servings.map((serving, i) => ({ id: `${id}-s${i + 1}`, ...per100g, ...serving })),
+  };
+}
+
+/** Puts the component in a modal, as Ionic does, and hears how it is closed */
+export function putInModal(fixture: ComponentFixture<unknown>) {
+  const modal = document.createElement('ion-modal');
+  const dismiss = jasmine.createSpy('dismiss').and.resolveTo(true);
+  Object.defineProperty(modal, 'dismiss', { value: dismiss });
+  modal.append(fixture.nativeElement as HTMLElement);
+  return { modal, dismiss };
+}

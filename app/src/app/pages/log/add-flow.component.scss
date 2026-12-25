@@ -1,0 +1,98 @@
+ion-toolbar {
+  --background: var(--bg);
+  --padding-start: var(--gutter);
+  --padding-end: var(--gutter);
+}
+
+ion-content {
+  --padding-start: var(--gutter);
+  // The last row stays clear of the "Added" notice
+  --padding-bottom: 88px;
+}
+
+.done {
+  --padding-start: 0;
+}
+
+.flow-title {
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+.flow-time {
+  --padding-start: 10px;
+  --padding-end: 10px;
+  width: auto;
+  min-width: 96px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.field-error {
+  margin: 0 0 8px;
+}
+
+app-chip-group {
+  display: block;
+  margin: 8px 0;
+}
+
+.food-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.row-button {
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.food-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+// The whole end of the row, up to the edge of the screen
+.add-food {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(44px + 2 * var(--gutter));
+  min-height: 56px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--accent-text);
+    font-size: 22px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.no-foods,
+.load-failed {
+  padding: 32px var(--gutter) 0 0;
+  text-align: center;
+}
+
+ion-footer ion-button {
+  flex: 1;
+}

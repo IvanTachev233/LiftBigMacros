@@ -92,8 +92,7 @@ export class FoodsService {
 
   create(userId: string, dto: SaveFoodDto): Promise<FoodView> {
     return this.dataSource.transaction(async (manager) => {
-      const { id } = await manager.save(OwnFood, { userId, ...columnsOf(dto) });
-      await addServings(manager, id, dto);
+      const id = await addFood(manager, userId, dto);
       return read(manager, userId, id);
     });
   }
@@ -125,6 +124,25 @@ export class FoodsService {
     const { affected } = await this.foods.delete({ id, userId });
     if (!affected) throw noSuchFood();
   }
+}
+
+/**
+ * Adds a food with its servings and answers its id. `exportName` is only for one
+ * that comes from an import: its name there.
+ */
+export async function addFood(
+  manager: EntityManager,
+  userId: string,
+  dto: SaveFoodDto,
+  exportName: string | null = null,
+): Promise<string> {
+  const { id } = await manager.save(OwnFood, {
+    userId,
+    exportName,
+    ...columnsOf(dto),
+  });
+  await addServings(manager, id, dto);
+  return id;
 }
 
 function columnsOf({ name, nutrition }: SaveFoodDto) {

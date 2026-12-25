@@ -37,6 +37,30 @@ export const FULL_EXPORT_COLUMNS = {
 
 export type FullExportSheet = keyof typeof FULL_EXPORT_COLUMNS;
 
+/** The columns of `Custom Foods` that are read, then a few micronutrients. */
+export const CUSTOM_FOODS_COLUMNS: readonly string[] = [
+  'Food Name',
+  'Serving Size',
+  'Serving Qty',
+  'Serving Weight (g)',
+  'Calories (kcal)',
+  'Fat (g)',
+  'Carbs (g)',
+  'Protein (g)',
+  'Alcohol (g)',
+  'Fiber (g)',
+  'Sodium (mg)',
+];
+
+/** The columns of `Recipes` that are read, among a few others. */
+export const RECIPES_COLUMNS: readonly string[] = [
+  'Recipe Name',
+  'Total Weight (g)',
+  'Serving Qty',
+  'Ingredients',
+  'Notes',
+];
+
 /** A date as the export stores it: a day count with a date style. */
 export interface DateCell {
   readonly serial: number;
@@ -181,6 +205,39 @@ export function buildFullExport({
       columns: QUICK_EXPORT_COLUMNS,
       rows: quickExportRows,
     });
+  }
+  return buildWorkbook(sheets, truncated);
+}
+
+export interface CustomFoodsFixture {
+  /** The headers of `Custom Foods`, in order. */
+  readonly columns?: readonly string[];
+  readonly recipes?: readonly FixtureRow[];
+  /** The headers of `Recipes`, in order. */
+  readonly recipeColumns?: readonly string[];
+  /** `false` leaves the `Recipes` sheet out. */
+  readonly recipesSheet?: boolean;
+  /** Cuts this XML part off halfway. The zip around it stays whole. */
+  readonly truncated?: XmlPart;
+}
+
+/**
+ * A small made-up workbook with the full export's lists of own foods and of
+ * recipes, as `.xlsx` bytes.
+ */
+export function buildCustomFoods(
+  rows: readonly FixtureRow[],
+  {
+    columns = CUSTOM_FOODS_COLUMNS,
+    recipes = [],
+    recipeColumns = RECIPES_COLUMNS,
+    recipesSheet = true,
+    truncated,
+  }: CustomFoodsFixture = {},
+): Buffer {
+  const sheets = [STEPS, { name: 'Custom Foods', columns, rows }];
+  if (recipesSheet) {
+    sheets.push({ name: 'Recipes', columns: recipeColumns, rows: recipes });
   }
   return buildWorkbook(sheets, truncated);
 }

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -8,6 +9,7 @@ import { routes } from './app-routing.module';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { clearStoredSession, fakeToken } from './core/auth.testing';
+import { LibraryPage } from './pages/library/library.page';
 import { RegisterPage } from './pages/register/register.page';
 import { pageDriver, recordStorageWrites } from './shared/page.testing';
 
@@ -71,7 +73,18 @@ describe('App navigation', () => {
 
   // Confirming an address has nothing to show before one was given; /sign-in
   // was the address of an earlier version
-  for (const path of ['/', '/log', '/trends', '/library', '/profile', '/no-such-page', '/verify-email', '/sign-in']) {
+  for (const path of [
+    '/',
+    '/log',
+    '/trends',
+    '/library',
+    '/library/foods/new',
+    '/library/foods/f1',
+    '/profile',
+    '/no-such-page',
+    '/verify-email',
+    '/sign-in',
+  ]) {
     it(`sends a signed-out visitor from ${path} to Login`, async () => {
       await open(path);
       expect(url()).toBe('/login');
@@ -115,6 +128,44 @@ describe('App navigation', () => {
       expect(el('ion-tab-bar')).toBeTruthy();
     });
   }
+
+  it('makes a new food over the tabs, and it is in Library at once', async () => {
+    const values = { kcal: 370, proteinG: 13, fatG: 7, carbsG: 60 };
+    const food = (id: string, name: string) => ({
+      id,
+      name,
+      nutrition: { grams: 100, ...values },
+      per100g: values,
+      servings: [],
+    });
+    TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
+    await open('/library');
+    // The harness has Angular's outlet, which doesn't tell a page it was entered
+    (harness.routeDebugElement!.query(By.directive(LibraryPage)).componentInstance as LibraryPage).ionViewWillEnter();
+    http.expectOne('/api/foods').flush([food('f1', 'Bread')]);
+    await settle();
+    page().click('app-library .new-food');
+    await settle();
+    expect(url()).toBe('/library/foods/new');
+    expect(el('ion-tab-bar')).toBeNull();
+
+    page().fill({ name: 'Apple', kcal: '370', proteinG: '13', fatG: '7', carbsG: '60' });
+    page().click('ion-footer .btn-primary');
+    http.expectOne({ method: 'POST', url: '/api/foods' }).flush(food('f2', 'Apple'));
+    await settle();
+    expect(url()).toBe('/library');
+    const names = Array.from(harness.fixture.nativeElement.querySelectorAll('.food-name'), (e) => (e as Element).textContent);
+    expect(names).toEqual(['Apple', 'Bread']);
+  });
+
+  it('opens a food by its address, loading it first', async () => {
+    TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
+    await open('/library/foods/f1');
+    http.expectOne('/api/foods').flush([]);
+    await settle();
+    expect(page().text('app-food-editor [role="alert"]')).toContain('no longer exists');
+    expect(el('ion-tab-bar')).toBeNull();
+  });
 
   it('logs in and lands on Log', async () => {
     const written = recordStorageWrites();

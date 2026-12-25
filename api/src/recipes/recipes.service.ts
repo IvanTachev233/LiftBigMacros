@@ -41,10 +41,11 @@ export const noSuchRecipe = () =>
   new NotFoundException('There is no such recipe');
 
 /**
- * Locks are taken in one order: the recipe, its foods by id, its ingredients. Changing or deleting a food locks the food and then every
- * ingredient made from it. A recipe that locked one of those first could end
- * up waiting for the food while the food waits for the recipe. Copying and
- * undoing a copy lock the foods first; `lockLinked` says why that is safe.
+ * Locks are taken in one order: the recipe, its foods by id, its ingredients.
+ * Changing or deleting a food locks the food and then every ingredient made
+ * from it. A recipe that locked one of those first could end up waiting for
+ * the food while the food waits for the recipe. Copying and undoing a copy
+ * lock the foods first; `lockLinked` says why that is safe.
  */
 @Injectable()
 export class RecipesService {

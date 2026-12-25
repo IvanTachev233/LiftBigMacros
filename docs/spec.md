@@ -9,6 +9,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The MVP is built for Ivan first. Anyone can register (ADR 0005, which changes Q1 and Q16); production is not opened to the public before the consent and privacy texts exist. Until then registration is switched off in production (Ivan, 2026-12-24). While it is off the Register screen says so, and everyone who has an account can still confirm it within its 24 hours, log in and reset the password (confirmed by Ivan, 2026-12-24). When the API doesn't answer within 10 seconds whether registration is open, the screen shows the form, and the API still decides (Ivan, 2026-12-25).
 - It is finished when Ivan logs every day in Macros and no longer opens his current app (Q2).
 
+### The app
+
+- Macros is an app for Android and iOS, built with Ionic, Angular and Capacitor as LiftBig is (Ivan, 2026-12-25; ADR 0007, which changes Q15). Android comes first. (draft — Ivan to confirm)
+- The same app also runs in a browser at `macros.liftbig.co`, and can't be installed from there. (draft — Ivan to confirm)
+- On a phone the session is kept in the system's secure storage.
+
 ### Days and units
 
 - Kilograms, grams and kilocalories only, in storage and on screen (Q9).
@@ -34,6 +40,11 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A food is logged by weight, 0.1 to 10,000 g, or by servings, 0.01 to 100 of them and at most 10,000 g. Typed grams, calories and macros have at most one decimal place, serving counts two. (confirmed by Ivan, 2026-12-24)
 - An entry's calories and macros are worked out once, rounded to one decimal place, and the day's totals add those rounded values. Changing an entry's amount works them out again from the entry's own copy. (confirmed by Ivan, 2026-12-24)
 - A day can be marked partly logged whether or not it has entries. (confirmed by Ivan, 2026-12-24)
+- One tap on a food adds its first serving, or 100 g when it has none. (draft — Ivan to confirm)
+- Calories are shown as whole numbers; protein, fat and carbs with one decimal place. (draft — Ivan to confirm)
+- The notice after an add offers Undo for the latest add only. It goes when a form opens over it or adding is closed; the entry can then be deleted on the day. (draft — Ivan to confirm)
+- A deleted entry or food is gone from the screen at once and deleted for good when its notice ends or the app is left. Signing out before that keeps it. (draft — Ivan to confirm)
+- A day shown as today gives way to the new day after midnight, but not while foods are being added to it. (draft — Ivan to confirm)
 
 ### Quick add
 
@@ -47,7 +58,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A label's rounding may take a small serving over those limits, such as 5 g of protein in a 4.6 g scoop, and such a food is accepted (Ivan, 2026-12-24). The margin: a macro may be up to 0.5 g more than the serving weighs, and calories up to 5 kcal more than its weight allows. (draft — Ivan to confirm)
 - There is no cap on the number of foods a user has or of entries on a day (Ivan, 2026-12-24).
 - At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (confirmed by Ivan, 2026-12-24)
-- Recent and frequent foods come first when adding.
+- Changing a food between per 100 g and per serving keeps the numbers as typed; the serving they were typed for joins the food's servings, or is taken out of them again. (draft — Ivan to confirm)
+- Recent and frequent foods come first when adding. A food made while adding comes back first in the list. (draft — Ivan to confirm)
 - Recent and frequent are worked out from the last 1,000 foods logged, 20 of each: recent by when a food was last added to the log, frequent by how often. (confirmed by Ivan, 2026-12-24)
 - A product from the food database can be copied into own foods to correct it (Q31).
 
@@ -149,8 +161,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Ivan's history comes from his current app's export: each day's scale weight becomes a weigh-in, each day's calories and macros become one imported day total (Q11).
 - The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24).
 - Where the export doesn't say whether a day was partly logged, the import asks the user how such days are counted (Ivan, 2026-12-24). It asks once for the whole import, not day by day. (draft — Ivan to confirm)
-- His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24).
-- The import can be run again with each new export. It refreshes what it imported before (Q26).
+- His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24). The export has no values for the ingredients of a recipe and none at all for some foods, so (Ivan, 2026-12-25):
+  - a recipe becomes an own food with the values of one serving. It can be logged, but not changed by its ingredients;
+  - a food without values is left out and listed, to be entered by hand. No value is guessed.
+- A recipe that was never weighed gets the weight of its ingredients, and the import says for which. (draft — Ivan to confirm)
+- A food the user already has by that name, whatever its capitals, stays as it is, also when it was imported before and the export has changed since. A food that Macros' limits refuse is left out and listed with the reason. (draft — Ivan to confirm)
+- The import can be run again with each new export. It refreshes the weigh-ins and day totals it imported before (Q26); foods are only added.
 - It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
 - The export's own expenditure and trend figures are not stored.
 
@@ -179,4 +195,4 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 ### Not in the MVP
 
-Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, Android through Play, targets that differ by day of the week.
+Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, a public release in the app stores (testing tracks only; draft — Ivan to confirm), targets that differ by day of the week.
