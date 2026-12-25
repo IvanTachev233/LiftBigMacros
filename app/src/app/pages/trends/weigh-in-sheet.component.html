@@ -1,0 +1,60 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<app-bottom-sheet
+  [title]="weighIn ? 'Edit weigh-in' : 'Add weigh-in'"
+  [helper]="weighIn && fullDate(weighIn.date)"
+  primaryLabel="Save"
+  [primaryDisabled]="!ready()"
+  [saving]="saving()"
+  (primary)="submit()"
+>
+  <form [attr.inert]="saving() ? '' : null" (ngSubmit)="submit()">
+    <div>
+      <ion-input
+        class="input-field num"
+        name="weight"
+        label="Weight (kg)"
+        labelPlacement="stacked"
+        inputmode="decimal"
+        autocomplete="off"
+        aria-describedby="weight-error"
+        [value]="weight()"
+        (ionInput)="typeWeight($any($event).detail.value ?? '')"
+        (ionFocus)="selectAll($event)"
+        (ionBlur)="typing.set(false)"
+      ></ion-input>
+      @if (weightProblem()) {
+        <p class="field-error" id="weight-error" role="alert">{{ weightProblem() }}</p>
+      }
+    </div>
+    @if (!weighIn) {
+      <div>
+        <ion-input
+          class="input-field"
+          type="date"
+          name="date"
+          label="Day"
+          labelPlacement="stacked"
+          aria-describedby="date-error"
+          [min]="firstDate"
+          [max]="today"
+          [value]="day()"
+          (ionInput)="day.set($any($event).detail.value ?? '')"
+        ></ion-input>
+        @if (dayProblem()) {
+          <p class="field-error" id="date-error" role="alert">{{ dayProblem() }}</p>
+        }
+      </div>
+      <p class="replaces text-secondary" role="status">{{ replaces() }}</p>
+    }
+    @if (error()) {
+      <p class="save-error field-error" role="alert">{{ error() }}</p>
+    }
+    <!-- For Enter: the sheet's own button is outside the form -->
+    <button type="submit" hidden></button>
+  </form>
+  @if (weighIn) {
+    <ion-button class="btn-text danger delete-weigh-in" fill="clear" [disabled]="saving()" (click)="delete()">
+      Delete
+    </ion-button>
+  }
+</app-bottom-sheet>

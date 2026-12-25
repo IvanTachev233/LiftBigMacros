@@ -77,6 +77,7 @@ describe('App navigation', () => {
     '/',
     '/log',
     '/trends',
+    '/trends/weight',
     '/library',
     '/library/foods/new',
     '/library/foods/f1',

@@ -427,6 +427,41 @@ describe('AuthService', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+    describe('and an answer to a refresh that comes late', () => {
+      const late = (stored: string) => {
+        const tokens: string[] = [];
+        auth.refresh().subscribe((t) => tokens.push(t));
+        const req = http.expectOne(`${api}/refresh`);
+        otherTabStores(stored, 'other');
+        return { req, tokens };
+      };
+
+      it('keeps the pair of a password changed there, which has ended the one in the answer', () => {
+        const stored = fakeToken({ exp: inSeconds(600), ver: 2 });
+        const { req, tokens } = late(stored);
+        req.flush({ access_token: fakeToken({ exp: inSeconds(600), ver: 1 }), refresh_token: 'r2' });
+        expect(tokens).toEqual([stored]);
+        expect(auth.getToken()).toBe(stored);
+        expect(tokenStore.readNow()).toEqual({ accessToken: stored, refreshToken: 'other' });
+      });
+
+      it("doesn't take the token of someone else who signed in there, however often their password was changed", () => {
+        const { req, tokens } = late(fakeToken({ id: 'u2', exp: inSeconds(600), ver: 9 }));
+        const mine = fakeToken({ exp: inSeconds(600), ver: 1 });
+        req.flush({ access_token: mine, refresh_token: 'r2' });
+        expect(tokens).toEqual([mine]);
+      });
+
+      // Of two renewals at once the API keeps the one it gave last, usually the one that arrives last
+      it('stores its own pair when the other tab has only renewed the session as well', () => {
+        const { req, tokens } = late(fakeToken({ exp: inSeconds(600), ver: 1, jti: 'theirs' }));
+        const mine = fakeToken({ exp: inSeconds(600), ver: 1, jti: 'mine' });
+        req.flush({ access_token: mine, refresh_token: 'r2' });
+        expect(tokens).toEqual([mine]);
+        expect(tokenStore.readNow()).toEqual({ accessToken: mine, refreshToken: 'r2' });
+      });
+    });
+
     it("doesn't hand a request the token of someone else who signed in there", () => {
       otherTabStores(fakeToken({ id: 'u2', email: 'sam@example.com', exp: inSeconds(600) }), 'r2');
       let error: unknown;

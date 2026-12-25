@@ -27,8 +27,8 @@ export class NoticeService {
     });
   }
 
-  /** Takes the place of the notice before it, and of its Undo (draft — Ivan to confirm). `above` is what it must not cover */
-  async added(name: string, undo: () => void, above?: HTMLElement) {
+  /** Takes the place of the notice before it, and of its Undo (draft — Ivan to confirm). Null for one that can't be undone. `above` is what it must not cover */
+  async added(name: string, undo: (() => void) | null, above?: HTMLElement) {
     this.clear();
     const shown = this.latest;
     const toast = await this.toastController.create({
@@ -38,7 +38,7 @@ export class NoticeService {
       position: 'bottom',
       positionAnchor: above,
       cssClass: 'undo-toast',
-      buttons: [{ text: 'Undo', role: 'cancel', handler: undo }],
+      buttons: undo ? [{ text: 'Undo', role: 'cancel', handler: undo }] : [],
     });
     // Another add or another user came first
     if (shown !== this.latest) {

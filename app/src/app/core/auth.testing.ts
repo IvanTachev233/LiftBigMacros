@@ -1,7 +1,7 @@
 import { User } from './auth.service';
 
 /** A JWT that jwtDecode accepts, with the user id as its subject as the API signs it; the signature is not checked */
-export function fakeToken({ id = 'u1', ...claims }: Partial<User> & { exp?: number; jti?: string } = {}) {
+export function fakeToken({ id = 'u1', ...claims }: Partial<User> & { exp?: number; jti?: string; ver?: number } = {}) {
   const payload = btoa(JSON.stringify({ sub: id, email: 'jane@example.com', ...claims }));
   return `header.${payload}.signature`;
 }

@@ -12,6 +12,7 @@ import { pageDriver } from '../../shared/page.testing';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { OverflowMenuService } from '../../shared/ui/overflow-menu.service';
+import { WeighInActionsService } from '../trends/weigh-in-actions.service';
 import { SoftDelete, UndoToastService } from '../../shared/ui/undo-toast.service';
 import { AddFlowComponent } from './add-flow.component';
 import { DateSheetComponent } from './date-sheet.component';
@@ -384,6 +385,27 @@ describe('LogPage', () => {
     expect(names()).toEqual(['Toast']);
     await tick();
     expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a button for the weigh-in of the day it shows', () => {
+    const add = spyOn(TestBed.inject(WeighInActionsService), 'add').and.resolveTo();
+    open();
+    expect(page.text('ion-footer .add-weigh-in')).toBe('Add weigh-in');
+    page.click('ion-footer .add-weigh-in');
+    expect(add).toHaveBeenCalledOnceWith(TODAY);
+    all('.week-day')[3].click();
+    answer(fakeDay([], { date: '2026-12-24' }));
+    page.click('ion-footer .add-weigh-in');
+    expect(add.calls.mostRecent().args).toEqual(['2026-12-24']);
+  });
+
+  it('adds the weigh-in to the new today when midnight passed on screen', () => {
+    const add = spyOn(TestBed.inject(WeighInActionsService), 'add').and.resolveTo();
+    open();
+    setNow(2026, 11, 26, 0, 5);
+    page.click('ion-footer .add-weigh-in');
+    expect(add).toHaveBeenCalledOnceWith('2026-12-26');
+    answer(fakeDay([], { date: '2026-12-26' }));
   });
 
   describe('adding', () => {

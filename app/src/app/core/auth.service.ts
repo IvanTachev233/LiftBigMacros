@@ -3,7 +3,21 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AlertController, NavController } from '@ionic/angular';
-import { Observable, ReplaySubject, catchError, map, of, share, tap, throwError } from 'rxjs';
+import {
+  AsyncSubject,
+  Observable,
+  ReplaySubject,
+  catchError,
+  concat,
+  defer,
+  finalize,
+  map,
+  of,
+  share,
+  tap,
+  throwError,
+  timeout,
+} from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../environments/environment';
 import { LastDayService } from './last-day.service';
@@ -29,16 +43,34 @@ interface AccessClaims {
   sub: string;
   email: string;
   exp?: number;
+  /** Goes up with each new password, which ends every token with a lower one */
+  ver?: number;
 }
 
 /** Renew the access token this long before it expires */
 const EXPIRY_MARGIN_MS = 30_000;
+
+/**
+ * Requests that need a new token wait for a password change, so it can't take
+ * forever. Includes renewing the session for it (draft — Ivan to confirm)
+ */
+const PASSWORD_CHANGED_WITHIN_MS = 15_000;
 
 /** A refresh answered after the session it was for was signed out or replaced */
 export class SessionChangedError extends Error {
   constructor() {
     super('The session changed during a refresh');
     this.name = 'SessionChangedError';
+  }
+}
+
+/** Null for no token, or one that can't be read */
+function claimsOf(token: string | null): AccessClaims | null {
+  if (!token) return null;
+  try {
+    return jwtDecode<AccessClaims>(token);
+  } catch {
+    return null;
   }
 }
 
@@ -58,16 +90,10 @@ export class AuthService {
   /** The user as the API last gave it; until then, and after a refresh, the token's */
   private signedInUser = signal<User | null>(null);
   private refreshing: Observable<string> | null = null;
+  /** A password change on its way; completes when it has ended, well or not */
+  private changingPassword: Observable<never> | null = null;
 
-  private claims = computed(() => {
-    const token = this.tokenSignal();
-    if (!token) return null;
-    try {
-      return jwtDecode<AccessClaims>(token);
-    } catch {
-      return null;
-    }
-  });
+  private claims = computed(() => claimsOf(this.tokenSignal()));
 
   readonly currentUser = computed<User | null>(() => {
     const claims = this.claims();
@@ -75,6 +101,7 @@ export class AuthService {
   });
 
   private apiUrl = `${environment.apiUrl}/auth`;
+  readonly changePasswordUrl = `${environment.apiUrl}/users/me/password`;
 
   constructor() {
     this.tokenStore.removedInAnotherTab$.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -156,12 +183,19 @@ export class AuthService {
   /**
    * Sets a new password for the signed-in user. The API then ends every session
    * and answers with a new one for this device, which takes the old one's place.
-   * Fails with SessionChangedError when the user signed out or changed meanwhile
+   * Until then refresh() waits. Fails with SessionChangedError when the user
+   * signed out or changed meanwhile, and as without a connection when there is
+   * no answer in time: the password may have been changed all the same
    */
   changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
-    return this.http
-      .post<SignedIn>(`${environment.apiUrl}/users/me/password`, { currentPassword, newPassword })
-      .pipe(
+    return defer(() => {
+      const ended = new AsyncSubject<never>();
+      this.changingPassword = ended;
+      return this.http.post<SignedIn>(this.changePasswordUrl, { currentPassword, newPassword }).pipe(
+        timeout({
+          first: PASSWORD_CHANGED_WITHIN_MS,
+          with: () => throwError(() => new HttpErrorResponse({ status: 0, url: this.changePasswordUrl })),
+        }),
         tap((response) => {
           // The user may have signed out meanwhile, or someone else signed in,
           // in another tab too; the session itself may just have been renewed
@@ -169,7 +203,12 @@ export class AuthService {
           if (response.user.id !== this.currentUser()?.id) throw new SessionChangedError();
           this.setSession(response.access_token, response.refresh_token, response.user);
         }),
+        finalize(() => {
+          if (this.changingPassword === ended) this.changingPassword = null;
+          ended.complete();
+        }),
       );
+    });
   }
 
   /** Revokes the session on the API, best effort, and signs out locally either way */
@@ -183,6 +222,10 @@ export class AuthService {
     }
     this.clearSession();
     void this.openLogin();
+  }
+
+  isChangingPassword(): boolean {
+    return !!this.changingPassword;
   }
 
   /** True while there is a refresh token, even if the access token has expired */
@@ -208,8 +251,14 @@ export class AuthService {
    * session is signed out or replaced meanwhile, the answer changes nothing
    * and callers get SessionChangedError instead of a token. If another tab
    * has already renewed the session, its pair is used instead of a call.
+   *
+   * While the password is being changed, callers wait for its new pair: the
+   * API may have ended the old one already, and refusing it would end the
+   * session here. Only the change itself, which can need a new token to be
+   * sent at all, doesn't wait.
    */
-  refresh(): Observable<string> {
+  refresh({ forPasswordChange = false } = {}): Observable<string> {
+    if (this.changingPassword && !forPasswordChange) return this.refreshAfter(this.changingPassword);
     if (this.refreshing) return this.refreshing;
     if (!this.hasSession()) {
       return throwError(() => new Error('No refresh token'));
@@ -229,6 +278,10 @@ export class AuthService {
         map((response) => {
           if (this.refreshing === flight) this.refreshing = null;
           if (!sameSession()) throw new SessionChangedError();
+          if (this.newerPasswordStored(response.access_token)) {
+            this.takeOverStoredSession();
+            return this.tokenSignal()!;
+          }
           this.setSession(response.access_token, response.refresh_token);
           return response.access_token;
         }),
@@ -250,6 +303,34 @@ export class AuthService {
       );
     this.refreshing = flight;
     return flight;
+  }
+
+  /** The token a password change brought, or a refresh as usual when it brought none */
+  private refreshAfter(passwordChange: Observable<never>): Observable<string> {
+    const userId = this.currentUser()?.id;
+    const before = this.tokenSignal();
+    return concat(
+      passwordChange,
+      defer(() => {
+        // Not a token for this user's requests
+        if (!this.hasSession() || this.currentUser()?.id !== userId) {
+          return throwError(() => new SessionChangedError());
+        }
+        const token = this.tokenSignal();
+        return token && token !== before && !this.accessTokenRunsOut() ? of(token) : this.refresh();
+      }),
+    );
+  }
+
+  /**
+   * Whether another tab has stored the pair of a password changed since this
+   * token was signed. A pair that differs isn't enough: when two tabs refresh
+   * at once, the API keeps the pair it gave last, usually the one that arrives last.
+   */
+  private newerPasswordStored(accessToken: string): boolean {
+    const stored = claimsOf(this.tokenStore.readNow().accessToken);
+    const own = claimsOf(accessToken);
+    return !!stored && !!own && stored.sub === own.sub && (stored.ver ?? 0) > (own.ver ?? 0);
   }
 
   /**

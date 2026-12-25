@@ -20,6 +20,8 @@ export class ThemeService {
   private systemDark: MediaQueryList | null = null;
 
   readonly setting = signal<ThemeSetting>('dark');
+  /** Whether the dark theme shows, for what can't follow the tokens in CSS, as a canvas */
+  readonly dark = signal(true);
 
   /** Reads the stored setting, applies it and starts following the OS setting */
   init() {
@@ -45,6 +47,8 @@ export class ThemeService {
     const root = this.document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.classList.toggle('ion-palette-dark', dark);
+    // After the tokens, which are read when it changes
+    this.dark.set(dark);
     if (this.systemBars) {
       // Dark = light text for a dark background
       const darkBehind = dark || !pageReachesUnderBars(navigator.userAgent);
