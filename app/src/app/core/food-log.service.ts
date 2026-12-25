@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, WritableSignal, computed, effect, inject, signal } from '@angular/core';
-import { EMPTY, Observable, catchError, filter, from, map, of, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, defaultIfEmpty, filter, from, map, of, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { isUnreachable } from './connection.service';
@@ -45,6 +45,17 @@ export interface EntryChange {
   quickAdd?: QuickAdd;
 }
 
+/** Chosen entries, or all of a day's */
+export type CopySource = { entryIds: string[] } | { fromDate: string };
+
+/** A copy as the API answers it */
+export interface LogCopy {
+  /** For undoing it */
+  id: string;
+  /** How many entries it made, on all its dates together */
+  entries: number;
+}
+
 interface When {
   date: string;
   time: string;
@@ -64,13 +75,16 @@ interface UserLog {
   hidden: WritableSignal<ReadonlySet<string>>;
   /** Every change so far, for answers to requests older than it */
   changes: DayChange[];
+  /** How many loads were started, and which of them answered last */
+  loads: { started: number; answered: number };
 }
 
 /**
  * The food log, one day at a time. After a save or a delete the shown day is
- * right at once. A request whose user has since signed out or been replaced
- * ends with neither an answer nor an error, and so does the loading of a day
- * that is no longer shown.
+ * right at once; a copy and its undo answer when the shown day has been loaded
+ * again. A request whose user has since signed out or been replaced ends with
+ * neither an answer nor an error, and so does the loading of a day that is no
+ * longer shown.
  */
 @Injectable({ providedIn: 'root' })
 export class FoodLogService {
@@ -78,13 +92,20 @@ export class FoodLogService {
   private authService = inject(AuthService);
   private lastDay = inject(LastDayService);
   private entriesUrl = `${environment.apiUrl}/log-entries`;
+  private copiesUrl = `${environment.apiUrl}/log-copies`;
 
   private userId = computed(() => this.authService.currentUser()?.id);
 
   /** New and empty for each user */
   private log = computed<UserLog>(() => {
     this.userId();
-    return { loaded: signal(null), fromPhone: signal(false), hidden: signal(new Set<string>()), changes: [] };
+    return {
+      loaded: signal(null),
+      fromPhone: signal(false),
+      hidden: signal(new Set<string>()),
+      changes: [],
+      loads: { started: 0, answered: 0 },
+    };
   });
 
   private shownDate = signal(localDay());
@@ -124,7 +145,9 @@ export class FoodLogService {
    */
   load(): Observable<unknown> {
     const date = this.date();
-    const opening = !this.log().loaded() && date === localDay();
+    const { loaded, loads } = this.log();
+    const opening = !loaded() && date === localDay();
+    const started = ++loads.started;
     const answer = this.http.get<LoggedDay>(this.dayUrl(date)).pipe(
       map((day) => ({ day, fromPhone: false })),
       catchError((error: unknown) => {
@@ -141,11 +164,13 @@ export class FoodLogService {
     return this.request(
       answer,
       (log, { day, fromPhone }, changes) => {
+        log.loads.answered = started;
         log.loaded.set(changes.reduce(changeDay, day));
         log.fromPhone.set(fromPhone);
         this.show(day.date);
       },
-      () => this.date() === date,
+      // One from before a copy can answer after the one that has the copies
+      () => this.date() === date && started > loads.answered,
     );
   }
 
@@ -186,14 +211,49 @@ export class FoodLogService {
 
   /** An entry that is already gone counts as deleted */
   delete(id: string): Observable<unknown> {
-    const deleted = this.http
-      .delete<void>(`${this.entriesUrl}/${id}`)
-      .pipe(catchError((err: HttpErrorResponse) => (err.status === 404 ? of(null) : throwError(() => err))));
-    return this.request(deleted, () => this.hide(id));
+    return this.request(goneIsDone(this.http.delete<void>(`${this.entriesUrl}/${id}`)), () => this.hide(id));
+  }
+
+  /** Adds to the days; all of it or nothing */
+  copy(source: CopySource, dates: string[]): Observable<LogCopy> {
+    return this.request(
+      this.withoutHidden(source).pipe(
+        switchMap((left) => this.http.post<LogCopy>(this.copiesUrl, { ...left, dates })),
+        switchMap((copy) => this.reloaded(dates, copy)),
+      ),
+    );
+  }
+
+  /** Removes what the copy made. One of which nothing is left counts as undone */
+  undoCopy(id: string, dates: string[]): Observable<unknown> {
+    const undone = goneIsDone(this.http.delete<void>(`${this.copiesUrl}/${id}`));
+    return this.request(undone.pipe(switchMap((answer) => this.reloaded(dates, answer))));
   }
 
   private dayUrl(date: string): string {
     return `${environment.apiUrl}/days/${date}`;
+  }
+
+  /** The API still has the entries that wait to be deleted, and would copy them with their day */
+  private withoutHidden(source: CopySource): Observable<CopySource> {
+    const { hidden } = this.log();
+    if ('entryIds' in source || !hidden().size) return of(source);
+    return this.request(this.http.get<LoggedDay>(this.dayUrl(source.fromDate))).pipe(
+      map(({ entries }) => {
+        const left = entries.filter(({ id }) => !hidden().has(id));
+        return left.length === entries.length ? source : { entryIds: left.map(({ id }) => id) };
+      }),
+    );
+  }
+
+  /** Hands the answer on once the shown day is loaded again, if it is one of these; that may fail */
+  private reloaded<T>(dates: string[], answer: T): Observable<T> {
+    if (!dates.includes(this.date())) return of(answer);
+    return this.load().pipe(
+      catchError(() => of(null)),
+      defaultIfEmpty(null),
+      map(() => answer),
+    );
   }
 
   private saved(request: Observable<LogEntry>): Observable<LogEntry> {
@@ -205,7 +265,7 @@ export class FoodLogService {
   /** Hands the answer on with the changes made since the request, which it may not have */
   private request<T>(
     request: Observable<T>,
-    take: (log: UserLog, answer: T, changes: DayChange[]) => void,
+    take: (log: UserLog, answer: T, changes: DayChange[]) => void = () => undefined,
     stillShown = () => true,
   ): Observable<T> {
     const log = this.log();
@@ -217,6 +277,13 @@ export class FoodLogService {
       tap((answer) => take(log, answer, log.changes.slice(before))),
     );
   }
+}
+
+/** For a delete: what is already gone counts as deleted */
+function goneIsDone(deleted: Observable<unknown>): Observable<unknown> {
+  return deleted.pipe(
+    catchError((err: HttpErrorResponse) => (err.status === 404 ? of(null) : throwError(() => err))),
+  );
 }
 
 function change(log: UserLog, made: DayChange) {
