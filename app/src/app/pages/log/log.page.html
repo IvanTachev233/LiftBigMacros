@@ -40,12 +40,21 @@
         <span class="time num">{{ group.time }}</span>
         <div class="list-divided">
           @for (entry of group.entries; track entry.id) {
-            <app-entry-row [entry]="entry" (choose)="openEntry(entry)" (delete)="delete(entry)" />
+            <app-entry-row
+              [entry]="entry"
+              [selecting]="!!selection()"
+              [selected]="!!selection()?.has(entry.id)"
+              (choose)="selection() ? toggle(entry) : openEntry(entry)"
+              (delete)="delete(entry)"
+            />
           }
         </div>
       </section>
     } @empty {
       <p class="empty-day text-secondary">Nothing logged yet.</p>
+      <ion-button class="copy-day-before btn-secondary" [disabled]="copyBusy()" (click)="copyDayBefore()">
+        Copy {{ dayBefore() }}
+      </ion-button>
     }
   } @else if (loadFailed()) {
     <div class="load-failed" role="alert">
@@ -58,6 +67,14 @@
 </ion-content>
 
 <ion-footer class="action-bar ion-no-border">
-  <ion-button class="add-weigh-in btn-secondary" expand="block" (click)="addWeighIn()">Add weigh-in</ion-button>
-  <ion-button class="btn-primary" expand="block" (click)="addFood()">Add food</ion-button>
+  @if (selection()) {
+    <!-- (wording: draft — Ivan to confirm) -->
+    <ion-button class="btn-secondary" expand="block" (click)="stopSelecting()">Cancel</ion-button>
+    <ion-button class="btn-primary" expand="block" [disabled]="!chosen().length" (click)="copyChosen()">
+      Copy {{ chosen().length ? entriesText(chosen().length) : 'entries' }}
+    </ion-button>
+  } @else {
+    <ion-button class="add-weigh-in btn-secondary" expand="block" (click)="addWeighIn()">Add weigh-in</ion-button>
+    <ion-button class="btn-primary" expand="block" (click)="addFood()">Add food</ion-button>
+  }
 </ion-footer>

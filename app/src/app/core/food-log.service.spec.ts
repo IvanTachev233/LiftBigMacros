@@ -3,7 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { fakeDay, fakeEntry, fakeQuickAdd, logProviders, NO_CONTENT, NOT_FOUND, SERVER_ERROR } from '../pages/log/log.testing';
 import { AuthService } from './auth.service';
 import { clearStoredSession, fakeToken } from './auth.testing';
-import { FoodLogService, LogEntry } from './food-log.service';
+import { CopySource, FoodLogService, LogEntry } from './food-log.service';
 
 describe('FoodLogService', () => {
   let log: FoodLogService;
@@ -162,5 +162,106 @@ describe('FoodLogService', () => {
     expect(log.day()!.partlyLogged).toBeTrue();
     http.expectOne(dayUrl()).flush(fakeDay());
     expect(log.day()!.partlyLogged).toBeTrue();
+  });
+
+  describe('copying', () => {
+    const copiesUrl = '/api/log-copies';
+    const tomorrow = '2026-12-26';
+    const copied = { id: 'c1', entries: 1 };
+    let heard: unknown[];
+    const copy = (source: CopySource, ...dates: string[]) =>
+      log.copy(source, dates).subscribe({ next: (made) => heard.push(made), error: () => heard.push('failed') });
+    const undo = (...dates: string[]) =>
+      log.undoCopy('c1', dates).subscribe({ next: () => heard.push('undone'), error: () => heard.push('failed') });
+    const post = () => http.expectOne({ method: 'POST', url: copiesUrl });
+    const remove = () => http.expectOne({ method: 'DELETE', url: `${copiesUrl}/c1` });
+
+    beforeEach(() => (heard = []));
+
+    it('sends the chosen entries, or the day, with the dates', () => {
+      load(breakfast);
+      copy({ entryIds: ['a'] }, tomorrow, '2026-12-27');
+      let req = post();
+      expect(req.request.body).toEqual({ entryIds: ['a'], dates: [tomorrow, '2026-12-27'] });
+      req.flush({ id: 'c1', entries: 2 });
+      copy({ fromDate: today }, tomorrow);
+      req = post();
+      expect(req.request.body).toEqual({ fromDate: today, dates: [tomorrow] });
+      req.flush(copied);
+      expect(heard).toEqual([{ id: 'c1', entries: 2 }, copied]);
+      expect(ids()).toEqual(['a']);
+    });
+
+    it('answers once the shown day has its copies', () => {
+      load(breakfast);
+      copy({ entryIds: ['a'] }, today, tomorrow);
+      post().flush(copied);
+      expect(heard).toEqual([]);
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast, { ...breakfast, id: 'a2' }]));
+      expect(ids()).toEqual(['a', 'a2']);
+      expect(heard).toEqual([copied]);
+    });
+
+    it('is made all the same when the day could not be loaded again, or is no longer shown', () => {
+      load(breakfast);
+      copy({ entryIds: ['a'] }, today);
+      post().flush(copied);
+      http.expectOne(dayUrl()).flush({}, SERVER_ERROR);
+      copy({ entryIds: ['a'] }, today);
+      post().flush(copied);
+      log.show(tomorrow);
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast]));
+      expect(heard).toEqual([copied, copied]);
+    });
+
+    it('keeps the copies when an answer from before them comes last', () => {
+      load(breakfast);
+      log.load().subscribe();
+      const older = http.expectOne(dayUrl());
+      copy({ entryIds: ['a'] }, today);
+      post().flush(copied);
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast, { ...breakfast, id: 'a2' }]));
+      older.flush(fakeDay([breakfast]));
+      expect(ids()).toEqual(['a', 'a2']);
+    });
+
+    it('leaves out what waits to be deleted, which the API still has', () => {
+      load(breakfast, lunch);
+      log.hide('a');
+      copy({ fromDate: today }, tomorrow);
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast, lunch]));
+      const req = post();
+      expect(req.request.body).toEqual({ entryIds: ['b'], dates: [tomorrow] });
+      req.flush(copied);
+      // Another day has nothing that is hidden
+      copy({ fromDate: '2026-12-24' }, tomorrow);
+      http.expectOne(dayUrl('2026-12-24')).flush(fakeDay([fakeEntry({ id: 'z' })], { date: '2026-12-24' }));
+      const whole = post();
+      expect(whole.request.body).toEqual({ fromDate: '2026-12-24', dates: [tomorrow] });
+      whole.flush(copied);
+    });
+
+    it('sends nothing for the next user when the session changed on the way', () => {
+      load(breakfast);
+      log.hide('a');
+      copy({ fromDate: today }, tomorrow);
+      auth.setSession(fakeToken({ id: 'u2' }), 'r2');
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast]));
+      http.expectNone(copiesUrl);
+      expect(heard).toEqual([]);
+    });
+
+    it('is undone by its id, and takes the copies off the shown day', () => {
+      load(breakfast, { ...breakfast, id: 'a2' });
+      undo(today);
+      remove().flush(null, NO_CONTENT);
+      http.expectOne(dayUrl()).flush(fakeDay([breakfast]));
+      expect(ids()).toEqual(['a']);
+      undo(tomorrow);
+      remove().flush({}, NOT_FOUND);
+      undo(tomorrow);
+      remove().flush({}, SERVER_ERROR);
+      expect(heard).toEqual(['undone', 'undone', 'failed']);
+    });
   });
 });

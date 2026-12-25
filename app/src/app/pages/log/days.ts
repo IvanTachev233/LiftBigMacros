@@ -46,8 +46,19 @@ export function dayTitle(date: string, today: string): string {
     case addDays(today, 1):
       return 'Tomorrow';
     default:
-      return formatDate(dateAt(date), 'EEE d MMM', 'en-US');
+      return weekdayDate(date);
   }
+}
+
+/** As dayTitle, within a sentence: "today", or "Fri 25 Dec" */
+export function dayInSentence(date: string, today: string): string {
+  const title = dayTitle(date, today);
+  return /\d/.test(title) ? title : title.toLowerCase();
+}
+
+/** "Fri 25 Dec" */
+export function weekdayDate(date: string): string {
+  return formatDate(dateAt(date), 'EEE d MMM', 'en-US');
 }
 
 /** "Friday, 25 December 2026" */

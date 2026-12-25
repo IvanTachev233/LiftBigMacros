@@ -55,6 +55,12 @@ app-totals-bar {
   text-align: center;
 }
 
+.copy-day-before {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
 // The tab bar below already keeps clear of the screen's edge
 ion-footer {
   --ion-safe-area-bottom: 0px;

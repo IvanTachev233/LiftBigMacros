@@ -1,4 +1,4 @@
-import { dayTitle, mondayOf, weekFrom } from './days';
+import { dayInSentence, dayTitle, mondayOf, weekFrom } from './days';
 
 describe('The days of the log', () => {
   it('names the days around today, and any other by its weekday and date', () => {
@@ -6,6 +6,11 @@ describe('The days of the log', () => {
       dayTitle(date, '2026-01-01'),
     );
     expect(titles).toEqual(['Yesterday', 'Today', 'Tomorrow', 'Sat 3 Jan', 'Tue 30 Sep']);
+  });
+
+  it('names them within a sentence', () => {
+    const names = ['2025-12-31', '2026-01-02', '2026-01-03'].map((date) => dayInSentence(date, '2026-01-01'));
+    expect(names).toEqual(['yesterday', 'tomorrow', 'Sat 3 Jan']);
   });
 
   it('starts a week on Monday', () => {
