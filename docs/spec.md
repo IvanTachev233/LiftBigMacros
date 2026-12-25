@@ -109,8 +109,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - **Updating**, a circle without colour: there is enough data for the estimate to move, but the range is still wide.
   - **Confident**, a coloured circle: the range is narrow enough to set calories by.
 - The range is shown in all three states. A confident figure may still be on its way to a new value.
-- The width of range that makes an estimate confident is set in task M5a. (draft — Ivan to confirm)
+- An estimate is confident when its range, from low to high, is at most 500 kcal wide. With everything logged that takes about 24 days. (Ivan, 2026-12-25; the figures are in ADR 0002)
+- Estimates begin on the first day of the history: the first with a weigh-in or usable intake. There are none before body data and a first weigh-in are saved, and the API says which of the two is missing. (draft — Ivan to confirm)
 - **Energy balance** is average intake over the usable days of the last 7, minus expenditure. (confirmed by Ivan, 2026-12-24)
+  - Those are the 7 days before the day itself, as for holding. Without a usable day among them there is no energy balance. (draft — Ivan to confirm)
 - The estimate is **holding** when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. While holding it doesn't move, and the app shows that it is holding (Q22).
 - The 7 days of intake end the day before the day estimated, because today's intake is never usable (Ivan, 2026-12-24). The 14 days of weigh-ins still include the day itself, so a weigh-in entered today counts at once. (draft — Ivan to confirm)
 - The expenditure chart and its figures show the new estimate as soon as a weigh-in is saved (Ivan, 2026-12-24).

@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Expenditure in the API (M5a)
+**Did:** M5a (done): `GET /api/expenditure` gives each day's estimate, range, state, trend weight and energy balance, worked out from the whole history on every call. 1,180 unit and 430 e2e tests pass; lint and the build are clean. Three years of days: median 23 ms and at most 27 ms over 100 calls on this Mac; the first call after a start takes about 80 ms.
+**Decision:** Ivan's: an estimate is confident when its range is at most 500 kcal wide, proposed from the widths measured on the generated histories and on his own. Claude's: the answer says whether body data or a weigh-in is missing, where body data alone answers 404; the rule for a series' range is shared with the weight series (draft — Ivan to confirm)
+**Problem:** The API doesn't know the user's today, whose food mustn't count.
+**Fix:** A day's own food never changes its estimate, so a range that ends today leaves today's food out by itself.
+**Learned:** A narrow range says that enough was logged, not that the figure is right: after a real change only about three in four confident days are close (draft — Ivan to confirm)
+**Next:** Ivan: review and commit. Then M8f and M5b, before the chart (M5c).
+
 ## 2026-12-25 — The last loaded day without a connection (M2r)
 **Did:** M2r (done, a new row): the installed app keeps the day it loaded last, with what was added and deleted since, and shows it when the API can't be reached. The Log tab loads again by itself when the connection is back. 642 app tests pass; lint and the builds are clean; checked on an emulator in flight mode.
 **Decision:** Claude's: Capacitor's Preferences, as in LiftBig; one day of one user, removed when the session ends, where LiftBig keeps its stored answers for 30 days; nothing kept in a browser, which can't open the app without a connection; back to today once the API answers, so that food doesn't go on an older day by mistake (draft — Ivan to confirm)
