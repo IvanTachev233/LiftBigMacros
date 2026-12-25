@@ -1,6 +1,6 @@
 # 0001. Product, repository, hosting and accounts
 
-- **Status:** Accepted (Ivan, 2026-12-24; the decisions are his, from the plan review of 2026-12-22. The accounts line was changed by [0005](0005-accounts-password-sign-in-and-open-registration.md))
+- **Status:** Accepted (Ivan, 2026-12-24; the decisions are his, from the plan review of 2026-12-22. The accounts line was changed by [0005](0005-accounts-password-sign-in-and-open-registration.md) and the app kind by [0007](0007-native-android-and-ios-apps.md))
 - **Date:** 2026-12-22
 
 ## Context
