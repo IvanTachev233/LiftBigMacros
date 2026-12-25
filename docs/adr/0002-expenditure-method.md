@@ -81,6 +81,21 @@ Measured again after tasks M1h and M1i (2026-12-24, algorithm version `filter-2`
 - **Sparse weigh-ins now have a test.** With weigh-ins on about 3 days in 7, the mean estimate of 100 histories is 137 and 138 kcal from the new value 28 days after the step, and the test holds it under 150. In single histories 65 and 63 of 100 are within 150 kcal by then, against 87 with a weigh-in every day. (draft — Ivan to confirm)
 - **Both rules were tried counting days:** the cap allowing 70 kcal for each day since the last weigh-in, and the shift rule needing its 3 weigh-ins within 4 days, which sparse weigh-ins seldom give it. (reading: draft — Ivan to confirm) With a weigh-in every day that changes nothing. The cap counting days helps on sparse weigh-ins, where the error on constant expenditure falls from 63 to 59 kcal and from 71 to 60, but it misses the target for the return from a gap, at 103 and 105 kcal against 75, a limit that is itself a draft. The shift rule counting days brings the sparse step to 125 and 122 kcal, but about doubles what 2 kg of water does on sparse weigh-ins: 368 and 317 kcal in the middle history, against 207 and 151. In the worst of 100 it does better, 469 and 437 against 504 and 506. Proposal: both rules keep counting weigh-ins. (draft — Ivan to confirm)
 
+What task M5a measured for the width that makes an estimate confident (2026-12-25, `filter-2`, 200 histories in each row, half started too high and half too low; `npx ts-node src/expenditure/testing/range-widths.ts` in `api/` prints other widths):
+
+| Case, with a range of at most 500 kcal | Median first confident day | Confident days within 150 kcal of the truth, started 300 kcal off | The same, started 600 kcal off |
+| --- | --- | --- | --- |
+| Constant expenditure | 24 | 96% | 93% |
+| 10 days without a weigh-in | 24 | 96% | 92% |
+| 2 kg of water | 24 | 92% | 88% |
+| Weigh-ins on about 3 days in 7 | 36 to 38 | 96% | 88% |
+| Half the intake missing | 52 to 54 | 90% | 85% |
+| A step of 300 kcal | 24 | 75% | 71% |
+
+- The width says how much was logged, not whether the figure is right. After a step it stays narrow while the estimate is still on its way, which is why the range is shown in every state.
+- With everything logged the width settles at about 360 kcal, so a limit near that would rarely be met by someone who misses days. At 700 kcal an estimate is confident from day 16, but on constant expenditure started 600 kcal off only 86% of those days are within 150 kcal, against 93%.
+- Decided: 500 kcal from low to high (Ivan, 2026-12-25).
+
 ## Consequences
 
 - The engine is built and tested before any screen, as a module with no dependencies.
