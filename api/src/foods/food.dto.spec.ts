@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { messagesFor } from '../../test/validation-messages';
 import { SaveFoodDto } from './food.dto';
+import { NUTRIENT_NAMES } from './nutrients';
 
 const nutrition = {
   grams: 30,
@@ -178,5 +179,154 @@ describe('SaveFoodDto', () => {
     expect(await check({ servings: twice })).toEqual([
       'servings must each have their own name',
     ]);
+  });
+});
+
+describe('the nutrients of SaveFoodDto', () => {
+  const macros = { grams: 100, kcal: 400, proteinG: 20, fatG: 10, carbsG: 50 };
+  const checkNutrients = (nutrients: unknown, changes: object = {}) =>
+    checkNutrition({ ...macros, ...changes, nutrients });
+  const over = (name: string, value: number, of: string, most: number) =>
+    `nutrition.nutrients.${name} is ${value} for ${of}; the most is ${most}`;
+
+  it('are optional, all of them and each', async () => {
+    for (const nutrients of [undefined, null, {}, { saltG: null }]) {
+      expect(await checkNutrients(nutrients)).toEqual([]);
+    }
+    for (const name of NUTRIENT_NAMES) {
+      expect(await checkNutrients({ [name]: 0 })).toEqual([]);
+      expect(await checkNutrients({ [name]: 0.001 })).toEqual([]);
+    }
+  });
+
+  it('must be an object', async () => {
+    for (const nutrients of ['none', 5, true, [], [{ saltG: 1 }]]) {
+      expect(await checkNutrients(nutrients)).toEqual([
+        'nutrition.nutrients must be an object',
+      ]);
+    }
+  });
+
+  it('refuse a name that is not in the list', async () => {
+    for (const name of ['sodiumMg', 'salt', 'SaltG', 'kcal']) {
+      expect(await checkNutrients({ saltG: 1, [name]: 1 })).toEqual([
+        `nutrition.nutrients.${name} is not one of the nutrients a food can have`,
+      ]);
+    }
+  });
+
+  it('refuse what is not a number with at most three decimal places', async () => {
+    for (const value of ['1', 0.0001, 1e-7, true, {}, [1]]) {
+      expect(await checkNutrients({ saltG: value })).toEqual([
+        'nutrition.nutrients.saltG must be a number with at most 3 decimal places',
+      ]);
+    }
+  });
+
+  it('refuse values below 0', async () => {
+    for (const name of NUTRIENT_NAMES) {
+      expect(await checkNutrients({ [name]: -0.001 })).toEqual([
+        `nutrition.nutrients.${name} must not be below 0`,
+      ]);
+    }
+  });
+
+  it('say everything that is wrong, next to the other values', async () => {
+    expect(
+      await checkNutrients({ saltG: -1, sodium: 1, ironMg: 'x' }, { kcal: -1 }),
+    ).toEqual([
+      'nutrition.kcal must not be below 0',
+      'nutrition.nutrients.sodium is not one of the nutrients a food can have',
+      'nutrition.nutrients.saltG must not be below 0',
+      'nutrition.nutrients.ironMg must be a number with at most 3 decimal places',
+    ]);
+  });
+
+  // The food's weight in the nutrient's own unit, and 0.5 g over it
+  it.each([
+    { name: 'saltG', grams: 100, most: 100.5 },
+    { name: 'waterG', grams: 4.6, most: 5.1 },
+    { name: 'fibreG', grams: 32.3, most: 32.8 },
+    { name: 'calciumMg', grams: 100, most: 100_500 },
+    { name: 'caffeineMg', grams: 0.1, most: 600 },
+    { name: 'vitaminDMcg', grams: 100, most: 100_500_000 },
+    { name: 'seleniumMcg', grams: 4.6, most: 5_100_000 },
+  ])('$name is at most $most for $grams g', async ({ name, grams, most }) => {
+    const none = { grams, kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 };
+    const more = Number((most + 0.001).toFixed(3));
+    expect(await checkNutrients({ [name]: most }, none)).toEqual([]);
+    expect(await checkNutrients({ [name]: more }, none)).toEqual([
+      over(name, more, `${grams} g`, most),
+    ]);
+  });
+
+  const PARTS = {
+    fat: [
+      ...['saturatedFatG', 'monounsaturatedFatG', 'polyunsaturatedFatG'],
+      ...['transFatG', 'omega3G', 'omega3AlaG', 'omega3EpaG', 'omega3DhaG'],
+      'omega6G',
+    ],
+    carbs: ['sugarsG', 'starchG'],
+    protein: [
+      ...['cysteineG', 'histidineG', 'isoleucineG', 'leucineG', 'lysineG'],
+      ...['methionineG', 'phenylalanineG', 'threonineG', 'tryptophanG'],
+      ...['tyrosineG', 'valineG'],
+    ],
+  };
+  const parts = Object.entries(PARTS).flatMap(([whole, names]) =>
+    names.map((name) => ({ name, whole })),
+  );
+
+  it.each(parts)(
+    '$name is at most the $whole, and 0.5 g over it',
+    async ({ name, whole }) => {
+      const values = { [`${whole}G`]: 7.3 };
+      expect(await checkNutrients({ [name]: 7.8 }, values)).toEqual([]);
+      expect(await checkNutrients({ [name]: 7.801 }, values)).toEqual([
+        over(name, 7.801, `7.3 g of ${whole}`, 7.8),
+      ]);
+    },
+  );
+
+  it('added sugars are at most the sugars, when those are known', async () => {
+    const sugars = { sugarsG: 3.125, addedSugarsG: 3.625 };
+    expect(await checkNutrients(sugars)).toEqual([]);
+    expect(await checkNutrients({ ...sugars, addedSugarsG: 3.626 })).toEqual([
+      over('addedSugarsG', 3.626, '3.125 g of sugars', 3.625),
+    ]);
+    expect(await checkNutrients({ addedSugarsG: 60 })).toEqual([]);
+  });
+
+  it('are the only ones held to a part: fibre can be more than the carbs', async () => {
+    const free = NUTRIENT_NAMES.filter(
+      (name) => !parts.some((part) => part.name === name),
+    );
+    expect(free).toHaveLength(51 - 22);
+    const none = { proteinG: 0, fatG: 0, carbsG: 0 };
+    for (const name of free) {
+      expect(await checkNutrients({ [name]: 50 }, none)).toEqual([]);
+    }
+  });
+
+  it('are not added up: the kinds of fat can come to more than the fat', async () => {
+    const fats = {
+      saturatedFatG: 6,
+      monounsaturatedFatG: 6,
+      polyunsaturatedFatG: 6,
+    };
+    expect(await checkNutrients(fats)).toEqual([]);
+  });
+
+  it('say nothing about a limit that is itself refused', async () => {
+    const nutrients = { saturatedFatG: 50, sugarsG: 'x', addedSugarsG: 5 };
+    expect(await checkNutrients(nutrients, { fatG: 'x' })).toEqual([
+      'nutrition.fatG must be a number with at most 1 decimal place',
+      'nutrition.nutrients.sugarsG must be a number with at most 3 decimal places',
+    ]);
+    for (const grams of [0, 5000.1]) {
+      expect(await checkNutrients({ saltG: 6000 }, { grams })).toEqual([
+        'nutrition.grams must be between 0.1 and 5000',
+      ]);
+    }
   });
 });

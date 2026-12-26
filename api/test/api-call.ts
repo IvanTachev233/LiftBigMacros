@@ -39,11 +39,14 @@ export interface ValuesBody {
   carbsG: number;
 }
 
+// Only those with a value; left out when there are none
+type WithNutrients = ValuesBody & { nutrients?: Record<string, number> };
+
 export interface FoodBody {
   id: string;
   name: string;
-  nutrition: ValuesBody & { grams: number };
-  per100g: ValuesBody;
+  nutrition: WithNutrients & { grams: number };
+  per100g: WithNutrients;
   servings: (ValuesBody & { id: string; name: string; grams: number })[];
 }
 
@@ -58,9 +61,10 @@ export interface RecipeBody {
     name: string;
     grams: number;
   })[];
-  totals: ValuesBody;
-  perServing: ValuesBody;
-  per100g: ValuesBody | null;
+  totals: WithNutrients;
+  perServing: WithNutrients;
+  per100g: WithNutrients | null;
+  incompleteNutrients?: string[];
 }
 
 export interface EntryBody {
@@ -82,6 +86,8 @@ export interface EntryBody {
   proteinG: number | null;
   fatG: number | null;
   carbsG: number | null;
+  nutrients?: Record<string, number>;
+  incompleteNutrients?: string[];
 }
 
 export interface DayBody {
