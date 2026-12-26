@@ -18,6 +18,15 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — UK products from Open Food Facts (M8a)
+**Did:** M8a (done): a tool that filters Open Food Facts' export to UK products with a name, calories, protein, fat and carbs, and keeps them in a table of their own with the nutrients they have. ADR 0003 has an addendum on sharing corrections back and on the credit. 1,384 unit and 522 e2e tests pass, 25 and 8 of them new; lint and the build are clean.
+The real run, on the export of 2026-12-26 into a throwaway database: 4,984,087 products in the file, 203,643 sold in the UK. Of those 16,987 have no name, 31,524 lack calories or a macro, 252 are over the limits of a food and 1 is there twice. **154,879 are kept, and the table takes 52 MB** with its index on the barcode. Sugars are known for 95% of them, saturated fat for 93%, salt for 87% and fibre for 68%; all four for 59%. Most vitamins and minerals are known for about 14%, and amino acids for none.
+**Decision:** Claude's: a product over the limits of an own food is left out, so that every product can be copied into one; when only another nutrient is over its limit, that one counts as unknown; values are rounded as a food takes them; alcohol goes from % by volume to grams; a newer export writes only the products that changed, and one that lacks more than half of them is refused (draft — Ivan to confirm)
+**Problem:** The made-up export showed neither of the two faults that the real one did. The tool ran out of memory, as a short text cut out of a long one keeps the long one in memory. And the second import never ended, as `NOT IN` compares each of 155,000 products with all the others; the first had an empty table to compare with.
+**Fix:** The three texts of a product are copied, and the delete uses `NOT EXISTS`. A run takes 37 seconds, and the counts match those of a separate script.
+**Learned:** Run an import twice on the real file: the second run is the one that production will see (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the reading of the licence and the credit. Then M8b, and the first run on staging once Hd is done.
+
 ## 2026-12-26 — The 51 nutrients in the import of own foods (M8g)
 **Did:** M8g (done, the API only): the import of own foods reads the 51 nutrients of ADR 0008 from the export, each for the same weight as the macros, so they are stored per 100 g with them. A file without those columns still imports. 1,473 unit and 516 e2e tests pass; lint and the build are clean. The real export was read without saving anything: no food in it is left out for a nutrient.
 **Decision:** Claude's: salt from sodium is rounded to the three decimal places a food takes, as four would have left the food out; a food over a nutrient's limit is left out with a reason in words, as for the macros; a nutrient's column that is there twice, or a text in one, fails the read like any other column (draft — Ivan to confirm)

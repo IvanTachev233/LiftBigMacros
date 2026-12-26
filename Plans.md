@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-26 (M8g done: the import of own foods reads the 51 nutrients; M5c: the expenditure chart, the cards on Trends and the import screen; M5b: the import of weigh-ins and day totals, in the API; M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
+> **Last updated**: 2026-12-26 (M8a done: UK products from Open Food Facts in their own table; M8g: the import of own foods reads the 51 nutrients; M5c: the expenditure chart, the cards on Trends and the import screen; M5b: the import of weigh-ins and day totals, in the API; M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
 > **Updated by**: Claude Code
 
 ---
@@ -145,7 +145,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
-| M8a | [lane:gate] Open Food Facts: read its licence and reuse guidance again, answer ADR 0003's open question on sharing corrections back, and fix the credit's wording; then a tool that filters UK products with complete calories and macros from the export into their own table, with those of ADR 0008's nutrients that a product has (added 2026-12-25, changed 2026-12-26; the columns' names and units are checked in the real file). The download is a 0.9 GB file and needs Ivan's go-ahead [tdd:required] | ADR 0003 has an addendum with the answer and its source; tests on a small made-up export: a product missing any of the four values is dropped, a non-UK product is dropped, and one missing only other nutrients is kept; the real run's counts and table size are in the build log and the table is under 200 MB | M4a, M4e | cc:todo |
+| M8a | [lane:gate] Open Food Facts: read its licence and reuse guidance again, answer ADR 0003's open question on sharing corrections back, and fix the credit's wording; then a tool that filters UK products with complete calories and macros from the export into their own table, with those of ADR 0008's nutrients that a product has (added 2026-12-25, changed 2026-12-26; the columns' names and units are checked in the real file). The download is a 0.9 GB file and needs Ivan's go-ahead [tdd:required] | ADR 0003 has an addendum with the answer and its source; tests on a small made-up export: a product missing any of the four values is dropped, a non-UK product is dropped, and one missing only other nutrients is kept; the real run's counts and table size are in the build log and the table is under 200 MB | M4a, M4e | cc:done (2026-12-26, on `LBM-35-Open-Food-Facts-Products`: `api/src/products/run-product-import.ts` reads the zipped export and brings the new table `product` to what it has, all or nothing; a second run with the same file changes nothing. 154,879 products, 52 MB, in under 40 seconds. ADR 0003's addendum: a user's correction to their own copy doesn't have to be shared back; the table stays under the source's licence, and the public tool is what the licence asks for; the credit's wording is there. The export has 40 of the 51 nutrients, all but the amino acids. No database but a throwaway one has the products yet, see the follow-ups) |
 | M8b | [lane:gate] API: one search over recents, own foods and the product table by name, in that order, with trigram matching; copy a product into own foods [tdd:required] | Tests: own foods and recents rank above products; a misspelt name still finds the product; on the full table locally the slowest of 100 searches is under 300 ms; a copied product is editable and the original unchanged | M8a | cc:todo |
 | M8c | [lane:gate] App: search results labelled by source in the add flow; the Open Food Facts credit and link on the search screen and in Profile [tdd:required] | Component tests for the labels and the credit; by hand: a UK branded product is found by name in under a second on the phone | M8b, M4b | cc:todo |
 | M8d | [lane:release] The switch: Ivan logs one full week only in Macros, with his own foods and recipes imported by M8e [tdd:skip:manual-smoke] | Seven days in a row logged in Macros without opening the other app; what he missed is listed as follow-ups here, barcode scanning first | M8c, M8e, M8g, M7b, M7d, M6c, Hg, Hh | cc:todo |
@@ -271,6 +271,13 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M4f: the food editor of today doesn't send nutrients, and saving replaces them all, so changing a food there takes them away. M4f has to be in use before the real import, or imported foods lose theirs when they are corrected.
   - M4f: the servings of a food and the ingredients of a recipe are answered without nutrients; a food's `per100g` has them for any amount. A logged food is answered for its amount only, so "Per 100 g" is worked out from that, as its calories are today.
   - M4f: a food with all 51 adds about 2 kB to the list of foods. Measure the list with the imported foods.
+- From M8a (2026-12-26), for Ivan to decide:
+  - The reading of the licence in ADR 0003's addendum, and the credit's wording.
+  - Some products have wrong values that the limits don't catch: about 0.5% have calories that look like kJ, and for about 1.7% they are far from what the macros come to. They are kept, as the row asks only for complete values, and a copy can be corrected. Leaving them out would be one more check in the tool.
+  - A few vitamins are far too high in the same way, vitamin D above all, as someone typed the wrong unit. The limit of 100 g per 100 g doesn't catch that.
+- From M8a, for the row named:
+  - Hd: fill the table on staging and production once their migrations have run: from `api/`, `npx ts-node src/products/run-product-import.ts <products.csv.gz>` with that database's settings. The export is 1.6 GB to download, not the 0.9 GB its page says, and is read without unpacking it.
+  - M8c: the credit goes on the search screen and in Profile, worded as in ADR 0003's addendum. About 16% of the products have no brand.
 - From M7b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
   - Copying again adds again; nothing warns when a day already has the same entries.
   - The app doesn't check the limits of one copy before sending it. Past them, as with 30 entries to more than 333 days, it says that an entry was deleted, which is wrong.
@@ -324,6 +331,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-26 (M2d, M2m, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M4e, M5a, M5b, M5c, M5f, M6a, M7b, M7d, M8e, M8f and M8g done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for Ivan to confirm `docs/food-windows.md`; M8a waiting for his go-ahead for its download; ready to run: M6b, Hg)
+- **Updated at**: 2026-12-26 (M2d, M2m, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M4e, M5a, M5b, M5c, M5f, M6a, M7b, M7d, M8a, M8e, M8f and M8g done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for Ivan to confirm `docs/food-windows.md`; ready to run: M6b, M8b, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

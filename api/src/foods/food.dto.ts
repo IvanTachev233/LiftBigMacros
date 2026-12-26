@@ -7,8 +7,8 @@ import {
   NUTRIENT_NAMES,
   NUTRIENT_PLACES,
   NUTRIENTS,
+  PER_GRAM,
   type NutrientName,
-  type NutrientUnit,
   type TypedNutrients,
 } from './nutrients';
 import { roundTo } from './nutrition';
@@ -60,12 +60,6 @@ function FitsWeight(maxPer100g: number, margin: number): PropertyDecorator {
     },
   });
 }
-
-const PER_GRAM: Record<NutrientUnit, number> = {
-  g: 1,
-  mg: 1000,
-  mcg: 1_000_000,
-};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
