@@ -23,8 +23,7 @@ export enum WarningLine {
   LOW_CALORIES = 'LOW_CALORIES',
 }
 
-// Where the lines are (ADR 0004). These three are Claude's figures
-// (draft — Ivan to confirm)
+// Where the lines are (ADR 0004). These three confirmed by Ivan, 2026-12-26
 const FASTEST_LOSS_PERCENT_A_WEEK = 1;
 const FASTEST_GAIN_PERCENT_A_WEEK = 0.5;
 const FURTHEST_BELOW_EXPENDITURE_PERCENT = 25;

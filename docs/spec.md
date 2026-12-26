@@ -155,7 +155,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
   - a target more than 25% below expenditure, or
   - a target under 1,500 kcal for a man or under 1,200 kcal for a woman (Ivan, 2026-12-24; ADR 0006).
 
-  The warning names the line crossed and lets the user continue. Body weight here is trend weight.
+  The first three lines were confirmed by Ivan on 2026-12-26. The warning names the line crossed and lets the user continue. Body weight here is trend weight.
 - **Macro targets** come from a style (Q20). Protein is grams per kg of trend weight, fat is a share of the target calories, carbs are what is left; each is rounded to 5 g; the targets are the same every day of the week.
 
   | Style | Protein | Fat |
