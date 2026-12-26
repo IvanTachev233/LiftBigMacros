@@ -392,7 +392,7 @@ function changedAmount(
  * The nutrients of the entry's amount, worked out from its own copy each time,
  * so that another amount changes them too
  */
-function nutrientsOf(
+export function nutrientsOf(
   entry: LogEntry,
 ): Pick<EntryView, 'nutrients' | 'incompleteNutrients'> {
   const { grams, servingCount, recipeNutrients } = entry;
