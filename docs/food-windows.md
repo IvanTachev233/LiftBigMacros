@@ -1,0 +1,157 @@
+# Food windows
+
+How every window about a food, a recipe or a logged entry is laid out, so that they all read the same way. The product's rules are in [spec.md](spec.md); this page only says how they are shown.
+
+**Status:** draft — Ivan to confirm. From Ivan (2026-12-25): a big amount field on top of the keyboard; the layout and the amount of data of the screens he gave as references; one language for all food windows, recipes included; more nutrients than the macros. Everything else here is Claude's proposal.
+
+The colours, fonts and buttons stay LiftBig's. The references decide the layout and how much is shown.
+
+## Principles
+
+1. **The amount is the main control.** It is the largest field in the window and always in reach, at the bottom.
+2. **The answer is at the top.** Calories and macros for the typed amount sit under the name and change with every digit.
+3. **Details are one scroll away.** The window is full height and scrolls. Nothing is hidden behind tabs or "more" buttons.
+4. **Same place, same meaning.** A part a window has no use for is left out; the others keep their order.
+5. **Unknown is not zero.** A value the app doesn't have is left out or shown as "–", never as 0.
+
+## The window
+
+```text
+At rest                              While typing the amount
+┌──────────────────────────────┐    ┌──────────────────────────────┐
+│ ‹   Greek yogurt             │ 1  │ ‹   Greek yogurt             │
+├──────────────────────────────┤    ├──────────────────────────────┤
+│ 165      ▪ 37%  ▪ 46%  ▪ 16% │ 2  │ 165      ▪ 37%  ▪ 46%  ▪ 16% │
+│ kcal     15.3   8.5    6.8   │    │ kcal     15.3   8.5    6.8   │
+│          Protein Fat   Carbs │    │          Protein Fat   Carbs │
+│ [Edit]                       │ 3  ├──────────────────────────────┤
+│ ──────────────────────────── │    │ ┌──────────────────────────┐ │
+│ Impact on targets            │ 4  │ │ 1             Pot (170 g)│ │ 6
+│  (7%)   (11%)  (12%)  (3%)   │    │ └──────────────────────────┘ │
+│                              │    │ (Grams) (•Pot (170 g)•) (Tab…│
+│ Breakdown                    │ 5  │ [            Add            ]│
+│ Fat        8.5 / 70 g    12% │    ├──────────────────────────────┤
+│ ▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░ │    │                              │
+│   Saturated fat       5.6 g  │    │       the phone's own        │
+├──────────────────────────────┤    │       number keyboard        │
+│ [ 1   Pot (170 g) ] [  Add  ]│ 6  │                              │
+└──────────────────────────────┘    └──────────────────────────────┘
+```
+
+It opens over the whole screen with `FullModalService`, not as a bottom sheet: a bottom sheet grows with its content and doesn't scroll.
+
+### 1. Header
+
+- Back or close on the left, 44 px. The name beside it, 17 px, weight 600, on at most two lines and then cut with "…". The full name stays available to screen readers.
+- The header stays in place while the rest scrolls.
+
+### 2. Summary
+
+- Calories on the left: `.num`, 40 px, weight 600, `--text`, with "kcal" under it in `--text-2`. The same size as the day's total on Log.
+- Protein, fat and carbs beside it, always in this order: grams in `.num`, 22 px, weight 600, with the name under them, 13 px, `--text-2`.
+- Above each macro a pill with its share of the calories: `--surface-2`, text 12 px in `--text-soft`, and an 8 px swatch in the macro's colour. The macro colours are fills and don't carry text.
+- The share is a macro's calories (4, 9 and 4 kcal per g) out of the three together, as in the split bar on Log. With none of the three it is "–".
+- While the amount is refused or empty, the figures show "–" and the layout doesn't move.
+
+### 3. Actions
+
+- A row of small buttons (`.btn-secondary`, an icon and a word) for what can be done with the item itself, such as Edit. No row when there is none.
+- Deleting a logged entry is not here but at the end of the scroll, as red text.
+
+### 4. Impact on targets
+
+- Four rings: calories, protein, fat, carbs. Each shows how much of the day's target **this amount** uses, not the day so far.
+- 64 px wide, a 5 px line on a `--surface-2` track. The macros use their own colours. Calories use `--text`, as the accent is kept for actions and expenditure.
+- The percentage is inside, `.num`, 18 px. Over 100% the ring is full and the number goes on.
+- The whole section is left out while the user has no targets. It never shows empty rings.
+
+### 5. Breakdown
+
+One kind of row, for every list of values:
+
+- Name on the left, value in the middle, percentage on the right; 15 px, the numbers in `.num`.
+- Under it a bar, 8 px high, on a `--surface-2` track. With a target: "15.3 / 140 g" and the bar filled to the percentage. Without one: the value alone, with no bar.
+- Rows are 16 px apart; a section starts with `.heading-section` and `--gap-section` above it.
+
+What the rows hold depends on the item:
+
+| Item | Sections |
+| --- | --- |
+| Food | The nutrients for the amount; then "Per 100 g" with calories and the same nutrients |
+| Recipe | The nutrients for the amount; then "Ingredients": name and grams, calories, and share of the recipe's calories, with the bar in `--text-3`; then "Per serving", and "Per 100 g" when it has a cooked weight |
+
+**The nutrients** are always in this order ([ADR 0008](adr/0008-label-nutrients-on-foods.md)):
+
+1. Protein
+2. Fat, and indented under it Saturated fat
+3. Carbs, and indented under it Sugars
+4. Fibre
+5. Salt
+
+- The indented rows start 16 px further in, with the name in `--text-2`. Fibre and salt are rows of their own: on a UK label fibre is not part of the carbs.
+- Saturated fat, sugars, fibre and salt have no target, so they show a value without a bar or percentage.
+- One the food doesn't have is left out, with no gap and no "–". When it has none of the four, one line in `--text-2` stands under the macros: "No other nutrients entered".
+- In a recipe, a sum with an ingredient missing reads "at least 5.6 g".
+
+### 6. Amount bar
+
+Fixed at the bottom, on `--surface` with a `--line` border above it.
+
+**At rest:** the field and the main button side by side, the field taking about 60% of the width. Tapping the field starts typing.
+
+**While typing**, on top of the keyboard, from the top down:
+
+1. **The field**, over the full width, 60 px high, radius `--radius-md`, `--surface-input`, with a 2 px `--accent-text` border. The number is `.num`, 32 px, weight 600, on the left. The unit is on the right, 15 px, `--text-2`. The old number is selected, so typing replaces it.
+2. **The unit chips** in one row that scrolls: Grams first, then the servings in their own order. Grams is short and always in view, and the chosen chip is scrolled into view. With one unit there are no chips.
+3. **The main button**, `.btn-primary`, over the full width.
+
+Also:
+
+- Changing the unit keeps the weight, as today.
+- The phone's own keyboard is used, with `inputmode="decimal"`. A keypad of our own would lose what the phone offers, such as its accessibility settings and external keyboards.
+- The window scrolls to the top when typing starts, so the summary shows above the bar.
+- An error shows directly under the field, in `--danger-text`, and is announced. The main button is disabled until the amount is right.
+- On opening from Add food the field is ready to type in. In the windows for changing something it is not, so the details can be read first.
+
+## Each window
+
+| Window | Summary | Actions | Impact | Breakdown | Amount bar | Main button |
+| --- | --- | --- | --- | --- | --- | --- |
+| Add a food | yes | Edit, for an own food | yes | food | servings and grams | Add |
+| Add a recipe | yes | Edit | yes | recipe | servings; grams with a cooked weight | Add |
+| A logged food | yes | – | yes | food | the unit it was logged in | Save |
+| A logged recipe | yes | – | yes | without ingredients | servings; grams with a cooked weight | Save |
+| A quick add, new or logged | what is typed | – | yes | – | calories take the place of the amount | Add or Save |
+| Food editor | what is typed, for the weight it is typed for | – | – | the form | – | Save food |
+| Recipe editor | one serving | – | – | ingredients | for the ingredient being changed | Save recipe |
+
+- **A logged entry** also has its time, as a row under the summary, and Delete at the end. It shows the copy made when it was logged, so correcting the food later changes nothing here. A logged recipe keeps the recipe's totals but not its ingredients, so none are listed.
+- **A quick add** has a big calories field in the amount bar, without chips. Name and the three macros are normal fields in the scrolling part. A macro left out shows "–". It has no other nutrients.
+- **The food editor** keeps its fields and their order. The summary above them follows what is typed. Below the four required values come saturated fat, sugars, fibre and salt under the heading "More nutrients (optional)". An empty field stays unknown.
+
+### Recipes
+
+- **The unit chips** are Servings, then Grams when the recipe has a cooked weight. This is the one case where Grams isn't first: servings are how a recipe is always logged.
+- **The editor**, from the top: name; the summary for one serving, with the whole recipe's calories in a line under it; "Ingredients"; number of servings; cooked weight, marked as optional.
+- An ingredient is the breakdown row above. Tapping it opens the same amount bar for its grams. Removing is a swipe, with Undo.
+- "Add ingredient" opens the list of Add food. Picking a food shows the same window as adding it to the log, in grams only, with "Add to recipe" as its button.
+
+## Both themes and small phones
+
+- Only tokens for colours, never fixed values, so dark and light both follow.
+- Text has a contrast of at least 4.5:1 and touch targets are at least 44 px.
+- Colour never says something alone: each ring, bar and pill also has its name and number.
+- At 360 × 640 with the keyboard open, the header, the summary, the field and the main button are all on screen. The space gives way in this order: the pills above the macros, then the gaps.
+- Rings and bars are hidden from screen readers; the text says it: "Protein, 15.3 g, 11% of the day's target".
+
+## What the references have and we don't
+
+| In the references | Here |
+| --- | --- |
+| About 40 nutrients, with fatty acids and amino acids | Saturated fat, sugars, fibre and salt; labels don't have the rest |
+| A coloured zone for the target of each nutrient | Targets for calories and the macros only |
+| "Favorite" | Not in the spec; Recent and Frequent do this job |
+| Ounces and pounds | Out of the MVP: grams and servings only |
+| Sums and fractions in the amount | Not in the spec; a plain number |
+| Two buttons, Done and Add | One. Add goes back to the list for the next food |
+| Red, yellow and green macros | Our blue, violet and pink, the same everywhere |

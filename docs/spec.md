@@ -60,6 +60,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Entered per 100 g, or per serving with the serving's weight; stored per 100 g with named servings (Q31).
 - A food needs calories, protein, fat and carbs. Its values are for 0.1 to 5,000 g and come to at most 1,000 kcal and 100 g of each macro per 100 g. Names are 1 to 100 characters. (confirmed by Ivan, 2026-12-24)
+- A food can also have saturated fat, sugars, fibre and salt, each optional (more nutrients: Ivan, 2026-12-25; which ones, ADR 0008: draft — Ivan to confirm). One left out is unknown and is never shown as 0. An entry keeps a copy of them like the macros; one logged before a food had them has none.
+- Each of the four is 0 to 100 g per 100 g, with at most one decimal place, salt two. Saturated fat is at most the fat and sugars at most the carbs, with the margin for a label's rounding. Fibre is not part of the carbs, as on a UK label. They have no targets. (draft — Ivan to confirm)
 - A label's rounding may take a small serving over those limits, such as 5 g of protein in a 4.6 g scoop, and such a food is accepted (Ivan, 2026-12-24). The margin: a macro may be up to 0.5 g more than the serving weighs, and calories up to 5 kcal more than its weight allows. (draft — Ivan to confirm)
 - There is no cap on the number of foods a user has or of entries on a day (Ivan, 2026-12-24).
 - At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (confirmed by Ivan, 2026-12-24)
@@ -75,6 +77,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - It appears in the log as one entry.
 - Correcting a food corrects the recipes that use it. Deleting a food leaves them as they were, and such a recipe can still be edited. (draft — Ivan to confirm)
 - A recipe's calories and macros are the sum of what its ingredients show, each rounded to one decimal place, so a whole recipe adds the same to a day as its ingredients logged one by one. (draft — Ivan to confirm)
+- A recipe adds up its ingredients' saturated fat, sugars, fibre and salt too. When one of them is unknown for an ingredient, the sum of the others is shown as "at least". (draft — Ivan to confirm)
 - A recipe makes 1 to 100 servings and has 1 to 100 ingredients of 0.1 to 10,000 g each; a cooked weight is 0.1 to 50,000 g. Each has at most one decimal place, and names are 1 to 100 characters. There is no cap on the number of recipes. (draft — Ivan to confirm)
 - A recipe is logged by 0.01 to 100 servings or by 0.1 to 10,000 g. One entry of it is at most 10,000 kcal and 1,000 g of each macro, as a quick add is, and at most 10,000 g where its weight is known. (draft — Ivan to confirm)
 - An entry of a recipe is its share of the whole recipe, rounded once, so two servings can differ by 0.1 from twice what one shows. (draft — Ivan to confirm)
@@ -224,7 +227,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Four tabs: Log, Trends, Library (foods and recipes), Profile (Q32).
 - LiftBig's design: one accent colour, numbers in the condensed face, bottom tabs, bottom sheets, no floating button, touch targets of at least 44 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
+- Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md). (draft — Ivan to confirm)
 
 ### Not in the MVP
 
-Barcode scanning (first after the switch, Q18), photo or text logging, micronutrients, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, a public release in the app stores (testing tracks only; draft — Ivan to confirm), targets that differ by day of the week.
+Barcode scanning (first after the switch, Q18), photo or text logging, nutrients beyond the four of ADR 0008 (vitamins, minerals, fatty acids, amino acids), body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, a public release in the app stores (testing tracks only; draft — Ivan to confirm), targets that differ by day of the week.

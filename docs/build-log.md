@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-25 — Design guidelines for the food windows
+**Did:** `docs/food-windows.md`: one layout for every window about a food, a recipe or a logged entry, from reference screens Ivan gave. ADR 0008 adds saturated fat, sugars, fibre and salt to foods. New tasks M4e, M4f and M8g; M6c and M8a changed. M7d was built meanwhile without the guidelines, so M4f also brings its recipe windows in line. Nothing of this is built yet.
+**Decision:** Ivan's: a big amount field on top of the keyboard, the layout and amount of data of the references, one language for all food windows, and more nutrients in the first version. Claude's: the four that are on a UK label, each optional; LiftBig's colours and type stay; a full-screen window in place of the bottom sheets; the phone's own keyboard; Grams as the first chip for foods (draft — Ivan to confirm)
+**Problem:** The references list many nutrients, and foods here hold only calories, protein, fat and carbs.
+**Fix:** Four nutrients that labels, the export and Open Food Facts all have; one without a value is left out, not shown as 0. A recipe also lists its ingredients.
+**Learned:** Compare a reference with the data model before promising its rows (draft — Ivan to confirm)
+**Next:** Ivan: confirm the page and ADR 0008. Then M4e, and after it M4f and M8g.
+
 ## 2026-12-25 — Focus on a field that Ionic hasn't loaded yet
 **Did:** A wrong current password, a wrong value in body data and one in the food or the recipe editor no longer fail with "setFocus is not a function" when Ionic hasn't loaded the field yet, which now and then ended the whole run of the app's tests. 917 app tests pass, 5 of them new; lint and the build are clean. The two tests that failed every time when run alone now pass, and the whole suite passes in several random orders.
 **Decision:** Claude's: one small helper, `focusField`, that waits for the field, for the three callers that can come too early; the weigh-in and amount sheets stay as they are, as Ionic itself calls them once it has opened the sheet (draft — Ivan to confirm)
