@@ -1,5 +1,12 @@
 import { SheetNotFoundError, type SheetData } from 'read-excel-file/node';
 import {
+  NUTRIENT_NAMES,
+  NUTRIENT_PLACES,
+  type NutrientName,
+  type Nutrients,
+} from '../foods/nutrients';
+import { roundTo } from '../foods/nutrition';
+import {
   cellError,
   findColumns,
   found,
@@ -40,6 +47,8 @@ export interface ExportServing {
   readonly proteinG: number;
   readonly fatG: number;
   readonly carbsG: number;
+  /** Only those with a value: an empty cell is unknown, and a 0 is a 0. */
+  readonly nutrients: Nutrients;
 }
 
 const FOODS_SHEET = 'Custom Foods';
@@ -53,6 +62,67 @@ const FOOD_COLUMNS = {
   fatG: 'Fat (g)',
   carbsG: 'Carbs (g)',
 } as const;
+
+/** Where `Custom Foods` has each nutrient. A file may lack any of them. */
+export const NUTRIENT_HEADERS: Readonly<Record<NutrientName, string>> = {
+  saturatedFatG: 'Saturated Fat (g)',
+  sugarsG: 'Sugars (g)',
+  fibreG: 'Fiber (g)',
+  // The export has no salt
+  saltG: 'Sodium (mg)',
+  starchG: 'Starch (g)',
+  addedSugarsG: 'Sugars Added (g)',
+  monounsaturatedFatG: 'Monounsaturated Fat (g)',
+  polyunsaturatedFatG: 'Polyunsaturated Fat (g)',
+  transFatG: 'Trans Fat (g)',
+  omega3G: 'Omega-3 (g)',
+  omega3AlaG: 'Omega-3 ALA (g)',
+  omega3EpaG: 'Omega-3 EPA (g)',
+  omega3DhaG: 'Omega-3 DHA (g)',
+  omega6G: 'Omega-6 (g)',
+  cysteineG: 'Cysteine (g)',
+  histidineG: 'Histidine (g)',
+  isoleucineG: 'Isoleucine (g)',
+  leucineG: 'Leucine (g)',
+  lysineG: 'Lysine (g)',
+  methionineG: 'Methionine (g)',
+  phenylalanineG: 'Phenylalanine (g)',
+  threonineG: 'Threonine (g)',
+  tryptophanG: 'Tryptophan (g)',
+  tyrosineG: 'Tyrosine (g)',
+  valineG: 'Valine (g)',
+  vitaminAMcg: 'Vitamin A (mcg)',
+  vitaminDMcg: 'Vitamin D (mcg)',
+  vitaminKMcg: 'Vitamin K (mcg)',
+  vitaminB12Mcg: 'B12, Cobalamin (mcg)',
+  folateMcg: 'Folate (mcg)',
+  vitaminB1Mg: 'B1, Thiamine (mg)',
+  vitaminB2Mg: 'B2, Riboflavin (mg)',
+  vitaminB3Mg: 'B3, Niacin (mg)',
+  vitaminB5Mg: 'B5, Pantothenic Acid (mg)',
+  vitaminB6Mg: 'B6, Pyridoxine (mg)',
+  vitaminCMg: 'Vitamin C (mg)',
+  vitaminEMg: 'Vitamin E (mg)',
+  calciumMg: 'Calcium (mg)',
+  copperMg: 'Copper (mg)',
+  ironMg: 'Iron (mg)',
+  magnesiumMg: 'Magnesium (mg)',
+  manganeseMg: 'Manganese (mg)',
+  phosphorusMg: 'Phosphorus (mg)',
+  potassiumMg: 'Potassium (mg)',
+  zincMg: 'Zinc (mg)',
+  seleniumMcg: 'Selenium (mcg)',
+  alcoholG: 'Alcohol (g)',
+  waterG: 'Water (g)',
+  caffeineMg: 'Caffeine (mg)',
+  cholesterolMg: 'Cholesterol (mg)',
+  cholineMg: 'Choline (mg)',
+};
+
+// Rounded as a food takes it, so that no food is left out for its salt: less
+// than 0.2 mg of sodium becomes 0 (draft — Ivan to confirm)
+const saltG = (sodiumMg: number) =>
+  roundTo((sodiumMg * 2.5) / 1000, NUTRIENT_PLACES);
 
 const RECIPES_SHEET = 'Recipes';
 const RECIPE_COLUMNS = {
@@ -79,6 +149,7 @@ export async function readCustomFoods(
     FOODS_SHEET,
     FOOD_COLUMNS,
     NOT_A_WORKBOOK,
+    NUTRIENT_HEADERS,
   );
   const unweighed = await readUnweighedRecipes(workbook);
 
@@ -92,6 +163,7 @@ export async function readCustomFoods(
       proteinG: readNumber(row.proteinG),
       fatG: readNumber(row.fatG),
       carbsG: readNumber(row.carbsG),
+      nutrients: readNutrients(row),
     };
     if (!isComplete(serving)) {
       return { name, serving: null };
@@ -106,6 +178,19 @@ export async function readCustomFoods(
       serving: { ...serving, grams, weightFromIngredients: true },
     };
   });
+}
+
+function readNutrients(
+  row: Readonly<Partial<Record<NutrientName, Cell>>>,
+): Nutrients {
+  const nutrients: Nutrients = {};
+  for (const name of NUTRIENT_NAMES) {
+    const cell = row[name];
+    const value = cell ? readNumber(cell) : null;
+    if (value === null) continue;
+    nutrients[name] = name === 'saltG' ? saltG(value) : value;
+  }
+  return nutrients;
 }
 
 /**
@@ -150,13 +235,18 @@ function gramsOf(ingredients: string): number {
   }, 0);
 }
 
-/** The cells of each row below the headers, by the names given to the columns. */
-async function readRows<Column extends string>(
+/**
+ * The cells of each row below the headers, by the names given to the columns.
+ *
+ * @param optional columns that the sheet may lack; their cells are then left out
+ */
+async function readRows<Column extends string, Optional extends string = never>(
   workbook: Workbook,
   sheet: string,
   headers: Readonly<Record<Column, string>>,
   unreadable: string,
-): Promise<Record<Column, Cell>[]> {
+  optional?: Readonly<Record<Optional, string>>,
+): Promise<(Record<Column, Cell> & Partial<Record<Optional, Cell>>)[]> {
   let data: SheetData;
   try {
     data = await readSheetData(workbook, sheet, unreadable);
@@ -167,8 +257,17 @@ async function readRows<Column extends string>(
   }
 
   const [headerRow = [], ...rows] = data;
-  const named = Object.entries<string>(headers);
-  const columns = findColumns(sheet, Object.values(headers), headerRow);
+  const named = [
+    ...Object.entries<string>(headers),
+    ...Object.entries<string>(optional ?? {}).filter(([, header]) =>
+      headerRow.includes(header),
+    ),
+  ];
+  const columns = findColumns(
+    sheet,
+    named.map(([, header]) => header),
+    headerRow,
+  );
   return rows.map((row, index) => {
     const cells = named.map(([name, header]): [string, Cell] => [
       name,
@@ -178,7 +277,8 @@ async function readRows<Column extends string>(
         place: `Sheet "${sheet}", row ${index + 2}, column "${header}"`,
       },
     ]);
-    return Object.fromEntries(cells) as Record<Column, Cell>;
+    return Object.fromEntries(cells) as Record<Column, Cell> &
+      Partial<Record<Optional, Cell>>;
   });
 }
 
