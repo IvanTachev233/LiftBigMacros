@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The 51 nutrients in the API (M4e)
+**Did:** M4e (done, the API only): an own food can have the 51 nutrients of ADR 0008, each optional, and recipes and log entries copy them like the macros. A name that isn't in the list and a value over a limit are refused with a message. A recipe says which of its sums lack an ingredient, and an entry of it keeps that. One new migration, tried on a database with a food, a recipe and entries of each kind. 1,302 unit and 479 e2e tests pass; lint and the build are clean.
+**Decision:** Claude's: a nutrient's name has its unit in it, such as `vitaminDMcg`; one without a value is not in the answer at all, so foods without any are answered as before; amounts have four decimal places, as with three the smallest value would become 0 in a few grams; servings and a recipe's ingredients are answered without nutrients, to keep the lists short; an entry has two columns for them, one for each kind, where ADR 0008 speaks of one in each table, as a recipe's copy also says which sums are incomplete (draft — Ivan to confirm)
+**Problem:** The API's checks only drop fields they don't know, so a wrong name would have been lost without a word. The food editor of today doesn't send nutrients, and saving a food replaces them all.
+**Fix:** The names are checked one by one. For the editor nothing changes until M4f, which has to be in use before the real import; `Plans.md` says so.
+**Learned:** When a save replaces everything, an app that doesn't know a new field takes it away (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the drafts and the food windows page. Then M8g and M4f.
+
 ## 2026-12-26 — All the reference's nutrients on foods (ADR 0008)
 **Did:** ADR 0008 is accepted with Option B in place of the label's four nutrients: 51 nutrients, listed there with their units, groups and limits. The food windows page, the spec and tasks M4e, M4f, M8a and M8g follow it. Nothing of this is built yet.
 **Decision:** Ivan's: all the nutrients of the reference; a window shows those with a value, the main ones first, and the others in a part that opens on a tap. Claude's: which four are the main ones, the groups, the limits, salt in place of sodium, no "net" carbs, no targets for them, and one `jsonb` column in place of 51 (draft — Ivan to confirm)

@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { NumericColumn } from '../common/numeric-column';
+import type { Nutrients } from './nutrients';
 import { OwnFoodServing } from './own-food-serving.entity';
 
 // A food the user entered. Log entries copy what they need from it, so it can
@@ -52,6 +53,11 @@ export class OwnFood {
 
   @NumericColumn(10, 6)
   carbsPer100g!: number;
+
+  // Only those with a value; empty when there are none. In one column, as they
+  // are only ever read and copied together (ADR 0008)
+  @Column({ type: 'jsonb', nullable: true })
+  nutrientsPer100g!: Nutrients | null;
 
   @OneToMany(() => OwnFoodServing, (serving) => serving.food)
   servings!: OwnFoodServing[];

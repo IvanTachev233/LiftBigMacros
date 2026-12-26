@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { NumericColumn } from '../common/numeric-column';
+import type { Nutrients } from '../foods/nutrients';
 import { OwnFood } from '../foods/own-food.entity';
 import { Recipe } from './recipe.entity';
 
@@ -60,4 +61,8 @@ export class RecipeIngredient {
 
   @NumericColumn(10, 6)
   carbsPer100g!: number;
+
+  // Empty when the food has none
+  @Column({ type: 'jsonb', nullable: true })
+  nutrientsPer100g!: Nutrients | null;
 }

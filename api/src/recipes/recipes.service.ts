@@ -6,7 +6,19 @@ import {
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { given } from '../common/has-exactly-one';
-import { foodCopy, noSuchFood, per100gOf } from '../foods/foods.service';
+import {
+  foodCopy,
+  noSuchFood,
+  per100gOf,
+  type WithNutrients,
+} from '../foods/foods.service';
+import {
+  nutrientsForGrams,
+  nutrientsOfPart,
+  sumOfNutrients,
+  type NutrientName,
+  type NutrientSums,
+} from '../foods/nutrients';
 import {
   sumOf,
   valuesForGrams,
@@ -24,6 +36,7 @@ export interface RecipeView {
   name: string;
   servings: number;
   cookedGrams: number | null;
+  /** Without nutrients: only their sums are shown */
   ingredients: ({
     id: string;
     foodId: string | null;
@@ -31,10 +44,15 @@ export interface RecipeView {
     grams: number;
   } & Values)[];
   /** Of the whole recipe: what its ingredients add to a day one by one */
-  totals: Values;
+  totals: Values & WithNutrients;
   /** These two are for showing only: an entry is worked out from the totals */
-  perServing: Values;
-  per100g: Values | null;
+  perServing: Values & WithNutrients;
+  per100g: (Values & WithNutrients) | null;
+  /**
+   * The nutrients some ingredient has no value for: their sums above are "at
+   * least". Left out when there are none
+   */
+  incompleteNutrients?: NutrientName[];
 }
 
 export const noSuchRecipe = () =>
@@ -215,9 +233,30 @@ const valuesOf = (ingredient: RecipeIngredient) =>
 export const totalsOf = (ingredients: RecipeIngredient[]): Values =>
   sumOf(ingredients.map(valuesOf));
 
+/** Its nutrients, summed in the same way; null when no ingredient has any */
+export const nutrientTotalsOf = (
+  ingredients: RecipeIngredient[],
+): NutrientSums | null =>
+  sumOfNutrients(
+    ingredients.map(({ nutrientsPer100g, grams }) =>
+      nutrientsForGrams(nutrientsPer100g, grams),
+    ),
+  );
+
+/** As answered: left out when no sum is incomplete */
+export const incompleteOf = (
+  sums: NutrientSums | null,
+): NutrientName[] | undefined =>
+  sums?.incomplete.length ? sums.incomplete : undefined;
+
 function toView(recipe: Recipe): RecipeView {
   const { id, name, servings, cookedGrams, ingredients } = recipe;
   const totals = totalsOf(ingredients);
+  const sums = nutrientTotalsOf(ingredients);
+  const partOf = (part: number, whole: number) => ({
+    ...valuesOfPart(totals, part, whole),
+    nutrients: nutrientsOfPart(sums?.nutrients, part, whole),
+  });
   return {
     id,
     name,
@@ -230,9 +269,9 @@ function toView(recipe: Recipe): RecipeView {
       grams: ingredient.grams,
       ...valuesOf(ingredient),
     })),
-    totals,
-    perServing: valuesOfPart(totals, 1, servings),
-    per100g:
-      cookedGrams === null ? null : valuesOfPart(totals, 100, cookedGrams),
+    totals: { ...totals, nutrients: sums?.nutrients },
+    perServing: partOf(1, servings),
+    per100g: cookedGrams === null ? null : partOf(100, cookedGrams),
+    incompleteNutrients: incompleteOf(sums),
   };
 }

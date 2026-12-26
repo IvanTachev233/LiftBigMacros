@@ -11,6 +11,7 @@ import {
 } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { NumericColumn } from '../common/numeric-column';
+import type { Nutrients, NutrientSums } from '../foods/nutrients';
 import { OwnFood } from '../foods/own-food.entity';
 import { Recipe } from '../recipes/recipe.entity';
 
@@ -27,12 +28,13 @@ const hoursAndMinutes: ValueTransformer = {
 };
 
 const RECIPE_COLUMNS = `"recipeId", "recipeServings", "recipeCookedGrams",
-  "recipeKcal", "recipeProteinG", "recipeFatG", "recipeCarbsG"`;
+  "recipeKcal", "recipeProteinG", "recipeFatG", "recipeCarbsG",
+  "recipeNutrients"`;
 
 // Which columns each kind fills. The link to a food or recipe may be empty, as
 // it can be deleted. A recipe has a weight exactly when it has a cooked weight,
-// and is logged by servings when it has none. A new kind is refused until it is
-// added here, with a migration.
+// and is logged by servings when it has none. A food or recipe may have no
+// nutrients. A new kind is refused until it is added here, with a migration.
 const COLUMNS_FIT_KIND = `
   ("kind" = 'FOOD'
     AND num_nulls("name", "grams",
@@ -44,13 +46,14 @@ const COLUMNS_FIT_KIND = `
     AND num_nonnulls("foodId", "grams",
       "servingName", "servingGrams", "servingCount",
       "kcalPer100g", "proteinPer100g", "fatPer100g", "carbsPer100g",
-      ${RECIPE_COLUMNS}) = 0)
+      "nutrientsPer100g", ${RECIPE_COLUMNS}) = 0)
   OR ("kind" = 'RECIPE'
     AND num_nulls("name", "recipeServings",
       "recipeKcal", "recipeProteinG", "recipeFatG", "recipeCarbsG",
       "proteinG", "fatG", "carbsG") = 0
     AND num_nonnulls("foodId", "servingName", "servingGrams",
-      "kcalPer100g", "proteinPer100g", "fatPer100g", "carbsPer100g") = 0
+      "kcalPer100g", "proteinPer100g", "fatPer100g", "carbsPer100g",
+      "nutrientsPer100g") = 0
     AND num_nonnulls("servingCount", "grams") > 0
     AND num_nulls("grams", "recipeCookedGrams") IN (0, 2))
 `
@@ -132,6 +135,10 @@ export class LogEntry {
   @NumericColumn(10, 6, { nullable: true })
   carbsPer100g!: number | null;
 
+  // Empty for a food without any, too
+  @Column({ type: 'jsonb', nullable: true })
+  nutrientsPer100g!: Nutrients | null;
+
   // Only a link; empty once the recipe is deleted. Indexed so that deleting a
   // recipe finds its entries
   @Index()
@@ -162,6 +169,10 @@ export class LogEntry {
 
   @NumericColumn(9, 1, { nullable: true })
   recipeCarbsG!: number | null;
+
+  // Empty for a recipe without any, too
+  @Column({ type: 'jsonb', nullable: true })
+  recipeNutrients!: NutrientSums | null;
 
   // What the entry adds to its day, whatever its kind. A quick add's macros
   // are empty when they weren't given

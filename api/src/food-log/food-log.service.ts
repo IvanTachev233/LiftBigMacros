@@ -11,7 +11,13 @@ import {
   noSuchFood,
   per100gOf,
   type Per100gColumns,
+  type WithNutrients,
 } from '../foods/foods.service';
+import {
+  nutrientsForGrams,
+  nutrientsOfPart,
+  type NutrientName,
+} from '../foods/nutrients';
 import {
   roundTo,
   sumOf,
@@ -24,7 +30,12 @@ import { OwnFoodServing } from '../foods/own-food-serving.entity';
 import { OwnFood } from '../foods/own-food.entity';
 import { RecipeIngredient } from '../recipes/recipe-ingredient.entity';
 import { Recipe } from '../recipes/recipe.entity';
-import { noSuchRecipe, totalsOf } from '../recipes/recipes.service';
+import {
+  incompleteOf,
+  noSuchRecipe,
+  nutrientTotalsOf,
+  totalsOf,
+} from '../recipes/recipes.service';
 import { LogDay } from './log-day.entity';
 import {
   MAX_ENTRY_GRAMS,
@@ -39,7 +50,7 @@ import {
 import { LogEntry, LogEntryKind } from './log-entry.entity';
 
 /** An entry as the API answers it */
-export interface EntryView extends PartialValues {
+export interface EntryView extends PartialValues, WithNutrients {
   id: string;
   date: CalendarDate;
   time: string;
@@ -56,6 +67,8 @@ export interface EntryView extends PartialValues {
     /** How many were logged; null when it was weighed */
     servingCount: number | null;
   } | null;
+  /** Of a recipe: the nutrients that are "at least", as RecipeView has them */
+  incompleteNutrients?: NutrientName[];
 }
 
 export interface DayView {
@@ -150,9 +163,10 @@ export class FoodLogService {
         lock: { mode: 'pessimistic_read' },
       });
       if (!recipe) throw noSuchRecipe();
-      const totals = totalsOf(
-        await manager.findBy(RecipeIngredient, { recipeId: recipe.id }),
-      );
+      const ingredients = await manager.findBy(RecipeIngredient, {
+        recipeId: recipe.id,
+      });
+      const totals = totalsOf(ingredients);
       const copy: RecipeCopy = {
         recipeServings: recipe.servings,
         recipeCookedGrams: recipe.cookedGrams,
@@ -168,6 +182,7 @@ export class FoodLogService {
         kind: LogEntryKind.RECIPE,
         name: recipe.name,
         recipeId: recipe.id,
+        recipeNutrients: nutrientTotalsOf(ingredients),
         ...copy,
         ...recipeAmount(copy, dto),
       });
@@ -373,6 +388,29 @@ function changedAmount(
   return served(copy, entry.servingName, entry.servingGrams, servingCount);
 }
 
+/**
+ * The nutrients of the entry's amount, worked out from its own copy each time,
+ * so that another amount changes them too
+ */
+function nutrientsOf(
+  entry: LogEntry,
+): Pick<EntryView, 'nutrients' | 'incompleteNutrients'> {
+  const { grams, servingCount, recipeNutrients } = entry;
+  if (!recipeNutrients) {
+    // An entry with a copy of a food always has its weight
+    return { nutrients: nutrientsForGrams(entry.nutrientsPer100g, grams!) };
+  }
+  // As recipeAmount: by servings, or else by the cooked weight
+  const [part, whole] =
+    servingCount === null
+      ? [grams!, entry.recipeCookedGrams!]
+      : [servingCount, entry.recipeServings!];
+  return {
+    nutrients: nutrientsOfPart(recipeNutrients.nutrients, part, whole),
+    incompleteNutrients: incompleteOf(recipeNutrients),
+  };
+}
+
 function toView(entry: LogEntry): EntryView {
   const { servingName, servingGrams, servingCount, recipeServings } = entry;
   return {
@@ -400,5 +438,6 @@ function toView(entry: LogEntry): EntryView {
     proteinG: entry.proteinG,
     fatG: entry.fatG,
     carbsG: entry.carbsG,
+    ...nutrientsOf(entry),
   };
 }
