@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The check-in suggests while the estimate is updating
+**Did:** Recorded Ivan's answer to the question open since 2026-12-24, in the spec and the plan. No code changed, as M6b was built that way.
+**Decision:** Ivan's: the weekly check-in suggests calories while the estimate is updating too, and not only once it is confident.
+**Problem:** none
+**Fix:** none
+**Learned:** none
+**Next:** Ivan: review and merge M6b, and confirm the other drafts under "Weekly check-in" in the spec.
+
 ## 2026-12-26 — The weekly check-in in the API (M6b)
 **Did:** M6b (done, the API only): the check-in of the last Monday-to-Sunday week shows its days, the progress against the plan, and suggested calories or the reasons for none. Accepting writes the targets from that day on, and declining only closes the check-in. At the target weight it proposes to maintain. One new migration, for the answers and for the warning lines a goal was accepted with. 1,539 unit and 576 e2e tests pass, 40 and 24 of them new; lint, the build and the schema drift check are clean. The check-in's e2e tests also passed with the clock set to each weekday and to January.
 **Decision:** Claude's: nothing about a check-in is stored but its answer, so it always shows the week as it is logged now; accepting sends back what the user saw, and is refused when that has changed; it suggests while the estimate is updating too, as the plan names only the pause as a reason against it; progress counts from the first goal when that came in the middle of the week, so that plan and result are about the same days (draft — Ivan to confirm)
