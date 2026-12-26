@@ -1,4 +1,5 @@
-import { readCustomFoods } from './custom-foods-reader';
+import { NUTRIENT_NAMES, NUTRIENTS } from '../foods/nutrients';
+import { NUTRIENT_HEADERS, readCustomFoods } from './custom-foods-reader';
 import { ExportLayoutError } from './export-reader';
 import {
   buildCustomFoods,
@@ -29,6 +30,7 @@ const STEW_SERVING = {
   fatG: 11,
   carbsG: 62,
   proteinG: 27,
+  nutrients: { fibreG: 14.5 },
   weightFromIngredients: false,
 };
 
@@ -49,6 +51,7 @@ const STEW_RECIPE = {
 const RECIPE_COLUMNS = RECIPES_COLUMNS.slice(0, 4);
 
 const NEEDED_COLUMNS = CUSTOM_FOODS_COLUMNS.slice(0, 8);
+const NUTRIENT_COLUMNS = CUSTOM_FOODS_COLUMNS.slice(8);
 
 /** The message for a file that must not read. */
 async function refused(file: Buffer): Promise<string> {
@@ -107,6 +110,127 @@ describe('readCustomFoods', () => {
 
   it('reads a sheet with headers and no foods as no foods', async () => {
     expect(await readCustomFoods(buildCustomFoods([]))).toEqual([]);
+  });
+
+  describe('the nutrients', () => {
+    const nutrientsOf = async (
+      cells: object,
+      columns: readonly string[] = CUSTOM_FOODS_COLUMNS,
+    ) => {
+      const [{ serving }] = await readCustomFoods(
+        buildCustomFoods([{ ...STEW, 'Fiber (g)': null, ...cells }], {
+          columns,
+        }),
+      );
+      return serving?.nutrients;
+    };
+
+    it('are each read from their own column', async () => {
+      // 1, 2, 3 and so on, in the order of the columns
+      const cells = Object.fromEntries(
+        NUTRIENT_COLUMNS.map((column, i) => [column, i + 1]),
+      );
+
+      expect(await nutrientsOf(cells)).toEqual({
+        alcoholG: 1,
+        vitaminB12Mcg: 2,
+        vitaminB1Mg: 3,
+        vitaminB2Mg: 4,
+        vitaminB3Mg: 5,
+        vitaminB5Mg: 6,
+        vitaminB6Mg: 7,
+        caffeineMg: 8,
+        calciumMg: 9,
+        cholesterolMg: 10,
+        cholineMg: 11,
+        copperMg: 12,
+        cysteineG: 13,
+        monounsaturatedFatG: 14,
+        polyunsaturatedFatG: 15,
+        saturatedFatG: 16,
+        transFatG: 17,
+        fibreG: 18,
+        folateMcg: 19,
+        histidineG: 20,
+        ironMg: 21,
+        isoleucineG: 22,
+        leucineG: 23,
+        lysineG: 24,
+        magnesiumMg: 25,
+        manganeseMg: 26,
+        methionineG: 27,
+        omega3AlaG: 28,
+        omega3DhaG: 29,
+        omega3EpaG: 30,
+        omega3G: 31,
+        omega6G: 32,
+        phenylalanineG: 33,
+        phosphorusMg: 34,
+        potassiumMg: 35,
+        seleniumMcg: 36,
+        // 37 mg of sodium
+        saltG: 0.093,
+        starchG: 38,
+        sugarsG: 39,
+        addedSugarsG: 40,
+        threonineG: 41,
+        tryptophanG: 42,
+        tyrosineG: 43,
+        valineG: 44,
+        vitaminAMcg: 45,
+        vitaminCMg: 46,
+        vitaminDMcg: 47,
+        vitaminEMg: 48,
+        vitaminKMcg: 49,
+        waterG: 50,
+        zincMg: 51,
+      });
+    });
+
+    it.each(NUTRIENT_NAMES)('have %s in the unit of its column', (name) => {
+      const unit = /\((\w+)\)$/.exec(NUTRIENT_HEADERS[name])?.[1];
+
+      expect(unit).toBe(name === 'saltG' ? 'mg' : NUTRIENTS[name].unit);
+    });
+
+    it('leave out an empty cell and keep a 0', async () => {
+      expect(
+        await nutrientsOf({ 'Fiber (g)': 0, 'Sodium (mg)': 0, 'Iron (mg)': 1 }),
+      ).toEqual({ fibreG: 0, saltG: 0, ironMg: 1 });
+      expect(await nutrientsOf({})).toEqual({});
+    });
+
+    it.each([
+      [400, 1],
+      [1234.5, 3.086],
+      [0.2, 0.001],
+    ])('have %d mg of sodium as %d g of salt', async (sodium, saltG) => {
+      expect(await nutrientsOf({ 'Sodium (mg)': sodium })).toEqual({ saltG });
+    });
+
+    it('are unknown where the file has no column for them', async () => {
+      const cells = { 'Fiber (g)': 3, 'Iron (mg)': 1 };
+
+      expect(await nutrientsOf(cells, NEEDED_COLUMNS)).toEqual({});
+      expect(
+        await nutrientsOf(cells, [...NEEDED_COLUMNS, 'Iron (mg)']),
+      ).toEqual({ ironMg: 1 });
+    });
+
+    it('have a wrong cell and a column that is there twice named', async () => {
+      expect(
+        await refused(buildCustomFoods([{ ...STEW, 'Iron (mg)': 'some' }])),
+      ).toBe(
+        'Sheet "Custom Foods", row 2, column "Iron (mg)": expected a number, found "some".',
+      );
+      expect(
+        await refused(
+          buildCustomFoods([STEW], {
+            columns: [...CUSTOM_FOODS_COLUMNS, 'Iron (mg)'],
+          }),
+        ),
+      ).toBe('More than once in the "Custom Foods" sheet: column "Iron (mg)".');
+    });
   });
 
   describe('the weight of a recipe', () => {
