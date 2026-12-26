@@ -50,7 +50,7 @@ describe('Opening the app without body data', () => {
     await settle();
   };
 
-  for (const path of ['/', '/log', '/trends', '/trends/weight', '/library', '/library/foods/new', '/more', '/setup']) {
+  for (const path of ['/', '/log', '/nutrition', '/charts/weight-trend', '/library', '/library/foods/new', '/more', '/setup']) {
     it(`takes the user from ${path} to the setup screen, without a tab bar`, async () => {
       await openWithout(path);
       expect(url()).toBe('/setup');
@@ -59,9 +59,9 @@ describe('Opening the app without body data', () => {
     });
   }
 
-  it('keeps every page closed until it is saved, then opens Log and the rest', async () => {
+  it('keeps every page closed until it is saved, then opens the Dashboard and the rest', async () => {
     await openWithout('/log');
-    for (const path of ['/trends', '/trends/weight', '/log', '/more', '/library']) {
+    for (const path of ['/nutrition', '/charts/weight-trend', '/log', '/more', '/library']) {
       await open(path);
       expect(url()).withContext(path).toBe('/setup');
     }
@@ -71,13 +71,13 @@ describe('Opening the app without body data', () => {
     page().click('app-setup .activity-level [role="radio"]');
     page().click('app-setup .btn-primary');
     const req = expectBodyData(http, 'PUT');
-    await open('/trends');
+    await open('/nutrition');
     expect(url()).toBe('/setup');
     req.flush(BODY_DATA);
     await settle();
-    expect(url()).toBe('/log');
-    await open('/trends');
-    expect(url()).toBe('/trends');
+    expect(url()).toBe('/dashboard');
+    await open('/nutrition');
+    expect(url()).toBe('/nutrition');
     expect(isAsked()).toBeFalse();
   });
 
@@ -113,16 +113,16 @@ describe('Opening the app without body data', () => {
     expectBodyData(http).error(new ProgressEvent('offline'));
     await open('/library');
     expectBodyData(http).flush(BODY_DATA);
-    await open('/trends');
+    await open('/nutrition');
     expect(isAsked()).toBeFalse();
-    expect(url()).toBe('/trends');
+    expect(url()).toBe('/nutrition');
   });
 
   it('finds out on the next tab, when it was opened without a connection', async () => {
     signIn();
     await open('/log');
     expectBodyData(http).error(new ProgressEvent('offline'));
-    await open('/trends');
+    await open('/nutrition');
     expectBodyData(http).flush({}, NO_BODY_DATA);
     await settle();
     expect(url()).toBe('/setup');
@@ -141,7 +141,7 @@ describe('Opening the app without body data', () => {
       await new Promise((resolve) => setTimeout(resolve));
     };
 
-    it('waits for the answer, so that Log is not shown first', async () => {
+    it('waits for the answer, so that the Dashboard is not shown first', async () => {
       await logIn();
       expect(url()).toBe('/login');
       expectBodyData(http).flush({}, NO_BODY_DATA);
@@ -149,11 +149,11 @@ describe('Opening the app without body data', () => {
       expect(url()).toBe('/setup');
     });
 
-    it('opens Log when the answer fails', async () => {
+    it('opens the Dashboard when the answer fails', async () => {
       await logIn();
       expectBodyData(http).error(new ProgressEvent('offline'));
       await settle();
-      expect(url()).toBe('/log');
+      expect(url()).toBe('/dashboard');
     });
 
     it('gives up waiting after 5 seconds', fakeAsync(() => {
@@ -183,6 +183,6 @@ describe('Opening the app without body data', () => {
     await open('/setup');
     expectBodyData(http).flush(BODY_DATA);
     await settle();
-    expect(url()).toBe('/log');
+    expect(url()).toBe('/dashboard');
   });
 });

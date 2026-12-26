@@ -118,8 +118,8 @@ describe('A new food from the add flow', () => {
 
   it('stays away when the user went elsewhere', async () => {
     await openEditor();
-    await TestBed.inject(Router).navigateByUrl('/trends');
-    await until('Trends', () => el('app-trends'));
+    await TestBed.inject(Router).navigateByUrl('/nutrition');
+    await until('Nutrition', () => el('app-nutrition'));
     await TestBed.inject(Router).navigateByUrl('/log');
     await until('the Log tab', () => !el('app-log')!.classList.contains('ion-page-hidden'));
     await new Promise((resolve) => setTimeout(resolve, 100));

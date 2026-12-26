@@ -12,7 +12,11 @@ export interface GoalDay {
   plannedKg: number;
 }
 
-/** Trend weight over the dashed line of where the goal had it, with a legend */
+/**
+ * Trend weight over the dashed line of where the goal had it. For a goal that
+ * still holds, `target` is where that line is to end: today gets a dot, and the
+ * target a ring.
+ */
 @Component({
   selector: 'app-goal-chart',
   template: `
@@ -26,42 +30,11 @@ export interface GoalDay {
         [options]="config().options"
       ></canvas>
     </div>
-    <ul class="legend">
-      <li><span class="key" aria-hidden="true"></span>Trend weight</li>
-      <li><span class="key planned" aria-hidden="true"></span>Planned</li>
-    </ul>
   `,
   styles: `
-    :host {
-      display: block;
-    }
-
     .chart {
       position: relative;
       height: 202px;
-    }
-
-    .legend {
-      display: flex;
-      justify-content: center;
-      gap: 24px;
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-      font-size: var(--fs-caption);
-      color: var(--text-2);
-    }
-
-    .key {
-      display: inline-block;
-      width: 18px;
-      margin-inline-end: 8px;
-      border-top: 3px solid var(--text);
-      vertical-align: middle;
-
-      &.planned {
-        border-top: 2px dashed var(--text-2);
-      }
     }
   `,
   standalone: true,
@@ -77,6 +50,7 @@ export class GoalChartComponent {
 
   /** At least one, in date order */
   readonly days = input.required<GoalDay[]>();
+  readonly target = input<{ date: string; kg: number } | null>(null);
 
   private ends = computed(() => {
     const days = this.days();
@@ -97,7 +71,11 @@ export class GoalChartComponent {
     const colours = chartColours();
     const days = this.days();
     const { first, last } = this.ends();
-    const weights = days.map(({ trendKg }) => trendKg).concat(days.map(({ plannedKg }) => plannedKg));
+    const target = this.target();
+    const weights = days
+      .map(({ trendKg }) => trendKg)
+      .concat(days.map(({ plannedKg }) => plannedKg))
+      .concat(target ? [target.kg] : []);
     const line = (label: string, of: (day: GoalDay) => number, colour: string) => ({
       label,
       data: days.map((day) => ({ x: at(day.date), y: of(day) })),
@@ -105,18 +83,27 @@ export class GoalChartComponent {
       backgroundColor: colour,
       pointRadius: 0,
     });
+    const planned = line('Planned', ({ plannedKg }) => plannedKg, colours.label);
     return {
       data: {
         // The first is drawn on top
         datasets: [
           {
             ...line('Trend', ({ trendKg }) => trendKg, colours.text),
-            borderWidth: 3,
+            borderWidth: 3.25,
+            pointRadius: days.map((day) => (target && day === last ? 5 : 0)),
+            clip: 6,
           },
           {
-            ...line('Planned', ({ plannedKg }) => plannedKg, colours.label),
-            borderWidth: 1.75,
+            ...planned,
+            data: target ? [...planned.data, { x: at(target.date), y: target.kg }] : planned.data,
+            borderWidth: 2,
             borderDash: [5, 5],
+            pointRadius: [...days.map(() => 0), 4.5],
+            pointBackgroundColor: colours.page,
+            pointBorderColor: colours.text,
+            pointBorderWidth: 2,
+            clip: 6,
           },
         ],
       },
@@ -126,7 +113,7 @@ export class GoalChartComponent {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: dateScale(first.date, last.date, colours),
+          x: dateScale(first.date, target?.date ?? last.date, colours),
           y: valueScale(Math.min(...weights) - 0.2, Math.max(...weights) + 0.2, colours, {
             precision: 1,
             callback: (value) => weightText(Number(value)),

@@ -86,7 +86,7 @@ describe('LoginPage', () => {
     expect(page.submitButton()?.disabled).toBeFalse();
   });
 
-  it('sends the trimmed address and the password as typed; success stores the session and opens Log', async () => {
+  it('sends the trimmed address and the password as typed; success stores the session and opens the Dashboard', async () => {
     await open();
     const written = recordStorageWrites();
     const token = fakeToken();
@@ -97,7 +97,7 @@ describe('LoginPage', () => {
     expect(localStorage.getItem('access_token')).toBe(token);
     expect(localStorage.getItem('refresh_token')).toBe('r1');
     expect(TestBed.inject(AuthService).hasSession()).toBeTrue();
-    expect(navigateByUrl).toHaveBeenCalledOnceWith('/log', { replaceUrl: true });
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
     expect(written()).not.toContain('my secret');
   });
 
@@ -215,7 +215,7 @@ describe('LoginPage', () => {
       http
         .expectOne(loginUrl)
         .flush({ access_token: fakeToken(), refresh_token: 'r1', user: { id: 'u1', email: 'jane@example.com' } });
-      expect(navigateByUrl).toHaveBeenCalledOnceWith('/log', { replaceUrl: true });
+      expect(navigateByUrl).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
     });
 
     it('offers the reset link only for this refusal', async () => {

@@ -1,0 +1,30 @@
+<app-tab-header title="Dashboard" />
+
+<ion-content class="screen-tab" [fullscreen]="true">
+  <app-large-title title="Dashboard">
+    <button slot="end" type="button" class="edit" aria-label="Edit Dashboard" [disabled]="!loaded()" (click)="edit()">
+      Edit
+    </button>
+  </app-large-title>
+
+  <app-load-state [error]="error()" [loading]="!loaded()" what="your Dashboard" (retry)="load()" />
+  <app-today-card [data]="data()" />
+
+  @if (loaded()) {
+    @for (group of groups(); track group.id) {
+      <section class="card-group" [attr.aria-labelledby]="'group-' + group.id">
+        <div class="group-head">
+          <h2 [id]="'group-' + group.id">{{ groupName(group.id) }}</h2>
+          @if (group.id === 'nutrition') {
+            <a routerLink="/nutrition" aria-label="See all nutrition">See all</a>
+          }
+        </div>
+        <div class="cards">
+          @for (card of group.cards; track card) {
+            <app-dash-card [title]="cardTitle(card)" [view]="cardView(card, data())" />
+          }
+        </div>
+      </section>
+    }
+  }
+</ion-content>

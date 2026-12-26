@@ -1,0 +1,29 @@
+.heading-section {
+  margin: 26px 0 10px;
+}
+
+.month {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.weigh-in {
+  --background: var(--surface);
+  --padding-start: 16px;
+  --inner-padding-end: 16px;
+  --min-height: 56px;
+
+  .num {
+    font-size: var(--fs-num-row);
+  }
+}
+
+.day {
+  flex: 1;
+  font-size: var(--fs-body);
+}
+
+.show-earlier {
+  margin-top: 14px;
+}

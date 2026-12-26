@@ -14,79 +14,40 @@ import { ThemeService } from '../../core/theme.service';
 import { shortDate } from '../log/days';
 import { ChartColours, at, chartColours, dateScale, dayTooltip, valueScale } from './date-chart';
 import { STATE_NAMES, kcalText, rangeText } from './estimate-text';
-import { StateMarkerComponent } from './state-marker.component';
 
-/** A month has one for each day; more would run into each other on a phone (draft — Ivan to confirm) */
-const MAX_MARKERS = 31;
+/** As many as the design has; more would run into each other on a phone */
+const MAX_MARKERS = 14;
 /** Left free above and below the range (draft — Ivan to confirm) */
 const ROOM_KCAL = 50;
-/** How much of the accent the band has, as the last two digits of its colour */
-const BAND_ALPHA = '38';
-
-/** How a state is drawn (Ivan, 2026-12-24); StateMarkerComponent draws the same in CSS */
-function markerOf(state: EstimateState, { label, page, accent }: ChartColours) {
+/** How a state is drawn (Ivan's design, 2026-12-26); StateMarkerComponent draws the same in CSS */
+function markerOf(state: EstimateState, { page, accent }: ChartColours) {
   switch (state) {
     case 'ON_PAUSE':
       // Chart.js draws a square smaller than a circle of the same radius
-      return { shape: 'rect', fill: label, outline: label, radius: 4.5 };
+      return { shape: 'rect', fill: page, radius: 5.5 };
     case 'UPDATING':
-      return { shape: 'circle', fill: page, outline: label, radius: 3.5 };
+      return { shape: 'circle', fill: page, radius: 4 };
     case 'CONFIDENT':
-      return { shape: 'circle', fill: accent, outline: accent, radius: 3.5 };
+      return { shape: 'circle', fill: accent, radius: 4 };
   }
 }
 
-/** Daily expenditure over the band of its range, each state with its marker, and a legend. A touch shows a day's figures */
+/** Daily expenditure over the band of its range, each state with its marker. A touch shows a day's figures */
 @Component({
   selector: 'app-expenditure-chart',
   template: `
     <div class="chart">
       <canvas baseChart type="line" role="img" [attr.aria-label]="label()" [data]="config().data" [options]="config().options"></canvas>
     </div>
-    <ul class="legend">
-      @for (state of states; track state) {
-        <li><app-state-marker [state]="state" />{{ stateNames[state] }}</li>
-      }
-      <li><span class="band" aria-hidden="true"></span>Range</li>
-    </ul>
   `,
   styles: `
-    :host {
-      display: block;
-    }
-
     .chart {
       position: relative;
-      height: 240px;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px 16px;
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-      font-size: var(--fs-caption);
-      color: var(--text-2);
-
-      li {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-    }
-
-    .band {
-      width: 18px;
-      height: 10px;
-      background: var(--accent-text);
-      opacity: 0.22;
+      height: 202px;
     }
   `,
   standalone: true,
-  imports: [BaseChartDirective, StateMarkerComponent],
+  imports: [BaseChartDirective],
   providers: [provideCharts({ registerables: [LineController, LineElement, PointElement, LinearScale, Filler, Tooltip] })],
 })
 export class ExpenditureChartComponent {
@@ -96,9 +57,6 @@ export class ExpenditureChartComponent {
   readonly days = input.required<ExpenditureDay[]>();
   readonly from = input.required<string>();
   readonly to = input.required<string>();
-
-  protected readonly states: EstimateState[] = ['ON_PAUSE', 'UPDATING', 'CONFIDENT'];
-  protected readonly stateNames = STATE_NAMES;
 
   protected readonly label = computed(() => {
     const days = this.days();
@@ -135,15 +93,15 @@ export class ExpenditureChartComponent {
             borderWidth: 2.5,
             pointStyle: markers.map(({ shape }) => shape),
             pointBackgroundColor: markers.map(({ fill }) => fill),
-            pointBorderColor: markers.map(({ outline }) => outline),
-            pointBorderWidth: 1.5,
+            pointBorderColor: accent,
+            pointBorderWidth: 2.25,
             pointRadius: markers.map(({ radius }, i) => (isMarked(i) ? radius : 0)),
             pointHoverRadius: 6,
             // Whole at the edges too, where today's is
             clip: 6,
           },
           // Down to the one after it
-          { label: 'High', data: line(({ highKcal }) => highKcal), fill: '+1', backgroundColor: accent + BAND_ALPHA, ...edge },
+          { label: 'High', data: line(({ highKcal }) => highKcal), fill: '+1', backgroundColor: colours.range, ...edge },
           { label: 'Low', data: line(({ lowKcal }) => lowKcal), ...edge },
         ],
       },

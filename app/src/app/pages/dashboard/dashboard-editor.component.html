@@ -1,0 +1,107 @@
+<ion-content class="screen-tab" [class.dragging]="drag() || groupDrag()">
+  <h1>Edit Dashboard</h1>
+  <p class="how">Drag by the handle, or move from the menu.</p>
+  @if (error()) {
+    <p class="save-error field-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (groupDrag(); as moving) {
+    <div class="rows">
+      @for (group of layout(); track group.id) {
+        <div class="group-row" [class.gap]="group.id === moving.id" [attr.data-row]="group.id">
+          @if (group.id !== moving.id) {
+            <ion-icon name="drag-handle" aria-hidden="true"></ion-icon>
+            <span class="group-name">{{ groupName(group.id) }}</span>&ngsp;
+            <span class="text-secondary">{{ countText(group.cards.length) }}</span>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    @for (group of layout(); track group.id) {
+      <section [attr.data-group]="group.id" [attr.aria-label]="groupName(group.id)">
+        <div class="group-head">
+          <button
+            type="button"
+            class="handle"
+            [attr.aria-label]="'Drag the group ' + groupName(group.id)"
+            (pointerdown)="grabGroup(group.id, $event)"
+          >
+            <ion-icon name="drag-handle" aria-hidden="true"></ion-icon>
+          </button>
+          <h2>{{ groupName(group.id) }}</h2>
+          <button
+            type="button"
+            class="menu"
+            [attr.aria-label]="'Menu for the group ' + groupName(group.id)"
+            (click)="openGroupMenu(group.id)"
+          >
+            <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="cards">
+          @for (card of group.cards; track card) {
+            <div class="slot" [class.gap]="card === drag()?.id" [attr.data-slot]="card">
+              @if (card !== drag()?.id) {
+                <app-dash-card editing [title]="cardTitle(card)" [view]="cardView(card, data)">
+                  <div class="card-buttons">
+                    <button
+                      type="button"
+                      class="handle"
+                      [attr.aria-label]="'Drag ' + cardTitle(card)"
+                      (pointerdown)="grabCard(card, $event)"
+                    >
+                      <ion-icon name="drag-handle" aria-hidden="true"></ion-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="menu"
+                      [attr.aria-label]="'Menu for ' + cardTitle(card)"
+                      (click)="openCardMenu(card)"
+                    >
+                      <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+                    </button>
+                    <button type="button" class="remove" [attr.aria-label]="'Remove ' + cardTitle(card)" (click)="remove(card)">
+                      <ion-icon name="remove-circle-outline" aria-hidden="true"></ion-icon>
+                    </button>
+                  </div>
+                </app-dash-card>
+              }
+            </div>
+          }
+        </div>
+        @if (!group.cards.length) {
+          <p class="no-cards">No cards. Drop one here.</p>
+        }
+      </section>
+    }
+    <ion-button class="reset btn-text muted" expand="block" fill="clear" (click)="toDefault()">
+      Reset to default
+    </ion-button>
+  }
+</ion-content>
+
+<ion-footer class="action-bar ion-no-border">
+  <ion-button class="add-card btn-secondary" expand="block" [disabled]="saving()" (click)="addCards()">Add card</ion-button>
+  <ion-button class="done btn-primary" expand="block" [disabled]="saving()" (click)="done()">Done</ion-button>
+</ion-footer>
+
+@if (drag(); as moving) {
+  <app-dash-card
+    class="floating"
+    editing
+    aria-hidden="true"
+    [title]="cardTitle(moving.id)"
+    [view]="cardView(moving.id, data)"
+    [style.left.px]="moving.x"
+    [style.top.px]="moving.y"
+    [style.width.px]="moving.width"
+  />
+}
+@if (groupDrag(); as moving) {
+  <div class="floating group-row" aria-hidden="true" [style.top.px]="moving.y">
+    <ion-icon name="drag-handle"></ion-icon>
+    <span class="group-name">{{ groupName(moving.id) }}</span>&ngsp;
+    <span class="text-secondary">{{ countText(moving.cards) }}</span>
+  </div>
+}

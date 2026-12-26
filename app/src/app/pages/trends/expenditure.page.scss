@@ -1,49 +1,44 @@
-.load-error {
-  margin-bottom: 16px;
-}
-
-.figures {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 32px;
-}
-
-.figure {
-  margin: 0;
-  color: var(--text-2);
-
-  .num {
-    font-size: var(--fs-num-large);
-    font-weight: 600;
-    line-height: calc(46 / 34);
-    color: var(--text);
-  }
-
-  // Next to the estimate also on a narrow phone
-  &.range .num {
-    font-size: var(--fs-num-card);
-  }
-}
-
-.figure-name {
-  display: block;
-  font-size: var(--fs-caption);
-}
-
 .state {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 0 4px;
-  font-size: var(--fs-body);
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px 16px;
+
+  app-state-marker {
+    margin-top: 3px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .state-meaning {
+    margin-top: 2px;
+  }
+
+  .state-range {
+    margin-top: 4px;
+
+    .num {
+      font-size: var(--fs-num-inline);
+      font-weight: 600;
+      color: var(--text);
+    }
+  }
+}
+
+.state-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+
+  .num {
+    font-size: var(--fs-num-row);
+  }
+}
+
+.state-name {
   font-weight: 600;
-}
-
-.state-meaning {
-  margin: 0;
-}
-
-.period {
-  margin: 20px 0 12px;
+  line-height: calc(22 / 15);
 }

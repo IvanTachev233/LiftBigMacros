@@ -29,6 +29,7 @@ import { DateSheetComponent } from './date-sheet.component';
 import { FIRST_DATE, LAST_DATE, addDays, dayTitle, fullDate, mondayOf, weekFrom } from './days';
 import { EntryRowComponent } from './entry-row.component';
 import { FoodWindowComponent } from './food-window.component';
+import { LogOpenerService } from './log-opener.service';
 import { TotalsBarComponent } from './totals-bar.component';
 
 // Above the app's own handling of Android's back button (1), below open menus and sheets (99 and 100)
@@ -60,6 +61,7 @@ export class LogPage {
   private notices = inject(NoticeService);
   private weighInActions = inject(WeighInActionsService);
   private copyActions = inject(CopyActionsService);
+  private opener = inject(LogOpenerService);
   private platform = inject(Platform);
   private actionSheetController = inject(ActionSheetController);
   private navController = inject(NavController);
@@ -154,7 +156,11 @@ export class LogPage {
   }
 
   ionViewWillEnter() {
-    this.comeBack();
+    const asked = this.opener.take();
+    // From the Dashboard it is about today, whichever day was shown last
+    if (asked && !this.adding) this.showToday();
+    else this.comeBack();
+    if (asked?.addFood) this.addFood();
   }
 
   ionViewWillLeave() {

@@ -1,0 +1,46 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">Scale weight</ion-title>
+    <ion-buttons slot="end">
+      <ion-button class="add-weigh-in btn-text" fill="clear" aria-label="Add weigh-in" (click)="actions.add()">Add</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  <app-load-state [error]="error()" [loading]="loading()" what="your weigh-ins" (retry)="load()" />
+  @if (chart(); as chart) {
+    <app-chart-figures [figures]="chart.figures" [dates]="chart.period" />
+    <app-weight-chart scaleOnly [days]="chart.days" [from]="chart.from" [to]="chart.to" />
+    <app-range-segment [(range)]="range" />
+    <app-chart-legend [items]="chart.legend" />
+  }
+
+  @for (month of shownMonths(); track month.name) {
+    <h2 class="heading-section">{{ month.name }}</h2>
+    <div class="month list-divided">
+      @for (row of month.rows; track row.weighIn.date) {
+        <app-swipe-delete-row
+          [label]="'Delete the weigh-in of ' + fullDate(row.weighIn.date)"
+          (delete)="actions.delete(row.weighIn)"
+        >
+          <ion-item class="weigh-in" button lines="none" [detail]="false" (click)="actions.edit(row.weighIn)">
+            <span class="day">{{ row.day }}</span>&ngsp;
+            <span class="with-unit"><span class="num">{{ weightText(row.weighIn.weightKg) }}</span> kg</span>
+          </ion-item>
+        </app-swipe-delete-row>
+      }
+    </div>
+  }
+  @if (hasEarlier()) {
+    <ion-button class="show-earlier btn-text muted" expand="block" fill="clear" (click)="showEarlier()">
+      Show earlier
+    </ion-button>
+  }
+  @if (weighIns()?.length === 0) {
+    <p class="empty-note text-secondary">No weigh-ins yet. Tap Add to enter your first.</p>
+  }
+</ion-content>

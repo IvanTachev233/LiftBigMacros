@@ -178,6 +178,6 @@ describe('SetupPage', () => {
     auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
     page.fill({});
     expect(page.el('form')).toBeNull();
-    expect(navigateRoot).toHaveBeenCalledOnceWith('/log');
+    expect(navigateRoot).toHaveBeenCalledOnceWith('/dashboard');
   });
 });

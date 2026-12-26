@@ -10,13 +10,14 @@ describe('TabsPage', () => {
     return fixture.nativeElement;
   }
 
-  it('has Log, Library, Plan and More, in that order, until Dashboard is built', () => {
+  it('has Dashboard, Log, Library, Plan and More, in that order', () => {
     const tabs = Array.from(create().querySelectorAll('ion-tab-bar ion-tab-button')).map((b) => ({
       tab: b.getAttribute('tab'),
       icon: b.querySelector('ion-icon')?.getAttribute('name'),
       label: b.textContent?.trim(),
     }));
     expect(tabs).toEqual([
+      { tab: 'dashboard', icon: 'dashboard-tab', label: 'Dashboard' },
       { tab: 'log', icon: 'log-tab', label: 'Log' },
       { tab: 'library', icon: 'library-tab', label: 'Library' },
       { tab: 'plan', icon: 'plan-tab', label: 'Plan' },

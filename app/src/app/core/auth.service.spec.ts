@@ -132,12 +132,12 @@ describe('AuthService', () => {
     });
   });
 
-  it('opens Log as the new root, so no account screen stays behind it', () => {
+  it('opens the Dashboard as the new root, so no account screen stays behind it', () => {
     const setDirection = spyOn(TestBed.inject(NavController), 'setDirection');
     const navigateByUrl = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     void auth.openLog();
     expect(setDirection.calls.mostRecent().args[0]).toBe('root');
-    expect(navigateByUrl).toHaveBeenCalledOnceWith('/log', { replaceUrl: true });
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
   });
 
   describe('requests that sign nobody in', () => {

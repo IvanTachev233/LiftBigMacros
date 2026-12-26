@@ -40,7 +40,7 @@ export class SetupPage {
   constructor() {
     // Someone else signed in, in another tab. Signing out opens Login itself
     effect(() => {
-      if (this.userId() && !this.sameUser()) void this.navController.navigateRoot('/log');
+      if (this.userId() && !this.sameUser()) void this.navController.navigateRoot('/dashboard');
     });
   }
 

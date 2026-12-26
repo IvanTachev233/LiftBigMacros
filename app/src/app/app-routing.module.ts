@@ -7,7 +7,7 @@ import { SetupGuard } from './core/setup.guard';
 import { SignedOutGuard } from './core/signed-out.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'log', pathMatch: 'full' },
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   {
     path: 'login',
     canActivate: [SignedOutGuard],
@@ -55,20 +55,52 @@ export const routes: Routes = [
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/plan/past-goal.page').then((m) => m.PastGoalPage),
   },
+  // What the Dashboard's cards open, by the ids of the cards
   {
-    path: 'trends',
-    canActivate: [AuthGuard, BodyDataGuard],
-    loadComponent: () => import('./pages/trends/trends.page').then((m) => m.TrendsPage),
-  },
-  {
-    path: 'trends/weight',
-    canActivate: [AuthGuard, BodyDataGuard],
-    loadComponent: () => import('./pages/trends/weight.page').then((m) => m.WeightPage),
-  },
-  {
-    path: 'trends/expenditure',
+    path: 'charts/expenditure',
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/trends/expenditure.page').then((m) => m.ExpenditurePage),
+  },
+  {
+    path: 'charts/weight-trend',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/weight-trend.page').then((m) => m.WeightTrendPage),
+  },
+  {
+    path: 'charts/scale-weight',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/scale-weight.page').then((m) => m.ScaleWeightPage),
+  },
+  {
+    path: 'charts/energy-balance',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/energy-balance.page').then((m) => m.EnergyBalancePage),
+  },
+  {
+    path: 'charts/goal-progress',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/goal-progress.page').then((m) => m.GoalProgressPage),
+  },
+  {
+    path: 'charts/macros',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/macros.page').then((m) => m.MacrosPage),
+  },
+  ...['weigh-ins', 'food-logging'].map((habit) => ({
+    path: `habits/${habit}`,
+    data: { habit },
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/habit.page').then((m) => m.HabitPage),
+  })),
+  {
+    path: 'nutrition',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/nutrition/nutrition.page').then((m) => m.NutritionPage),
+  },
+  {
+    path: 'nutrition/:value',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/nutrition/nutrient.page').then((m) => m.NutrientPage),
   },
   {
     path: 'more/import',
@@ -82,14 +114,18 @@ export const routes: Routes = [
     canActivateChild: [BodyDataGuard],
     loadComponent: () => import('./pages/tabs/tabs.page').then((m) => m.TabsPage),
     children: [
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
       { path: 'log', loadComponent: () => import('./pages/log/log.page').then((m) => m.LogPage) },
       { path: 'library', loadComponent: () => import('./pages/library/library.page').then((m) => m.LibraryPage) },
       { path: 'plan', loadComponent: () => import('./pages/plan/plan.page').then((m) => m.PlanPage) },
       { path: 'more', loadComponent: () => import('./pages/more/more.page').then((m) => m.MorePage) },
     ],
   },
-  // An unknown address opens Log instead of a blank page (draft — Ivan to confirm)
-  { path: '**', redirectTo: 'log' },
+  // An unknown address opens the Dashboard instead of a blank page (draft — Ivan to confirm)
+  { path: '**', redirectTo: 'dashboard' },
 ];
 
 @NgModule({

@@ -6,6 +6,8 @@ export interface OverflowAction {
   text: string;
   /** Shown in the danger colour (Remove, Delete) */
   destructive?: boolean;
+  /** Listed, but there is nothing for it to do */
+  disabled?: boolean;
 }
 
 /** The `⋯` menu: an action sheet listing the actions, then Cancel */
@@ -19,9 +21,10 @@ export class OverflowMenuService {
       header,
       cssClass: 'overflow-menu',
       buttons: [
-        ...actions.map(({ id, text, destructive }) => ({
+        ...actions.map(({ id, text, destructive, disabled }) => ({
           text,
           ...(destructive ? { role: 'destructive' } : {}),
+          ...(disabled ? { disabled } : {}),
           data: { action: id },
         })),
         { text: 'Cancel', role: 'cancel' },

@@ -85,10 +85,18 @@ describe('App navigation', () => {
   // was the address of an earlier version
   for (const path of [
     '/',
+    '/dashboard',
     '/log',
-    '/trends',
-    '/trends/weight',
-    '/trends/expenditure',
+    '/charts/expenditure',
+    '/charts/weight-trend',
+    '/charts/scale-weight',
+    '/charts/energy-balance',
+    '/charts/goal-progress',
+    '/charts/macros',
+    '/habits/weigh-ins',
+    '/habits/food-logging',
+    '/nutrition',
+    '/nutrition/ironMg',
     '/library',
     '/library/foods/new',
     '/library/foods/f1',
@@ -128,17 +136,18 @@ describe('App navigation', () => {
   }
 
   for (const [from, to, tag] of [
-    ['/', '/log', 'app-log'],
+    ['/', '/dashboard', 'app-dashboard'],
+    ['/dashboard', '/dashboard', 'app-dashboard'],
     ['/log', '/log', 'app-log'],
     ['/library', '/library', 'app-library'],
     ['/plan', '/plan', 'app-plan'],
     ['/more', '/more', 'app-more'],
-    ['/no-such-page', '/log', 'app-log'],
+    ['/no-such-page', '/dashboard', 'app-dashboard'],
     // Signed in, the account screens have nothing to do
-    ['/login', '/log', 'app-log'],
-    ['/register', '/log', 'app-log'],
-    ['/verify-email', '/log', 'app-log'],
-    ['/forgot-password', '/log', 'app-log'],
+    ['/login', '/dashboard', 'app-dashboard'],
+    ['/register', '/dashboard', 'app-dashboard'],
+    ['/verify-email', '/dashboard', 'app-dashboard'],
+    ['/forgot-password', '/dashboard', 'app-dashboard'],
   ]) {
     it(`takes a signed-in user from ${from} to ${to}, with the tab bar`, async () => {
       TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
@@ -151,9 +160,16 @@ describe('App navigation', () => {
   }
 
   for (const [path, tag] of [
-    // From More until Dashboard has its cards (ADR 0009)
-    ['/trends', 'app-trends'],
-    ['/trends/expenditure', 'app-expenditure'],
+    ['/charts/expenditure', 'app-expenditure'],
+    ['/charts/weight-trend', 'app-weight-trend'],
+    ['/charts/scale-weight', 'app-scale-weight'],
+    ['/charts/energy-balance', 'app-energy-balance'],
+    ['/charts/goal-progress', 'app-goal-progress'],
+    ['/charts/macros', 'app-macros-chart'],
+    ['/habits/weigh-ins', 'app-habit'],
+    ['/habits/food-logging', 'app-habit'],
+    ['/nutrition', 'app-nutrition'],
+    ['/nutrition/ironMg', 'app-nutrient'],
     ['/more/import', 'app-import'],
     ['/plan/new-goal', 'app-goal-setup'],
     ['/plan/edit-goal', 'app-goal-setup'],
@@ -163,7 +179,7 @@ describe('App navigation', () => {
       TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
       await open(path);
       // What a page asks for at once is its own spec's
-      if (path.startsWith('/plan/')) http.match(() => true);
+      http.match(() => true);
       expect(url()).toBe(path);
       expect(el(tag)).toBeTruthy();
       expect(el('ion-tab-bar')).toBeNull();
@@ -208,21 +224,21 @@ describe('App navigation', () => {
     expect(el('ion-tab-bar')).toBeNull();
   });
 
-  it('logs in and lands on Log', async () => {
+  it('logs in and lands on the Dashboard', async () => {
     const written = recordStorageWrites();
     await open('/');
     page().fill({ email: 'jane@example.com', password: 'my secret' });
     page().submit();
     http.expectOne('/api/auth/login').flush(signedIn());
     await settleSignedIn();
-    expect(url()).toBe('/log');
-    expect(el('app-log')).toBeTruthy();
+    expect(url()).toBe('/dashboard');
+    expect(el('app-dashboard')).toBeTruthy();
     expect(el('ion-tab-bar')).toBeTruthy();
     expect(written()).toContain('refresh_token');
     expect(written()).not.toContain('my secret');
   });
 
-  it('registers, confirms the address with the mailed code and lands on Log', async () => {
+  it('registers, confirms the address with the mailed code and lands on the Dashboard', async () => {
     const written = recordStorageWrites();
     await register();
     // Without the address: a reload would put it in the server's request log
@@ -234,7 +250,7 @@ describe('App navigation', () => {
     expect(req.request.body).toEqual({ email: 'jane@example.com', code: '123456' });
     req.flush(signedIn());
     await settleSignedIn();
-    expect(url()).toBe('/log');
+    expect(url()).toBe('/dashboard');
     expect(el('ion-tab-bar')).toBeTruthy();
     expect(sessionStorage.getItem('pending-email')).toBeNull();
     expect(written()).toContain('pending-email');

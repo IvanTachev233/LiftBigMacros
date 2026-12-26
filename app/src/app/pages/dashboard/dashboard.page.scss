@@ -1,0 +1,49 @@
+.edit,
+.group-head a {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  margin-inline-end: -10px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 500 var(--fs-body) var(--font-ui);
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+app-load-state {
+  display: block;
+}
+
+.card-group {
+  margin-top: 20px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+
+  h2 {
+    margin: 0;
+    font-size: var(--fs-heading);
+    font-weight: 600;
+  }
+
+  a {
+    font-size: var(--fs-note);
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

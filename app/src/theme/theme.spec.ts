@@ -12,7 +12,8 @@ function styleRules(): CSSStyleRule[] {
   const found: CSSStyleRule[] = [];
   const visit = (rules: CSSRuleList) =>
     Array.from(rules).forEach((rule) => {
-      if (rule instanceof CSSStyleRule) found.push(rule);
+      // Not those of Ionic's own elements, which are there once another test has drawn one
+      if (rule instanceof CSSStyleRule && !rule.selectorText.includes('.sc-ion-')) found.push(rule);
       if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules);
     });
   Array.from(document.styleSheets).forEach((sheet) => visit(sheet.cssRules));

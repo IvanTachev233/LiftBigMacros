@@ -48,16 +48,20 @@ export class TabHeaderComponent implements AfterViewInit {
   /** Shows the projected controls in a pinned toolbar */
   readonly filters = input(false);
 
+  private gone = false;
+
   protected readonly scrolled = signal(false);
   protected readonly collapsed = signal(false);
 
   async ngAfterViewInit() {
+    this.destroyRef.onDestroy(() => (this.gone = true));
     // Not the closest .ion-page: a tab that is just being opened isn't one yet,
     // and the next one up holds the content of every tab
     const page = this.host.nativeElement.parentElement;
     const content = page?.querySelector('ion-content') as HTMLIonContentElement | null | undefined;
     const scrollEl = await content?.getScrollElement?.().catch(() => null);
-    if (!scrollEl) return;
+    // The page can be gone by the time Ionic answers
+    if (!scrollEl || this.gone) return;
     const header = this.host.nativeElement.querySelector('ion-header');
     const largeTitle = page?.querySelector('app-large-title ion-title');
     const update = () => {

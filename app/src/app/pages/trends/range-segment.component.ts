@@ -19,7 +19,7 @@ import { CHART_RANGES, ChartRange, RANGE_NAMES } from './chart-range';
   `,
   styles: `
     ion-segment {
-      margin: 16px 0 28px;
+      margin: 14px 0 0;
     }
 
     // Six of them on a narrow phone

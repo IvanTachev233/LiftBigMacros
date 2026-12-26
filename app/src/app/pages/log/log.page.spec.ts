@@ -111,6 +111,14 @@ describe('LogPage', () => {
 
   const setNow = (...time: [number, number, number, number, number]) => jasmine.clock().mockDate(new Date(...time));
 
+  it('opens the nutrition of the shown day from the totals', () => {
+    open(oats);
+    const link = page.el('a.to-nutrition')!;
+    expect(link.getAttribute('href')).toBe(`/nutrition?date=${TODAY}`);
+    // A name of its own would keep the totals from a screen reader
+    expect(link.getAttribute('aria-label')).toBeNull();
+  });
+
   describe('the day', () => {
     // In a time zone behind UTC it is already tomorrow there
     it("opens on the device's today, late in the evening too", () => {
@@ -332,7 +340,7 @@ describe('LogPage', () => {
       expect(title()).toBe('Yesterday');
       answer();
       createModal.calls.reset();
-      await router.navigateByUrl('/trends');
+      await router.navigateByUrl('/nutrition');
       expect(createModal).not.toHaveBeenCalled();
       // No longer adding
       page.click('ion-footer .btn-primary');

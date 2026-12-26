@@ -1,0 +1,71 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/nutrition" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">{{ value?.title ?? 'Nutrient' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  @if (!value) {
+    <!-- (wording: draft — Ivan to confirm) -->
+    <p class="text-secondary" role="alert">There is no such nutrient.</p>
+  } @else {
+    <app-load-state [error]="error()" [loading]="loading()" [what]="value.title" (retry)="load()" />
+    @if (chart(); as chart) {
+      <app-chart-figures [figures]="chart.figures" [dates]="chart.dates" />
+      <app-bar-chart
+        [bars]="chart.bars"
+        [series]="chart.series"
+        [line]="chart.line"
+        [label]="chart.label"
+        [unit]="value.unit"
+        [text]="text"
+      />
+      <app-range-segment [(range)]="range" />
+
+      <h2 class="heading-section">Target</h2>
+      <section class="surface-card target">
+        <div>
+          <p class="text-secondary">{{ target().kind }}</p>&ngsp;
+          @if (target().amount; as amount) {
+            <p class="with-unit"><span class="num">{{ amount }}</span> {{ value.unit }} a day</p>
+          }
+        </div>
+        @if (fromGoal) {
+          <a routerLink="/plan">Open Plan</a>
+        } @else if (own()) {
+          <button type="button" class="edit-target" (click)="edit()">Edit</button>
+        }
+      </section>
+
+      @if (sources(); as from) {
+        @if (from.sources.length || from.without.length) {
+          <h2 class="heading-section">Where it came from {{ onDay() }}</h2>
+        }
+        @if (from.sources.length) {
+          <ul class="sources list-divided">
+            @for (source of from.sources; track source.name) {
+              <li>
+                <span class="source-line">
+                  <span class="source-name">{{ source.name }}</span>&ngsp;
+                  <span class="with-unit"><span class="num">{{ text(source.amount) }}</span> {{ value.unit }}</span>
+                </span>&ngsp;
+                <span class="source-share">
+                  <span class="share-bar" aria-hidden="true">
+                    <span [class]="value.colour" [style.width.%]="source.percent"></span>
+                  </span>
+                  <span class="percent text-secondary">{{ source.percent }}%</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @if (from.without.length) {
+          <p class="without text-secondary">No value for {{ listOf(from.without) }}. The real total is higher.</p>
+        }
+      }
+    }
+  }
+</ion-content>

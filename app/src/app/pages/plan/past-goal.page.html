@@ -30,6 +30,7 @@
     <p class="period">{{ goal.period }}</p>
     @if (goal.days.length > 1) {
       <app-goal-chart [days]="goal.days" />
+      <app-chart-legend [items]="legend" />
     }
     <dl class="surface-card list-divided">
       @for (row of goal.rows; track row.name) {

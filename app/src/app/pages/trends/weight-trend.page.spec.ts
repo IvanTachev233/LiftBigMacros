@@ -5,28 +5,21 @@ import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { loadError } from '../../core/save-error';
 import { ThemeService } from '../../core/theme.service';
-import { WeighIn, WeighInsService } from '../../core/weigh-ins.service';
+import { WeighIn } from '../../core/weigh-ins.service';
 import { pageDriver } from '../../shared/page.testing';
-import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
-import { SoftDelete, UndoToastService } from '../../shared/ui/undo-toast.service';
-import { addDays } from '../log/days';
 import { TODAY, expectLoad, trendsProviders, weighIn } from './trends.testing';
-import { WeighInSheetComponent } from './weigh-in-sheet.component';
 import { WeightChartComponent } from './weight-chart.component';
-import { WeightPage } from './weight.page';
+import { WeightTrendPage } from './weight-trend.page';
 
-describe('WeightPage', () => {
-  let fixture: ComponentFixture<WeightPage>;
+describe('WeightTrendPage', () => {
+  let fixture: ComponentFixture<WeightTrendPage>;
   let page: ReturnType<typeof pageDriver>;
   let http: HttpTestingController;
-  let openSheet: jasmine.Spy;
-  let softDelete: jasmine.Spy;
   const [old, before, latest] = [weighIn('2025-03-10', 75), weighIn('2026-12-20', 73.4), weighIn(TODAY, 73)];
 
   const all = (selector: string) =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector));
   const texts = (selector: string) => all(selector).map((el) => el.textContent!.replace(/\s+/g, ' ').trim());
-  const rows = () => texts('.weigh-in');
   const enter = () => {
     fixture.componentInstance.ionViewWillEnter();
     fixture.detectChanges();
@@ -60,9 +53,7 @@ describe('WeightPage', () => {
     TestBed.configureTestingModule({ providers: trendsProviders });
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
     http = TestBed.inject(HttpTestingController);
-    openSheet = spyOn(TestBed.inject(BottomSheetService), 'open').and.resolveTo({ role: 'cancel' });
-    softDelete = spyOn(TestBed.inject(UndoToastService), 'softDelete').and.resolveTo('deleted');
-    fixture = TestBed.createComponent(WeightPage);
+    fixture = TestBed.createComponent(WeightTrendPage);
     page = pageDriver(fixture);
     fixture.detectChanges();
   });
@@ -178,77 +169,15 @@ describe('WeightPage', () => {
     });
   });
 
-  describe('a weigh-in saved in the sheet', () => {
-    it('is on the chart and in the list without opening the page again', () => {
-      open(before);
-      const added = weighIn(TODAY, 72.6);
-      TestBed.inject(WeighInsService).save(added).subscribe();
-      http.expectOne({ method: 'PUT', url: `/api/weigh-ins/${TODAY}` }).flush(added);
-      fixture.detectChanges();
-      expect(rows()[0]).toBe('Friday, 25 December 2026 72.6 kg');
-      expect(chart().scale.slice(-1)[0]).toEqual([TODAY, 72.6]);
-      expectLoad(http).answer([weighIn('2026-12-01', 74), before, added]);
-      fixture.detectChanges();
-      expect(chart().trend[0][0]).toBe('2026-12-01');
-    });
-  });
-
-  describe('the list', () => {
-    it('has the newest first, whatever the range, one still to come included', () => {
-      open(old, latest, weighIn('2026-12-26', 72));
-      choose('1W');
-      expect(rows()).toEqual([
-        'Saturday, 26 December 2026 72.0 kg',
-        'Friday, 25 December 2026 73.0 kg',
-        'Monday, 10 March 2025 75.0 kg',
-      ]);
-      expect(chart().to).toBe(TODAY);
-    });
-
-    it('starts with thirty, and shows more on a tap', () => {
-      open(...Array.from({ length: 200 }, (_, i) => weighIn(addDays('2026-01-01', i), 73)));
-      expect(rows().length).toBe(30);
-      page.click('.show-more');
-      expect(rows().length).toBe(120);
-      page.click('.show-more');
-      expect(rows().length).toBe(200);
-      expect(page.el('.show-more')).toBeNull();
-    });
-
-    it('opens a tapped weigh-in in the sheet', () => {
-      open(before, latest);
-      all('.weigh-in')[1].click();
-      expect(openSheet).toHaveBeenCalledOnceWith(WeighInSheetComponent, {
-        label: 'Edit weigh-in',
-        props: { date: before.date, weighIn: before },
-      });
-    });
-
-    it('takes a swiped one off the list and the chart at once, and Undo puts it back', () => {
-      open(before, latest);
-      page.click('ion-item-option[aria-label="Delete the weigh-in of Friday, 25 December 2026"]');
-      const job = softDelete.calls.mostRecent().args[0] as SoftDelete;
-      expect(job.title).toBe('Weigh-in deleted');
-      job.hide();
-      fixture.detectChanges();
-      expect(rows()).toEqual(['Sunday, 20 December 2026 73.4 kg']);
-      expect(chart().scale).toEqual([[before.date, 73.4]]);
-      job.restore();
-      fixture.detectChanges();
-      expect(rows().length).toBe(2);
-      expect(chart().scale.length).toBe(2);
-    });
-  });
-
-  it('opens the sheet from its header', () => {
-    open();
-    page.click('ion-header .add-weigh-in');
-    expect(openSheet).toHaveBeenCalledOnceWith(WeighInSheetComponent, jasmine.objectContaining({ props: { date: TODAY } }));
+  it('lists the changes over the last days, as far back as there is a trend', () => {
+    open(before, latest);
+    expect(texts('.detail-row')).toEqual(['Last 3 days 0.0 kg']);
+    expect(page.el('.weigh-in')).toBeNull();
   });
 
   it('says that there is nothing yet, without a chart', () => {
     open();
-    expect(page.text('.empty-note')).toBe('No weigh-ins yet. Tap Add to enter your first.');
+    expect(page.text('.empty-note')).toBe('Your trend starts with your first weigh-in.');
     expect(page.el('canvas')).toBeNull();
     expect(page.el('ion-segment')).toBeNull();
   });
@@ -264,6 +193,6 @@ describe('WeightPage', () => {
     expectLoad(http).answer([latest]);
     fixture.detectChanges();
     expect(page.el('.load-error')).toBeNull();
-    expect(rows().length).toBe(1);
+    expect(page.el('canvas')).toBeTruthy();
   });
 });

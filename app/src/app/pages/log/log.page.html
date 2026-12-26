@@ -30,7 +30,10 @@
       <!-- (wording: draft — Ivan to confirm) -->
       <p class="from-phone text-secondary">This is the day as it was last loaded.</p>
     }
-    <app-totals-bar [totals]="day.totals" [targets]="targets()" />
+    <a class="to-nutrition" routerLink="/nutrition" [queryParams]="{ date: date() }">
+      <app-totals-bar [totals]="day.totals" [targets]="targets()" />
+      <ion-icon name="chevron-forward" aria-label="All nutrition"></ion-icon>
+    </a>
     @if (withoutGoal()) {
       <a class="day-card no-targets" routerLink="/plan">
         <ion-icon name="plan-tab" aria-hidden="true"></ion-icon>

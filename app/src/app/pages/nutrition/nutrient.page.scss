@@ -1,0 +1,106 @@
+.heading-section {
+  margin: 26px 0 10px;
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 6px 10px 16px;
+
+  p {
+    margin: 0;
+  }
+
+  .num {
+    font-size: calc(20 * var(--px));
+    line-height: calc(26 / 20);
+  }
+
+  a,
+  button {
+    display: flex;
+    align-items: center;
+    height: var(--tap);
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 600 var(--fs-note) var(--font-ui);
+    text-decoration: none;
+  }
+}
+
+.sources {
+  margin: 0;
+  padding: 2px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  list-style: none;
+
+  li {
+    padding: 11px 0 12px;
+  }
+
+  .num {
+    font-size: var(--fs-num-row);
+  }
+}
+
+.source-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.source-name {
+  font-weight: 500;
+}
+
+.source-share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.share-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--mid);
+  }
+
+  .kcal {
+    background: var(--text);
+  }
+
+  .protein {
+    background: var(--macro-protein);
+  }
+
+  .fat {
+    background: var(--macro-fat);
+  }
+
+  .carbs {
+    background: var(--macro-carbs);
+  }
+}
+
+.percent {
+  width: 38px;
+  text-align: end;
+}
+
+.without {
+  margin: 12px 0 0;
+}

@@ -5,6 +5,7 @@ import { GoalsService, SetGoal } from '../../core/goals.service';
 import { localDay } from '../../core/local-date';
 import { WeighInsService } from '../../core/weigh-ins.service';
 import { shortDate } from '../log/days';
+import { ChartLegendComponent, LegendItem } from '../trends/chart-legend.component';
 import { changeText, weightText } from '../trends/weight-text';
 import { GoalChartComponent } from './goal-chart.component';
 import { Progress, lengthOf, plannedKg, progressOf } from './goal-progress';
@@ -17,13 +18,17 @@ import { resultOf } from './plan.page';
   templateUrl: './past-goal.page.html',
   styleUrls: ['./past-goal.page.scss'],
   standalone: true,
-  imports: [IonicModule, GoalChartComponent],
+  imports: [IonicModule, GoalChartComponent, ChartLegendComponent],
 })
 export class PastGoalPage {
   private goals = inject(GoalsService);
   private weighIns = inject(WeighInsService);
   private since = inject(ActivatedRoute).snapshot.paramMap.get('since');
 
+  protected readonly legend: LegendItem[] = [
+    { key: 'line', name: 'Trend weight' },
+    { key: 'dashed', name: 'Planned' },
+  ];
   protected readonly error = computed(() => this.goals.error() || this.weighIns.error());
 
   /** Undefined until it is loaded; null when there is no such goal, or no weight to show for it */

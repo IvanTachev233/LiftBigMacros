@@ -23,6 +23,10 @@ export function chartColours() {
     page: token('--bg'),
     grid: token('--line'),
     surface: token('--surface-2'),
+    range: token('--expenditure-range'),
+    protein: token('--macro-protein'),
+    fat: token('--macro-fat'),
+    carbs: token('--macro-carbs'),
     uiFont: token('--font-ui'),
   };
 }

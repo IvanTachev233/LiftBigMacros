@@ -64,7 +64,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A food needs calories, protein, fat and carbs. Its values are for 0.1 to 5,000 g and come to at most 1,000 kcal and 100 g of each macro per 100 g. Names are 1 to 100 characters. (confirmed by Ivan, 2026-12-24)
 - A food can also have the 51 nutrients of ADR 0008, from saturated fat, sugars, fibre and salt to amino acids, vitamins and minerals, each optional (Ivan, 2026-12-26). One left out is unknown and is never shown as 0. An entry keeps a copy of them like the macros; one logged before a food had them has none.
 - A window about a food, a recipe or an entry shows the nutrients that have a value, the main ones first. Those without one are in a part that opens on a tap (Ivan, 2026-12-26).
-- A nutrient is 0 to 100 g per 100 g, given in g, mg or mcg with at most three decimal places. A kind of fat is at most the fat, sugars and starch at most the carbs, added sugars at most the sugars and an amino acid at most the protein, each with the margin for a label's rounding. Fibre is not part of the carbs, as on a UK label. They have no targets. (draft — Ivan to confirm)
+- A nutrient is 0 to 100 g per 100 g, given in g, mg or mcg with at most three decimal places. A kind of fat is at most the fat, sugars and starch at most the carbs, added sugars at most the sugars and an amino acid at most the protein, each with the margin for a label's rounding. Fibre is not part of the carbs, as on a UK label. (draft — Ivan to confirm)
 - The limit of 100 g per 100 g has that margin too. Saving a food replaces all its nutrients: one that is no longer given is unknown again. The nutrients of an amount are worked out to four decimal places. (draft — Ivan to confirm)
 - A label's rounding may take a small serving over those limits, such as 5 g of protein in a 4.6 g scoop, and such a food is accepted (Ivan, 2026-12-24). The margin: a macro may be up to 0.5 g more than the serving weighs, and calories up to 5 kcal more than its weight allows. (draft — Ivan to confirm)
 - There is no cap on the number of foods a user has or of entries on a day (Ivan, 2026-12-24).
@@ -125,7 +125,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Trend weight is a smoothing of scale weight alone. It needs no food log.
 - Charts show scale weight and trend weight over 1 week, 1 month, 3 months, 6 months, 1 year or everything.
 - The ranges end today. A week is seven days; the others start on the same day of an earlier month, or on that month's last day. The weight chart opens on 3 months. (draft — Ivan to confirm)
-- With the chart the app shows the trend weight now and its change over the range. The card on the Trends page shows the last 7 days. (draft — Ivan to confirm)
+- With the chart the app shows the trend weight now and its change over the range. Its card on the Dashboard shows the last 7 days. (draft — Ivan to confirm)
 - Trend weight is the strong line and scale weight the thin one, both in neutral colours; the accent colour is kept for expenditure. (draft — Ivan to confirm)
 
 ### Expenditure
@@ -133,8 +133,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The app shows a daily estimate with a range, and the same chart ranges as weight.
 - The estimate is in one of three states, and the chart marks each day with it (Ivan, 2026-12-24, as in the app he uses now):
   - **On pause**, a square: the estimate is holding. It doesn't move, and waits for more data.
-  - **Updating**, a circle without colour: there is enough data for the estimate to move, but the range is still wide.
-  - **Confident**, a coloured circle: the range is narrow enough to set calories by.
+  - **Updating**, an open circle: there is enough data for the estimate to move, but the range is still wide.
+  - **Confident**, a filled circle: the range is narrow enough to set calories by.
 - The range is shown in all three states. A confident figure may still be on its way to a new value.
 - An estimate is confident when its range, from low to high, is at most 500 kcal wide. With everything logged that takes about 24 days. (Ivan, 2026-12-25; the figures are in ADR 0002)
 - Estimates begin on the first day of the history: the first with a weigh-in or usable intake. There are none before body data and a first weigh-in are saved, and the API says which of the two is missing. (draft — Ivan to confirm)
@@ -143,9 +143,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The estimate is **holding** when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. While holding it doesn't move, and the app shows that it is holding (Q22).
 - The 7 days of intake end the day before the day estimated, because today's intake is never usable (Ivan, 2026-12-24). The 14 days of weigh-ins still include the day itself, so a weigh-in entered today counts at once. (draft — Ivan to confirm)
 - The expenditure chart and its figures show the new estimate as soon as a weigh-in is saved (Ivan, 2026-12-24).
-- The chart opens on 3 months. Up to 1 month every day has its marker. Longer ranges have at most 31, evenly spaced and with today always among them, as more would run into each other. A touch shows any day's estimate, range and state. (draft — Ivan to confirm)
-- The line, the range and the confident marker have the accent colour; the markers for on pause and updating are neutral. (draft — Ivan to confirm)
-- The Trends page has three cards, each for the last 7 days: expenditure, weight trend, energy balance. The first two open their chart; energy balance has none. (draft — Ivan to confirm)
+- The chart opens on 3 months. For 1 week every day has its marker. Longer ranges have at most 14, evenly spaced and with today always among them, as more would run into each other. A touch shows any day's estimate, range and state. (draft — Ivan to confirm)
+- The line and all its markers have the accent colour, the range a paler one (Ivan's design, 2026-12-26).
 - Calories are shown whole. Energy balance is shown as a deficit or a surplus, without a minus sign. (draft — Ivan to confirm)
 - It starts from a formula (Ivan, 2026-12-24; ADR 0006, which changes Q22). Before the first estimate the app asks for sex, age, height and activity level; weight is the first weigh-in.
   - At rest: 10 × weight in kg + 6.25 × height in cm − 5 × age, plus 5 for a man or minus 161 for a woman. The start is that times the activity level: 1.2 mostly sitting, 1.375 lightly active, 1.55 moderately active, 1.725 very active, 1.9 extremely active. Example: a man of 30, 180 cm and 80 kg, moderately active: 1,780 × 1.55 = 2,759 kcal. (draft — Ivan to confirm: this formula and these levels)
@@ -266,14 +265,34 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).
 
+### Dashboard
+
+- The first tab, and where the app opens. At the top is what there is to do today: the weigh-in, the food and the days to the next check-in, which is on Monday (Ivan's design, 2026-12-26).
+- Below are cards in four groups: Insights, Habits, Nutrition and Body. A card shows a small chart, its period and one figure, and opens its page. Without data it says how to get some.
+- The user can move cards and whole groups by dragging or from a menu, remove cards, and add one for anything the app has, each nutrient too. "Reset to default" brings back the design's order. The order is kept with the account ([ADR 0010](adr/0010-nutrient-targets-and-the-dashboards-order-on-the-server.md)).
+- Done saves the order, and so does Android's back button. (draft — Ivan to confirm)
+
+### Charts and habits
+
+- Every chart page has the same layout: two figures, the chart, its range, a legend and the details below.
+- Bars are by day up to a month, by week up to about six months, then by month (Ivan's design, 2026-12-26). The bar of a week or a month is the average of its days that count.
+- Averages leave out today, partly logged days and days without calories, as the expenditure estimate does, and are over as many days as the range has, ending yesterday. The design has today in them. (draft — Ivan to confirm)
+- Habits show the days with a weigh-in and the days with food: this week, the streaks and a month at a time. A partly logged day counts as half and keeps a streak going (Ivan's design). A streak isn't broken by today until the day is over. (draft — Ivan to confirm)
+
+### Nutrition
+
+- One page has the calories, the macros and the nutrients of a day, or the daily average of 1 week, 1 month, 3 months or 1 year, each against its target.
+- When a food has no value for a nutrient, its amount is "at least" what is known, with the number of foods it comes from. Nutrients that no food has a value for are in a part that opens on a tap.
+- Each has a page of its own with its chart, its target and the foods of the day it came from, the most first. It names the foods without a value.
+- A nutrient's target is to reach at least an amount a day, to stay below it, or none. It starts from a default that the user can change and go back to. Those of the calories and macros are set by the goal. An amount is from 0.001 to 100,000 with at most three decimal places. (limits and seven of the defaults: draft — Ivan to confirm, [ADR 0010](adr/0010-nutrient-targets-and-the-dashboards-order-on-the-server.md))
+
 ### Navigation and look
 
-- Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). Dashboard is hidden until it is built, and the app opens on Log.
-- Until Dashboard has its cards, the Trends page opens from a row in More. (draft — Ivan to confirm)
+- Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). The app opens on Dashboard.
 - Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
 - Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md), in Ivan's design (2026-12-26).
 
 ### Not in the MVP
 
-Barcode scanning (first after the switch, Q18), photo or text logging, nutrients beyond those of ADR 0008, targets for nutrients other than the macros, body-fat and step tracking, habit cards, saving without a connection, other units, generic-food datasets, a shared LiftBig login, a public release in the app stores (testing tracks only; draft — Ivan to confirm), targets that differ by day of the week.
+Barcode scanning (first after the switch, Q18), photo or text logging, nutrients beyond those of ADR 0008, body-fat and step tracking, saving without a connection, other units, generic-food datasets, a shared LiftBig login, a public release in the app stores (testing tracks only; draft — Ivan to confirm), targets that differ by day of the week.

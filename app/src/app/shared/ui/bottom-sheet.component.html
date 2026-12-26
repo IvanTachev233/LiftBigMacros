@@ -13,15 +13,17 @@
 
   <ng-content />
 
-  <ion-button
-    class="btn-primary"
-    expand="block"
-    [disabled]="primaryDisabled()"
-    (click)="primary.emit()"
-  >
-    @if (saving()) {
-      <ion-spinner name="crescent" slot="start"></ion-spinner>
-    }
-    {{ primaryLabel() }}
-  </ion-button>
+  @if (primaryLabel()) {
+    <ion-button
+      class="btn-primary"
+      expand="block"
+      [disabled]="primaryDisabled()"
+      (click)="primary.emit()"
+    >
+      @if (saving()) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+      }
+      {{ primaryLabel() }}
+    </ion-button>
+  }
 </div>

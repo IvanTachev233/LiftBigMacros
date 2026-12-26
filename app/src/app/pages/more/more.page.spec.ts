@@ -224,13 +224,6 @@ describe('MorePage', () => {
     });
   });
 
-  it('opens Trends until Dashboard has its cards', () => {
-    const { el } = create();
-    const link = el('a.trends')!;
-    expect(link.textContent?.trim()).toBe('Trends');
-    expect(link.getAttribute('href')).toBe('/trends');
-  });
-
   it('has a link to the import', () => {
     const { el } = create();
     const link = el('a.import')!;
