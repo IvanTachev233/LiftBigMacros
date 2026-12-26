@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm';
+import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { NumericColumn } from '../common/numeric-column';
 import type { Nutrients } from '../foods/nutrients';
 
@@ -6,6 +6,8 @@ import type { Nutrients } from '../foods/nutrients';
 // nothing of the user's or of another source goes in: the table is under that
 // database's own licence (ADR 0003).
 @Entity('product')
+// By the trigrams of brand and name; its migration makes it
+@Index('IDX_product_search', { synchronize: false })
 export class Product {
   @PrimaryColumn({ type: 'varchar' })
   barcode!: string;

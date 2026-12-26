@@ -220,6 +220,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Food database
 
 - UK products from Open Food Facts, kept apart from own foods, searched by name (Q12).
+- One search finds the recent foods first, then the user's other foods, then products. Recent are those of the list of recent foods in the add flow, the last logged at the top, and each food is there once. (draft — Ivan to confirm)
+- Every typed word has to be like a word of the name, in any order; a product's brand counts as a part of its name. Accents, capitals and signs make no difference. Like means that half of a word's groups of three letters are the same, so a misspelt word and one not typed to its end are found; a word of three letters needs a little more. The best match comes first, and of equal ones the shortest name. (draft — Ivan to confirm)
+- A search needs two characters as typed. It looks for products from three on, not counting the signs around a word. It goes by the first ten words, takes at most 100 characters, and answers at most 20 of the user's other foods and 20 products. (draft — Ivan to confirm)
+- A product copied into own foods has its values per 100 g, no servings, and the brand in front of its name unless it is in there already or there is no room. Copied twice, it is there twice. (draft — Ivan to confirm)
 - Only products with complete calories, protein, fat and carbs are kept, with those of the 51 nutrients that they have (ADR 0008).
 - A product without a name is left out. Of two with the same barcode the first is kept, and of several brands the first. (draft — Ivan to confirm)
 - A product that an own food's limits refuse is left out: its values can't be right, or its name is too long to copy it into one. When only another nutrient is over its limit, that one counts as unknown. Values are rounded as an own food takes them, and alcohol, which the database has in % by volume, is turned into grams. (draft — Ivan to confirm)

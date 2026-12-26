@@ -85,13 +85,21 @@ export class FoodsService {
        LIMIT ${LIST_LENGTH}`,
       [userId],
     );
+    return this.inOrder(
+      userId,
+      rows.map(({ id }) => id),
+    );
+  }
+
+  /** The user's foods with these ids, in their order, without any that is gone */
+  async inOrder(userId: string, ids: readonly string[]): Promise<FoodView[]> {
     const foods = await this.foods.find({
-      where: { userId, id: In(rows.map((row) => row.id)) },
+      where: { userId, id: In(ids) },
       relations: { servings: true },
       order: { servings: { position: 'ASC' } },
     });
     const byId = new Map(foods.map((food) => [food.id, food]));
-    return rows.flatMap(({ id }) => {
+    return ids.flatMap((id) => {
       const food = byId.get(id);
       return food ? [toView(food)] : [];
     });
