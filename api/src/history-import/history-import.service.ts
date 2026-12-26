@@ -44,7 +44,7 @@ export class HistoryImportService {
     return this.dataSource.transaction(async (manager) => {
       // Another import by this user waits here until this one is saved, and
       // then finds what it saved. Nothing else has to wait but a change of the
-      // account itself
+      // account itself, of the goal, or the answer to a check-in
       await manager.findOne(User, {
         select: { id: true },
         where: { id: userId },

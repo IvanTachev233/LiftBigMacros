@@ -1,5 +1,5 @@
 import { IsOptional, ValidateBy, ValidationArguments } from 'class-validator';
-import { addDays, type CalendarDate } from '../expenditure/day';
+import { addDays, daysBetween, type CalendarDate } from '../expenditure/day';
 
 // The dates the API takes (draft — Ivan to confirm). Not a rule about when
 // something can be logged: Postgres has no year 0000, and the limits keep a
@@ -31,6 +31,25 @@ export function IsCalendarDate(): PropertyDecorator {
       validate: isCalendarDate,
       defaultMessage: (args?: ValidationArguments) =>
         `${args?.property} must be a real date ${ALLOWED_DATES}`,
+    },
+  });
+}
+
+// Everywhere on earth it is UTC's date, the one before or the one after
+const isTodaySomewhere = (date: CalendarDate) =>
+  Math.abs(daysBetween(new Date().toISOString().slice(0, 10), date)) <= 1;
+
+/**
+ * The user's today, as far as the API can tell. It says nothing about what is
+ * not a date: IsCalendarDate, next to it, does.
+ */
+export function IsTodaySomewhere(message: string): PropertyDecorator {
+  return ValidateBy({
+    name: 'isTodaySomewhere',
+    validator: {
+      validate: (date: unknown) =>
+        !isCalendarDate(date) || isTodaySomewhere(date),
+      defaultMessage: () => message,
     },
   });
 }

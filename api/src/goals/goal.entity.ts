@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { User } from '../auth/user.entity';
 import { NumericColumn } from '../common/numeric-column';
-import { GoalKind, MacroStyle } from './targets';
+import { GoalKind, MacroStyle, WarningLine } from './targets';
 
 // What the user wants, from its day until the next one starts. Earlier goals
 // stay: a past week is judged by the goal it had
@@ -48,4 +48,9 @@ export class Goal {
 
   @Column({ type: 'int', nullable: true })
   fatPercent!: number | null;
+
+  // The lines of Q23 that the user was warned about and took all the same, with
+  // the goal or at a check-in since. A check-in warns about the others only
+  @Column({ type: 'enum', enum: WarningLine, array: true, default: '{}' })
+  acceptedLines!: WarningLine[];
 }

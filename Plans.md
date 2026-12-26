@@ -6,7 +6,7 @@ _harness_version: "5.16.0"
 # Plans.md - Task Tracking
 
 > **Project**: LiftBig Macros
-> **Last updated**: 2026-12-26 (M8c: the search in the app, with its sources and the Open Food Facts credit; M8b, the API only: one search over recent foods, own foods and products; M8a: UK products from Open Food Facts in their own table; M8g: the import of own foods reads the 51 nutrients; M5c: the expenditure chart, the cards on Trends and the import screen; M5b: the import of weigh-ins and day totals, in the API; M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
+> **Last updated**: 2026-12-26 (M6b, the API only: the weekly check-in; M8c: the search in the app, with its sources and the Open Food Facts credit; M8b, the API only: one search over recent foods, own foods and products; M8a: UK products from Open Food Facts in their own table; M8g: the import of own foods reads the 51 nutrients; M5c: the expenditure chart, the cards on Trends and the import screen; M5b: the import of weigh-ins and day totals, in the API; M2s done: a password change keeps its own session; M3b: weigh-ins and the weight chart in the app; M2r: the last loaded day without a connection; M2p: no connection; M2o: tokens in the phone's secure storage; M2n: the Android app signs in; M2d: the Android app; before that M4b, M4c and M8e. Ha waits for Ivan)
 > **Updated by**: Claude Code
 
 ---
@@ -129,7 +129,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
 | M6a | [lane:gate] API: goals and dated targets; a pure calculation of target calories, the four macro styles and the speed warnings of Q23 [tdd:required] | Tests with the spec's two worked examples (2,525 kcal; 3,075 kcal with 145 g, 70 g and 465 g); each of the four warning lines is raised alone by a case built for it and none by a moderate goal; the low line is 1,500 kcal for a man and 1,200 for a woman (Ivan, 2026-12-24; ADR 0006), so a target of 1,300 warns the one and not the other; a past day returns the target it had | M5a, M5e | cc:done (2026-12-26: `GET /api/goals/:date` answers the goal and the targets of any day; `PUT` saves a goal from the user's today on and works out its targets at once; `POST /api/goals/:date/preview` answers the same without saving, for the warning. The calculation is `api/src/goals/targets.ts`, with the warning figures at its top. Two tables, goals and targets, each dated, in one migration. 57 unit and 19 e2e tests. Ivan confirmed the three other warning lines the same day, and ADR 0004 is accepted) |
-| M6b | [lane:gate] API: the weekly check-in for a Monday-to-Sunday week: each day's state, usable days, average intake against target, trend change against plan, a suggestion or the reason for none, accept and decline [tdd:required] | Tests: fewer than 4 usable days or a holding estimate gives no suggestion and says which; accepting writes targets from that day and declining writes nothing; at the target weight it proposes maintain; a check-in stays pending until answered, and only one exists per week | M6a | cc:todo |
+| M6b | [lane:gate] API: the weekly check-in for a Monday-to-Sunday week: each day's state, usable days, average intake against target, trend change against plan, a suggestion or the reason for none, accept and decline [tdd:required] | Tests: fewer than 4 usable days or a holding estimate gives no suggestion and says which; accepting writes targets from that day and declining writes nothing; at the target weight it proposes maintain; a check-in stays pending until answered, and only one exists per week | M6a | cc:done (2026-12-26, on branch `LBM-38-Weekly-Check-In`: `GET /api/check-ins/:date` answers the check-in that waits, or null; `POST .../accept` and `.../decline` answer it. It is worked out anew each time in `api/src/check-ins/check-in.ts`; only the answer is stored, one a week. Accepting names the week, the kind of goal, the calories and the warnings the user saw, and is refused when they have changed. A goal now keeps the warning lines accepted with it. One migration. 34 unit and 24 e2e tests for the check-in. Draft — Ivan to confirm: the rules in `docs/spec.md`, above all that it suggests while the estimate is updating too) |
 | M6c | [lane:gate] App: goal setup (goal, target weight, speed with its warning, macro style) with the estimate statement; targets on the Log totals bar; the impact on targets in the food windows (added 2026-12-25); the check-in card on Log and its three steps [tdd:required] | Component tests for the warning, the card's pending state and each step; by hand: Ivan completes a real check-in on a Monday and the new targets show on Log | M6b, M4b, M4f | cc:todo |
 
 ### M7 Copy and recipes (planned 2026-12-22)
@@ -170,7 +170,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M5e, with figures and proposals in ADR 0006: keep the starting range at 300 kcal; keep two values for sex; a correction of body data changes past estimates too; and whether 18 by calendar year is enough, as it lets someone in at 17 in the year they turn 18.
   - ADR 0006's drafts: the formula read as Mifflin-St Jeor with five activity levels; nobody types a starting figure any more; with an imported history the start is the formula on its first day; year of birth is kept, not a date; height 100 to 250 cm and age 18 to 100.
   - M1g: a file with both layouts. The import takes the full export, so there the full layout wins (M5b, a draft); the history report still reads the short one, without the partly-logged marks.
-  - M6b: whether the check-in suggests targets while the estimate is updating, or only once it is confident.
+  - M6b: whether the check-in suggests targets while the estimate is updating, or only once it is confident. Built as the first, a draft in `docs/spec.md`; the second is one condition in `suggestionOf` (`api/src/check-ins/check-in.ts`).
   - Readings and numbers of Claude's from recording his decisions, each marked as a draft where it is written: the weigh-in window still includes today (M1h); the import asks once, not day by day (M5b); the margin of 0.5 g and 5 kcal (M4d); the target for sparse weigh-ins, 150 kcal at 28 days (M1i).
 - From M5a (2026-12-25), for Ivan to decide (a draft in `docs/spec.md`):
   - The estimate starts on the first day with a weigh-in or usable intake, also when the first weigh-in comes later. Until then those days show the formula's figure, on pause.
@@ -261,6 +261,13 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M6b: `targetsFor` and `warningsFor` take any expenditure and trend weight, so a suggestion can use them. Which warning lines a user has accepted is not stored yet. An accepted suggestion is a new row in `daily_target` alone.
   - M6c: send the user's today as the date. Without body data or a weigh-in the answer is a 400 with the code `BODY_DATA` or `WEIGH_IN`. Each warning comes with its text, so the figures stay in the API.
   - Hg: the export of an account has to include `goal` and `daily_target`.
+- From M6b (2026-12-26), for Ivan to decide (the rules are drafts in `docs/spec.md`):
+  - At the target weight nothing is proposed while the estimate is on pause or the week has too few usable days, so the old targets go on until a later check-in or a change of goal.
+  - Someone whose first weigh-in and first goal are on the same day gets no change in trend weight in the first check-in.
+- From M6b, for the row named:
+  - M6c: ask `GET /api/check-ins/:date` with the user's today; `checkIn` is null when none waits. To accept, send back `weekStartsOn`, the suggestion's `kind` and `kcal`, and the `line` of each warning as `warningLines`; to decline, or to close one without a suggestion, `weekStartsOn` alone. On a 409 load it again and show it. Each reason and warning comes with its text. After a day is marked partly logged, load the check-in again.
+  - M6c: a day that the export marked can't be unmarked in Macros, so the check-in's first step shouldn't offer that; the answer doesn't say yet which mark a day has.
+  - Hg: the export of an account has to include `check_in` and the goal's `acceptedLines`.
 - From M3b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
   - No weigh-in for a day still to come. The API still takes one.
   - The chart opens on 3 months. Trend and scale weight are both drawn in neutral colours, with the accent left for expenditure (M5c).
@@ -337,6 +344,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-26 (M2d, M2m, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M4e, M5a, M5b, M5c, M5f, M6a, M7b, M7d, M8a, M8b, M8c, M8e, M8f and M8g done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for Ivan to confirm `docs/food-windows.md`; ready to run: M6b, Hg)
+- **Updated at**: 2026-12-26 (M2d, M2m, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M4e, M5a, M5b, M5c, M5f, M6a, M6b, M7b, M7d, M8a, M8b, M8c, M8e, M8f and M8g done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for Ivan to confirm `docs/food-windows.md`; ready to run: Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

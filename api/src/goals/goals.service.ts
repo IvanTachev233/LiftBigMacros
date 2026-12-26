@@ -1,6 +1,7 @@
 import { BadRequestException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, LessThanOrEqual, MoreThan } from 'typeorm';
+import { DataSource, EntityManager, LessThanOrEqual, MoreThan } from 'typeorm';
+import { User } from '../auth/user.entity';
 import { BodyData } from '../body-data/body-data.entity';
 import {
   ExpenditureService,
@@ -21,7 +22,7 @@ import {
 } from './targets';
 
 /** A goal as the API answers it; its owner is the caller */
-export type GoalView = Omit<Goal, 'id' | 'userId' | 'user'>;
+export type GoalView = Omit<Goal, 'id' | 'userId' | 'user' | 'acceptedLines'>;
 
 export type TargetsView = Omit<DailyTarget, 'id' | 'userId' | 'user'>;
 
@@ -98,10 +99,11 @@ export class GoalsService {
   ): Promise<NewGoalView> {
     const view = await this.preview(userId, date, dto);
     const later = { userId, startsOn: MoreThan(date) };
+    // Saving it with the warnings in view accepts them (Q23)
+    const acceptedLines = view.warnings.map(({ line }) => line);
     await this.dataSource.transaction(async (manager) => {
-      // The goal first: a second request waits here until both are saved, so
-      // the targets kept are always those of the goal kept
-      await manager.upsert(Goal, { userId, ...view.goal }, [
+      await lockGoals(manager, userId);
+      await manager.upsert(Goal, { userId, ...view.goal, acceptedLines }, [
         'userId',
         'startsOn',
       ]);
@@ -136,6 +138,21 @@ export class GoalsService {
       sex: body.sex,
     };
   }
+}
+
+/**
+ * Another change of this user's goals or targets waits here until this one is
+ * saved, so the targets kept are always those of the goal kept
+ */
+export async function lockGoals(
+  manager: EntityManager,
+  userId: string,
+): Promise<void> {
+  await manager.findOne(User, {
+    select: { id: true },
+    where: { id: userId },
+    lock: { mode: 'for_no_key_update' },
+  });
 }
 
 // (draft — Ivan to confirm)

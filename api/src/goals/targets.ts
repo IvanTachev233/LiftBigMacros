@@ -149,18 +149,25 @@ export function warningsFor(
     .map(({ line, message }) => ({ line, message }));
 }
 
-/** Above 0 when gaining, below when losing (Q19) */
-function kcalForWeightChange({ kind, speedKgPerWeek }: TargetGoal): number {
-  const kcal = ((speedKgPerWeek ?? 0) * KCAL_PER_KG) / DAYS_A_WEEK;
+/** The kg a week that a goal plans: above 0 when gaining, below when losing */
+export function plannedKgPerWeek({
+  kind,
+  speedKgPerWeek,
+}: Pick<TargetGoal, 'kind' | 'speedKgPerWeek'>): number {
+  const speed = speedKgPerWeek ?? 0;
   switch (kind) {
     case GoalKind.GAIN:
-      return kcal;
+      return speed;
     case GoalKind.LOSE:
-      return -kcal;
+      return -speed;
     case GoalKind.MAINTAIN:
       return 0;
   }
 }
+
+/** Above 0 when gaining, below when losing (Q19) */
+const kcalForWeightChange = (goal: TargetGoal) =>
+  (plannedKgPerWeek(goal) * KCAL_PER_KG) / DAYS_A_WEEK;
 
 function splitOf({
   macroStyle,
