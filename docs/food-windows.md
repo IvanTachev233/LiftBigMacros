@@ -2,7 +2,7 @@
 
 How every window about a food, a recipe or a logged entry is laid out, so that they all read the same way. The product's rules are in [spec.md](spec.md); this page only says how they are shown.
 
-**Status:** draft — Ivan to confirm. From Ivan (2026-12-25): a big amount field on top of the keyboard; the layout and the amount of data of the screens he gave as references; one language for all food windows, recipes included; more nutrients than the macros. Everything else here is Claude's proposal.
+**Status:** draft — Ivan to confirm. From Ivan (2026-12-25): a big amount field on top of the keyboard; the layout and the amount of data of the screens he gave as references; one language for all food windows, recipes included; more nutrients than the macros. From Ivan (2026-12-26): all the nutrients of the references, with those that have no value in a part that opens on a tap. Everything else here is Claude's proposal.
 
 The colours, fonts and buttons stay LiftBig's. The references decide the layout and how much is shown.
 
@@ -10,9 +10,9 @@ The colours, fonts and buttons stay LiftBig's. The references decide the layout 
 
 1. **The amount is the main control.** It is the largest field in the window and always in reach, at the bottom.
 2. **The answer is at the top.** Calories and macros for the typed amount sit under the name and change with every digit.
-3. **Details are one scroll away.** The window is full height and scrolls. Nothing is hidden behind tabs or "more" buttons.
+3. **Details are one scroll away.** The window is full height and scrolls. Nothing that has a value is hidden behind tabs or "more" buttons; only the nutrients without one are.
 4. **Same place, same meaning.** A part a window has no use for is left out; the others keep their order.
-5. **Unknown is not zero.** A value the app doesn't have is left out or shown as "–", never as 0.
+5. **Unknown is not zero.** A value the app doesn't have is shown as "–", never as 0. A 0 is a value and is shown.
 
 ## The window
 
@@ -80,7 +80,7 @@ What the rows hold depends on the item:
 | Food | The nutrients for the amount; then "Per 100 g" with calories and the same nutrients |
 | Recipe | The nutrients for the amount; then "Ingredients": name and grams, calories, and share of the recipe's calories, with the bar in `--text-3`; then "Per serving", and "Per 100 g" when it has a cooked weight |
 
-**The nutrients** are always in this order ([ADR 0008](adr/0008-label-nutrients-on-foods.md)):
+**The nutrients** ([ADR 0008](adr/0008-nutrients-on-foods.md)) that have a value start with the main ones, always in this order:
 
 1. Protein
 2. Fat, and indented under it Saturated fat
@@ -89,9 +89,17 @@ What the rows hold depends on the item:
 5. Salt
 
 - The indented rows start 16 px further in, with the name in `--text-2`. Fibre and salt are rows of their own: on a UK label fibre is not part of the carbs.
-- Saturated fat, sugars, fibre and salt have no target, so they show a value without a bar or percentage.
-- One the food doesn't have is left out, with no gap and no "–". When it has none of the four, one line in `--text-2` stands under the macros: "No other nutrients entered".
+- After them come the other groups of ADR 0008, each under its own small heading: Carbs, Fats, Amino acids, Vitamins, Minerals, Other. Within a group the order is that of the record. A group without any value has no heading.
+- Only protein, fat and carbs have a target. Every other nutrient shows a value without a bar or percentage, in rows 8 px apart, so that a food with many of them stays short.
+- Numbers have at most two decimal places below 10 and one from 10 up, without zeros at the end. A value above 0 that would round to 0 reads "<0.01".
 - In a recipe, a sum with an ingredient missing reads "at least 5.6 g".
+
+**The nutrients without a value** come last in the breakdown for the amount, in one row that opens and closes:
+
+- Closed, which it is each time a window opens: "No data for 12 nutrients" in `--text-2` with a chevron, over the full width and at least 44 px high. It is a button that tells screen readers whether it is open.
+- Open: their names under it, by group and in the same order, each with "–". For an own food, a line above them says that values can be added with Edit.
+- It is left out when nothing is missing. A nutrient moves out of it as soon as it has a value.
+- "Per 100 g" and "Per serving" list the same nutrients with a value and don't repeat this row.
 
 ### 6. Amount bar
 
@@ -127,7 +135,7 @@ Also:
 
 - **A logged entry** also has its time, as a row under the summary, and Delete at the end. It shows the copy made when it was logged, so correcting the food later changes nothing here. A logged recipe keeps the recipe's totals but not its ingredients, so none are listed.
 - **A quick add** has a big calories field in the amount bar, without chips. Name and the three macros are normal fields in the scrolling part. A macro left out shows "–". It has no other nutrients.
-- **The food editor** keeps its fields and their order. The summary above them follows what is typed. Below the four required values come saturated fat, sugars, fibre and salt under the heading "More nutrients (optional)". An empty field stays unknown.
+- **The food editor** keeps its fields and their order. The summary above them follows what is typed. Below the four required values, "More nutrients (optional)" has fields for saturated fat, sugars, fibre and salt, as a label has them, and for every other nutrient that has a value. The rest are in a part under them that opens on a tap, "Add other nutrients", by group. A field typed there stays where it is until the food is saved. Each field shows its unit. An empty field stays unknown. An error in the closed part opens it.
 
 ### Recipes
 
@@ -148,7 +156,9 @@ Also:
 
 | In the references | Here |
 | --- | --- |
-| About 40 nutrients, with fatty acids and amino acids | Saturated fat, sugars, fibre and salt; labels don't have the rest |
+| A nutrient without a value shown as 0 | "–", in a part that opens on a tap |
+| "Net (Non-fiber)" carbs | Left out: carbs on a UK label already leave fibre out |
+| Sodium | Salt, as on a UK label |
 | A coloured zone for the target of each nutrient | Targets for calories and the macros only |
 | "Favorite" | Not in the spec; Recent and Frequent do this job |
 | Ounces and pounds | Out of the MVP: grams and servings only |

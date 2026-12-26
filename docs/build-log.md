@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — All the reference's nutrients on foods (ADR 0008)
+**Did:** ADR 0008 is accepted with Option B in place of the label's four nutrients: 51 nutrients, listed there with their units, groups and limits. The food windows page, the spec and tasks M4e, M4f, M8a and M8g follow it. Nothing of this is built yet.
+**Decision:** Ivan's: all the nutrients of the reference; a window shows those with a value, the main ones first, and the others in a part that opens on a tap. Claude's: which four are the main ones, the groups, the limits, salt in place of sodium, no "net" carbs, no targets for them, and one `jsonb` column in place of 51 (draft — Ivan to confirm)
+**Problem:** Labels give only a few of these nutrients, so most foods typed by hand have many gaps, and the reference shows a gap as 0.
+**Fix:** Unknown and 0 stay apart from the import to the screen. The limits were tried on the real export first: they refuse nothing in it once a recipe that was never weighed has the weight of its ingredients.
+**Learned:** Where most values can be missing, showing the gaps is a decision of its own (draft — Ivan to confirm)
+**Next:** M4e, then M4f and M8g. Ivan: confirm the food windows page before M4f.
+
 ## 2026-12-25 — Design guidelines for the food windows
 **Did:** `docs/food-windows.md`: one layout for every window about a food, a recipe or a logged entry, from reference screens Ivan gave. ADR 0008 adds saturated fat, sugars, fibre and salt to foods. New tasks M4e, M4f and M8g; M6c and M8a changed. M7d was built meanwhile without the guidelines, so M4f also brings its recipe windows in line. Nothing of this is built yet.
 **Decision:** Ivan's: a big amount field on top of the keyboard, the layout and amount of data of the references, one language for all food windows, and more nutrients in the first version. Claude's: the four that are on a UK label, each optional; LiftBig's colours and type stay; a full-screen window in place of the bottom sheets; the phone's own keyboard; Grams as the first chip for foods (draft — Ivan to confirm)
