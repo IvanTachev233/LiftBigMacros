@@ -159,7 +159,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - a target more than 25% below expenditure, or
   - a target under 1,500 kcal for a man or under 1,200 kcal for a woman (Ivan, 2026-12-24; ADR 0006).
 
-  The warning names the line crossed and lets the user continue. Body weight here is trend weight.
+  The first three lines were confirmed by Ivan on 2026-12-26. The warning names the line crossed and lets the user continue. Body weight here is trend weight.
 - **Macro targets** come from a style (Q20). Protein is grams per kg of trend weight, fat is a share of the target calories, carbs are what is left; each is rounded to 5 g; the targets are the same every day of the week.
 
   | Style | Protein | Fat |
@@ -171,7 +171,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
   Example: maintaining at 3,086 kcal and 73.2 kg with high carb gives 3,075 kcal, 145 g protein, 70 g fat and 465 g carbs.
 - Protein and carbs count 4 kcal per gram, fat 9.
+- Carbs are what the rounded protein and fat leave, as in the example. When those two alone come to more than the target calories, carbs are 0. (draft — Ivan to confirm)
+- The two warnings about calories look at the rounded target, the one shown, and also come when maintaining. (draft — Ivan to confirm)
 - Targets are kept with the date they start, so a past day shows the target it had.
+- Goals are kept in the same way. A goal starts on the day it is saved, never on a past day, and replaces one saved earlier that day. (draft — Ivan to confirm)
+- A goal needs body data and a weigh-in, and can be set while the estimate is on pause. (draft — Ivan to confirm)
+- A speed is 0.01 to 5 kg a week, to two decimal places, and a target weight has the limits of a weigh-in. Custom takes 0 to 10 g of protein per kg, to one decimal place, and 0 to 100% fat. These only keep out typing mistakes. A speed that would leave 0 kcal or less is refused, as there is no such target. (draft — Ivan to confirm)
 - Where a goal is set, the app says that its figures are estimates and not medical advice.
 
 ### Weekly check-in
