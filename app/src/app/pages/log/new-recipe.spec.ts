@@ -105,8 +105,8 @@ describe('A new recipe', () => {
   it('is made in Library, with a food made on the way, and is in the add flow at once', async () => {
     await until('Library', () => names('app-library').length);
     el('app-library ion-segment')!.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'recipes' } }));
-    await until('the recipes', () => el('app-library .empty'));
-    el('app-library .empty .new-item')!.click();
+    await until('the recipes', () => el('app-library .empty-state'));
+    el('app-library .empty-state .new-item')!.click();
     await until('the editor', () => el('app-recipe-editor .add-ingredient'));
     expect(url()).toBe('/library/recipes/new');
     type('app-recipe-editor ion-input[name="name"]', 'Muesli');

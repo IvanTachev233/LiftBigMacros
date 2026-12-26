@@ -11,6 +11,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+// A figure in front of its unit
+.with-unit {
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+  color: var(--text-2);
+
+  .num {
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.swatch,
+.macro-split span {
+  &.protein {
+    background: var(--macro-protein);
+  }
+
+  &.fat {
+    background: var(--macro-fat);
+  }
+
+  &.carbs {
+    background: var(--macro-carbs);
+  }
+}
+
 .title-screen,
 .title-card,
 .heading-section {
@@ -269,6 +304,12 @@ ion-input.input-field {
     border: 1px solid var(--field-line);
     border-radius: var(--radius-md);
     background: var(--surface-input);
+  }
+
+  // The number in the middle, with room at its start for the unit at its end
+  &.centred .native-wrapper {
+    min-height: 56px;
+    padding-inline-start: 40px;
   }
 
   &.has-focus {
@@ -562,5 +603,70 @@ ion-toast.undo-toast {
 @keyframes undo-countdown {
   to {
     background-size: 0 2px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * An empty page: an icon, a heading, a line and one button
+ * ------------------------------------------------------------------------- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 72px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 36px;
+    color: var(--text-2);
+  }
+
+  h2 {
+    margin: 16px 0 6px;
+    font-size: var(--fs-question);
+    font-weight: 600;
+    line-height: calc(28 / 22);
+  }
+
+  p {
+    max-width: 280px;
+    margin: 0 0 24px;
+    font-size: var(--fs-body);
+    line-height: calc(22 / 15);
+    color: var(--text-2);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * One of a few choices: a card with a <span class="ring">, either a radio
+ * itself or, with more inside, around one
+ * ------------------------------------------------------------------------- */
+
+.choice {
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+
+  &[aria-checked='true'],
+  &.chosen {
+    border-color: var(--text);
+  }
+}
+
+.ring {
+  flex: none;
+  box-sizing: border-box;
+  width: 23px;
+  height: 23px;
+  margin-inline-start: auto;
+  border: 2px solid var(--mid);
+  border-radius: 50%;
+
+  [aria-checked='true'] & {
+    border-color: var(--text);
+    background: radial-gradient(var(--text) 6px, transparent 6.5px);
   }
 }

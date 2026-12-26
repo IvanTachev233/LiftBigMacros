@@ -12,6 +12,8 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const TOMORROW = addDays(TODAY, 1);
 const LONG_AGO = addDays(TODAY, -40);
 
+const YESTERDAY = addDays(TODAY, -1);
+
 // The spec's example, 30 years old: 2,759 kcal at 80 kg
 const BODY = {
   sex: 'MALE',
@@ -90,7 +92,7 @@ describe('Goals and targets (e2e)', () => {
     });
 
     it('saves a goal with its targets, from its day on', async () => {
-      const goal = { startsOn: TODAY, ...LOSE_SAVED };
+      const goal = { startsOn: TODAY, since: TODAY, ...LOSE_SAVED };
       const targets = { startsOn: TODAY, ...LOSE_TARGETS };
 
       expect(await save(TODAY, LOSE)).toEqual({ goal, targets, warnings: [] });
@@ -111,7 +113,7 @@ describe('Goals and targets (e2e)', () => {
 
       expect(await on(TODAY)).toEqual(before);
       expect(await on(TOMORROW)).toEqual({
-        goal: { startsOn: TOMORROW, ...MAINTAIN_SAVED },
+        goal: { startsOn: TOMORROW, since: TOMORROW, ...MAINTAIN_SAVED },
         targets: { startsOn: TOMORROW, ...MAINTAIN_TARGETS },
       });
     });
@@ -147,7 +149,7 @@ describe('Goals and targets (e2e)', () => {
       await save(TODAY, MAINTAIN);
 
       expect(await on(TODAY)).toEqual({
-        goal: { startsOn: TODAY, ...MAINTAIN_SAVED },
+        goal: { startsOn: TODAY, since: TODAY, ...MAINTAIN_SAVED },
         targets: { startsOn: TODAY, ...MAINTAIN_TARGETS },
       });
     });
@@ -192,11 +194,70 @@ describe('Goals and targets (e2e)', () => {
       });
     });
 
-    it('keeps no target weight or speed for maintaining', async () => {
+    it('keeps a target weight but no speed for maintaining', async () => {
       expect(await save(TODAY, { ...LOSE, kind: 'MAINTAIN' })).toMatchObject({
-        goal: MAINTAIN_SAVED,
+        goal: { ...MAINTAIN_SAVED, targetWeightKg: 75 },
         targets: MAINTAIN_TARGETS,
       });
+      expect(
+        await refused(
+          api.put(`/goals/${TODAY}`, { ...MAINTAIN, targetWeightKg: 5 }),
+        ),
+      ).toEqual(['A target weight is between 20 and 400 kg']);
+    });
+
+    describe('with a goal set long ago', () => {
+      // A goal can't be saved for a past day, so this one is put there
+      beforeEach(() =>
+        app.get(DataSource).query(
+          `INSERT INTO "goal" ("userId", "startsOn", "since", "kind",
+             "targetWeightKg", "speedKgPerWeek", "macroStyle")
+           VALUES ($1, $2, $2, 'LOSE', 75, 0.5, 'HIGH_CARB')`,
+          [user.id, LONG_AGO],
+        ),
+      );
+
+      it('changes it and lets it go on; past days keep its old figures', async () => {
+        const edited = { ...LOSE, speedKgPerWeek: 0.25 };
+        const answer = await save(TODAY, { ...edited, edited: true });
+
+        expect(answer).toMatchObject({
+          goal: { startsOn: TODAY, since: LONG_AGO, speedKgPerWeek: 0.25 },
+        });
+        expect(await on(YESTERDAY)).toMatchObject({
+          goal: { since: LONG_AGO, speedKgPerWeek: 0.5 },
+        });
+        expect((await api.get('/goals').expect(200)).body).toEqual([
+          {
+            ...LOSE_SAVED,
+            speedKgPerWeek: 0.25,
+            since: LONG_AGO,
+            endsOn: null,
+          },
+        ]);
+      });
+
+      it('ends it the day before a new one, also one after an edit that day', async () => {
+        await save(TODAY, { ...LOSE, speedKgPerWeek: 0.25, edited: true });
+        await save(TODAY, MAINTAIN);
+
+        expect((await api.get('/goals').expect(200)).body).toEqual([
+          { ...MAINTAIN_SAVED, since: TODAY, endsOn: null },
+          { ...LOSE_SAVED, since: LONG_AGO, endsOn: YESTERDAY },
+        ]);
+      });
+
+      it('takes one of another kind as new, however it is sent', async () => {
+        expect(await save(TODAY, { ...MAINTAIN, edited: true })).toMatchObject({
+          goal: { since: TODAY },
+        });
+      });
+    });
+
+    it('lists only their own goals, none at first', async () => {
+      const other = apiFor(app, await registerAndLogin(app));
+      await save(TODAY, LOSE);
+      expect((await other.get('/goals').expect(200)).body).toEqual([]);
     });
 
     it('warns and saves all the same', async () => {
@@ -310,6 +371,7 @@ describe('Goals and targets (e2e)', () => {
 
   it('needs a signed-in user', async () => {
     const server = app.getHttpServer();
+    await request(server).get('/api/goals').expect(401);
     await request(server).get(`/api/goals/${TODAY}`).expect(401);
     await request(server).put(`/api/goals/${TODAY}`).send(LOSE).expect(401);
     await request(server)

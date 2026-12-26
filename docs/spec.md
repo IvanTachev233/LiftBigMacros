@@ -158,7 +158,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 ### Goal and targets
 
-- A goal is gain, lose or maintain, with a target weight and a speed in kg a week (Q7).
+- A goal is gain, lose or maintain, with a target weight and a speed in kg a week (Q7). Maintaining has a target weight too, and no speed (Ivan's design, 2026-12-26).
+- **Maintaining is a range:** 0.7 kg to each side of the target weight, and 125 kcal to each side of the target calories (Ivan's design, 2026-12-26). The range is only shown. What is stored, what Log compares a day with and what the check-in suggests stay one figure, and the check-in follows expenditure, also when the weight has left the range. (draft — Ivan to confirm)
 - **Target calories** = expenditure − speed × 7,700 / 7 when losing, + when gaining, rounded to 25 kcal. Maintaining is expenditure itself. Example: expenditure 3,086, losing 0.5 kg a week: 3,086 − 550 = 2,536, shown as 2,525.
 - **Nothing is capped** (Q19). When a speed is chosen the app shows a warning if it means (Q23):
   - losing faster than 1% of body weight a week,
@@ -182,6 +183,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The two warnings about calories look at the rounded target, the one shown, and also come when maintaining. (draft — Ivan to confirm)
 - Targets are kept with the date they start, so a past day shows the target it had.
 - Goals are kept in the same way. A goal starts on the day it is saved, never on a past day, and replaces one saved earlier that day. (draft — Ivan to confirm)
+- **Editing or a new one:** an edited goal goes on, with the start it had; a new one ends the goal before it, which moves to Goal history. An edit to another kind of goal is a new one. Accepting a check-in changes the targets and not the goal. (draft — Ivan to confirm)
+- **Progress** goes by trend weight, from the day the goal was set to its target weight. It is 100% only once the target weight is reached as it is shown, and never below 0%. A past goal keeps the figures it had last. A goal to maintain from before it had a target weight takes the weight it started at. (draft — Ivan to confirm)
+- The estimated end assumes the chosen speed from today on. A month counts as four weeks. (draft — Ivan to confirm)
+- The app takes a target weight from 35 to 250 kg, below the trend weight for losing and above it for gaining, and a custom split only if it leaves calories for carbs. (draft — Ivan to confirm)
 - A goal needs body data and a weigh-in, and can be set while the estimate is on pause. (draft — Ivan to confirm)
 - A speed is 0.01 to 5 kg a week, to two decimal places, and a target weight has the limits of a weigh-in. Custom takes 0 to 10 g of protein per kg, to one decimal place, and 0 to 100% fat. These only keep out typing mistakes. A speed that would leave 0 kcal or less is refused, as there is no such target. (draft — Ivan to confirm)
 - Where a goal is set, the app says that its figures are estimates and not medical advice.
@@ -204,7 +209,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The suggestion comes while the estimate is updating too, not only once it is confident (Ivan, 2026-12-26). The state is shown with it. (draft — Ivan to confirm)
 - The suggestion goes by the goal, the expenditure and the trend weight of the day it is answered. (draft — Ivan to confirm)
 - When there is no suggestion, the check-in names each of the two reasons that holds. When neither does, there can still be none because expenditure has fallen so far that the goal's speed leaves no calories; it then says that. Such a check-in is done by closing it, which counts as declining. (draft — Ivan to confirm)
-- The target weight is reached when trend weight as shown, to one decimal place, is at it or past it. Maintaining keeps the macro style, starts as a new goal on the day it is accepted, and is not proposed when no suggestion can be made. (draft — Ivan to confirm)
+- The target weight is reached when trend weight as shown, to one decimal place, is at it or past it. Maintaining keeps the macro style and the target weight, starts as a new goal on the day it is accepted, and is not proposed when no suggestion can be made. (draft — Ivan to confirm)
 - Accepting saves the calories the user saw. When its calories, its kind of goal, its warnings or the week have changed since, nothing is saved and the app shows the check-in again. (draft — Ivan to confirm)
 - A warning line counts as accepted when the user saves a goal that crosses it, or accepts a suggestion that does. A goal that the user sets starts over; maintaining at the target weight keeps the lines accepted before. (draft — Ivan to confirm)
 
@@ -263,7 +268,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 ### Navigation and look
 
-- Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). Dashboard and Plan are hidden until they are built, and the app opens on Log.
+- Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). Dashboard is hidden until it is built, and the app opens on Log.
 - Until Dashboard has its cards, the Trends page opens from a row in More. (draft — Ivan to confirm)
 - Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).

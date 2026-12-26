@@ -44,6 +44,17 @@ export const routes: Routes = [
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/library/recipe-editor.page').then((m) => m.RecipeEditorPage),
   })),
+  ...[true, false].map((edit) => ({
+    path: edit ? 'plan/edit-goal' : 'plan/new-goal',
+    data: { edit },
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/plan/goal-setup.page').then((m) => m.GoalSetupPage),
+  })),
+  {
+    path: 'plan/goals/:since',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/plan/past-goal.page').then((m) => m.PastGoalPage),
+  },
   {
     path: 'trends',
     canActivate: [AuthGuard, BodyDataGuard],
@@ -73,6 +84,7 @@ export const routes: Routes = [
     children: [
       { path: 'log', loadComponent: () => import('./pages/log/log.page').then((m) => m.LogPage) },
       { path: 'library', loadComponent: () => import('./pages/library/library.page').then((m) => m.LibraryPage) },
+      { path: 'plan', loadComponent: () => import('./pages/plan/plan.page').then((m) => m.PlanPage) },
       { path: 'more', loadComponent: () => import('./pages/more/more.page').then((m) => m.MorePage) },
     ],
   },

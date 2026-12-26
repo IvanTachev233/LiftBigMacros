@@ -63,29 +63,6 @@ ion-button[slot='end'].btn-text {
   }
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 72px;
-  text-align: center;
-
-  ion-icon {
-    font-size: 36px;
-    color: var(--text-2);
-  }
-
-  h2 {
-    margin: 16px 0 6px;
-    font-size: var(--fs-question);
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0 0 18px;
-  }
-}
-
 .empty-note {
   margin: 32px 0 0;
   text-align: center;

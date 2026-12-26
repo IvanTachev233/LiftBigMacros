@@ -55,6 +55,16 @@ app-week-strip {
   ion-icon {
     flex: none;
     font-size: 24px;
+
+    &.chevron {
+      font-size: 18px;
+      color: var(--text-2);
+    }
+  }
+
+  &.no-targets {
+    color: var(--text);
+    text-decoration: none;
   }
 
   p {

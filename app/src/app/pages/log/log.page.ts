@@ -1,10 +1,10 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, NavigationError, Router } from '@angular/router';
+import { NavigationEnd, NavigationError, Router, RouterLink } from '@angular/router';
 import { ActionSheetController, IonicModule, NavController, Platform } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { calendarOutline, contrastOutline, ellipsisHorizontal } from 'ionicons/icons';
+import { calendarOutline, chevronForward, contrastOutline, ellipsisHorizontal } from 'ionicons/icons';
 import { filter, fromEvent, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { ConnectionService } from '../../core/connection.service';
@@ -14,6 +14,7 @@ import { localDay } from '../../core/local-date';
 import { loadError, saveError } from '../../core/save-error';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
+import { planTab } from '../../shared/ui/icons';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { OverflowAction, OverflowMenuService } from '../../shared/ui/overflow-menu.service';
@@ -40,6 +41,7 @@ const BACK_BUTTON_PRIORITY = 2;
   standalone: true,
   imports: [
     IonicModule,
+    RouterLink,
     TabHeaderComponent,
     LargeTitleComponent,
     WeekStripComponent,
@@ -78,6 +80,10 @@ export class LogPage {
   protected readonly fromPhone = this.log.fromPhone;
   protected readonly loadFailed = signal('');
   protected readonly targets = computed(() => this.goals.on(this.date())?.targets ?? null);
+  /** Not on a day before the first goal, which can't get any */
+  protected readonly withoutGoal = computed(
+    () => this.goals.on(this.date())?.targets === null && this.date() >= this.today(),
+  );
   protected readonly isToday = computed(() => this.date() === this.today());
 
   protected readonly title = computed(() => dayTitle(this.date(), this.today()));
@@ -109,7 +115,7 @@ export class LogPage {
   });
 
   constructor() {
-    addIcons({ calendarOutline, contrastOutline, ellipsisHorizontal });
+    addIcons({ calendarOutline, chevronForward, contrastOutline, ellipsisHorizontal, planTab });
     this.show(this.today());
     // Another app may have been in front past midnight
     fromEvent(document, 'visibilitychange')

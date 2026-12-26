@@ -1,0 +1,175 @@
+.steps {
+  height: 4px;
+  margin: 6px var(--gutter) 0;
+  border-radius: 2px;
+  background: var(--track);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--text);
+    transition: width 0.2s ease;
+  }
+}
+
+.step {
+  outline: none;
+  // Up to the top of the page, over its padding
+  scroll-margin-top: 100px;
+}
+
+.title-card {
+  margin: 14px 0 12px;
+}
+
+// The cards of steps 1 and 3
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &.splits {
+    gap: 10px;
+  }
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 88px;
+  padding: 0 20px;
+  font: 600 var(--fs-heading) / calc(22 / 17) var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 30px;
+  }
+}
+
+// Step 2
+.live {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.live-card {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+
+  .with-unit {
+    display: block;
+  }
+
+  .num {
+    font-size: var(--fs-num-card);
+    line-height: calc(32 / 22);
+
+    @media (max-width: 379px) {
+      font-size: calc(20 * var(--px));
+    }
+  }
+}
+
+.question {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 22px 0 10px;
+
+  .text-secondary {
+    white-space: nowrap;
+  }
+}
+
+.target-note {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: var(--fs-note);
+}
+
+.how {
+  margin-top: 18px;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--fs-note);
+    line-height: calc(20 / 14);
+    color: var(--text-2);
+  }
+
+  .num {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+// Step 3
+.split .row-button {
+  padding: 13px 16px 14px;
+}
+
+.split-head {
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-button);
+  font-weight: 600;
+  line-height: calc(24 / 16);
+}
+
+.custom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+// Step 4
+.summary section {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 3px 10px;
+  margin-top: 10px;
+  padding: 12px 16px 13px;
+
+  h3 {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: calc(24 / 15);
+  }
+
+  .num {
+    font-size: var(--fs-num-row);
+  }
+
+  .weights .num {
+    font-size: calc(18 * var(--px));
+  }
+
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--fs-caption);
+    line-height: calc(18 / 13);
+    color: var(--text-2);
+  }
+}
+
+.estimates {
+  margin: 12px 0 0;
+}

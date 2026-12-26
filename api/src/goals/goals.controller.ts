@@ -17,17 +17,23 @@ import { SaveGoalDto, StartDateParamDto } from './goal.dto';
 import { GoalsService } from './goals.service';
 
 @UseGuards(JwtAuthGuard)
-@Controller('goals/:date')
+@Controller('goals')
 export class GoalsController {
   constructor(private readonly goals: GoalsService) {}
 
-  /** The goal and the targets that hold on any day, a past one too */
+  /** Every goal the user has set, the newest first */
   @Get()
+  all(@Request() req: AuthenticatedRequest) {
+    return this.goals.all(req.user.id);
+  }
+
+  /** The goal and the targets that hold on any day, a past one too */
+  @Get(':date')
   on(@Request() req: AuthenticatedRequest, @Param() { date }: DateParamDto) {
     return this.goals.on(req.user.id, date);
   }
 
-  @Put()
+  @Put(':date')
   save(
     @Request() req: AuthenticatedRequest,
     @Param() { date }: StartDateParamDto,
@@ -37,7 +43,7 @@ export class GoalsController {
   }
 
   /** For the warning, which shows while a speed is being chosen */
-  @Post('preview')
+  @Post(':date/preview')
   @HttpCode(HttpStatus.OK)
   preview(
     @Request() req: AuthenticatedRequest,

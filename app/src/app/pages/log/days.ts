@@ -71,6 +71,17 @@ export function shortDate(date: string): string {
   return formatDate(dateAt(date), 'd MMM y', 'en-US');
 }
 
+/** "25 December 2026" */
+export function longDate(date: string): string {
+  return formatDate(dateAt(date), 'd MMMM y', 'en-US');
+}
+
+/** "1 Jun – 25 Sep 2026", with both years when they differ */
+export function periodText(from: string, to: string): string {
+  const start = from.slice(0, 4) === to.slice(0, 4) ? formatDate(dateAt(from), 'd MMM', 'en-US') : shortDate(from);
+  return from === to ? shortDate(from) : `${start} – ${shortDate(to)}`;
+}
+
 /** The device's time as HH:MM */
 export function timeNow(): string {
   return formatDate(new Date(), 'HH:mm', 'en-US');

@@ -1,0 +1,133 @@
+.load-error {
+  margin-bottom: 16px;
+}
+
+.heading-section {
+  margin: 0 0 10px;
+
+  section + & {
+    margin-top: 26px;
+  }
+}
+
+.current :is(p, dl, dd, h3, h4) {
+  margin: 0;
+}
+
+.goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  h3 {
+    font-size: var(--fs-heading);
+    font-weight: 600;
+    line-height: calc(24 / 17);
+  }
+
+  .num {
+    font-size: var(--fs-num-card);
+    line-height: calc(28 / 20);
+  }
+}
+
+.range-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-caption);
+
+  ion-icon {
+    font-size: 15px;
+  }
+}
+
+.current .facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+dt,
+dd {
+  font-size: var(--fs-caption);
+  line-height: calc(18 / 13);
+  color: var(--text-2);
+
+  .num {
+    font-size: calc(18 * var(--px));
+    line-height: calc(26 / 18);
+  }
+}
+
+.current .targets {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+
+  h4 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: var(--fs-caption);
+    font-weight: 500;
+    line-height: calc(18 / 13);
+
+    .with-unit {
+      font-weight: 400;
+    }
+
+    .num {
+      font-size: calc(18 * var(--px));
+    }
+  }
+
+  dl.values {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 0.8fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+
+    &.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+.goal-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+
+  ion-button {
+    min-height: 48px;
+  }
+}
+
+.history {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.empty-state {
+  margin-top: 120px;
+
+  ion-icon {
+    font-size: 56px;
+  }
+
+  ion-button {
+    align-self: stretch;
+  }
+}

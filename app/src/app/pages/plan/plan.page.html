@@ -1,0 +1,130 @@
+<app-tab-header title="Plan" />
+
+<ion-content class="screen-tab" [fullscreen]="true">
+  <app-large-title title="Plan" />
+
+  @if (error()) {
+    <div class="load-error" role="alert">
+      <p class="text-secondary">{{ error() }}</p>
+      <ion-button class="try-again btn-secondary" (click)="load()">Try again</ion-button>
+    </div>
+  }
+
+  @if (!loaded()) {
+    @if (!error()) {
+      <ion-spinner class="block mx-auto mt-10" name="crescent" aria-label="Loading your plan"></ion-spinner>
+    }
+  } @else if (current(); as goal) {
+    <h2 class="heading-section" id="current-heading">Current goal</h2>
+    <section class="surface-card current" aria-labelledby="current-heading">
+      <div class="goal-head">
+        <h3>{{ goal.name }}</h3>&ngsp;
+        @if (goal.moving; as moving) {
+          <span class="with-unit"><span class="num">{{ moving.percent }}%</span> done</span>
+        }
+        @if (goal.staying; as staying) {
+          <span class="range-state" role="status">
+            @if (staying.inRange) {
+              <ion-icon name="checkmark" aria-hidden="true"></ion-icon>
+            }
+            {{ staying.state }}
+          </span>
+        }
+      </div>
+
+      @if (goal.staying; as staying) {
+        <p class="text-secondary">Stay between {{ staying.lowest }} and {{ staying.highest }} kg</p>
+        <app-goal-bar
+          range
+          [now]="goal.now!"
+          [place]="staying.place"
+          [ends]="[
+            { kg: staying.lowest, name: 'Lowest' },
+            { kg: staying.highest, name: 'Highest' }
+          ]"
+        />
+        <dl class="facts">
+          <div>
+            <dt>Target weight</dt>
+            <dd class="with-unit"><span class="num">{{ staying.target }}</span> kg</dd>
+          </div>
+          <div>
+            <dt>Trend against target</dt>
+            <dd class="with-unit"><span class="num">{{ staying.away }}</span> kg</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="text-secondary">{{ goal.since }}</p>
+      }
+
+      @if (goal.moving; as moving) {
+        <app-goal-bar
+          [now]="goal.now!"
+          [place]="moving.percent"
+          [ends]="[
+            { kg: moving.start, name: 'Start' },
+            { kg: moving.target, name: 'Target' }
+          ]"
+        />
+        <dl class="facts">
+          <div>
+            <dt>Speed</dt>
+            <dd class="with-unit"><span class="num">{{ moving.speed }}</span> kg a week</dd>
+            <dd>{{ moving.share }}</dd>
+          </div>
+          <div>
+            <dt>Estimated end</dt>
+            <dd class="with-unit"><span class="num">{{ moving.end }}</span></dd>
+            <dd>{{ moving.left }}</dd>
+          </div>
+        </dl>
+      }
+
+      @if (goal.targets; as targets) {
+        <div class="targets">
+          <h4>
+            Daily targets
+            @if (targets.asRange) {
+              <span class="with-unit"><span class="num">{{ targets.kcal }}</span> kcal</span>
+            }
+          </h4>
+          <dl class="values" [class.three]="targets.asRange">
+            @if (!targets.asRange) {
+              <div>
+                <dt>Calories</dt>
+                <dd class="with-unit"><span class="num">{{ targets.kcal }}</span> kcal</dd>
+              </div>
+            }
+            @for (macro of targets.macros; track macro.id) {
+              <div>
+                <dt><span class="swatch" [class]="macro.id" aria-hidden="true"></span>{{ macro.name }}</dt>
+                <dd class="with-unit"><span class="num">{{ macro.grams }}</span> g</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      }
+
+      <div class="goal-buttons">
+        <ion-button class="btn-secondary edit-goal" routerLink="/plan/edit-goal">Edit goal</ion-button>
+        <ion-button class="btn-secondary new-goal" routerLink="/plan/new-goal">New goal</ion-button>
+      </div>
+    </section>
+
+    @if (past().length) {
+      <h2 class="heading-section" id="history-heading">Goal history</h2>
+      <section class="history list-divided" aria-labelledby="history-heading">
+        @for (goal of past(); track goal.since) {
+          <app-past-goal-row [goal]="goal" />
+        }
+      </section>
+    }
+  } @else {
+    <div class="empty-state">
+      <ion-icon name="plan-tab" aria-hidden="true"></ion-icon>
+      <h2>No goal yet</h2>
+      <p>Set a goal to get daily targets and a weekly check-in.</p>
+      <ion-button class="btn-primary new-goal" expand="block" routerLink="/plan/new-goal">Set a goal</ion-button>
+    </div>
+  }
+</ion-content>

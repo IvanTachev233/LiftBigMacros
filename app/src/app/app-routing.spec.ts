@@ -94,6 +94,10 @@ describe('App navigation', () => {
     '/library/foods/f1',
     '/library/recipes/new',
     '/library/recipes/r1',
+    '/plan',
+    '/plan/new-goal',
+    '/plan/edit-goal',
+    '/plan/goals/2026-12-01',
     '/more',
     '/more/import',
     '/no-such-page',
@@ -115,6 +119,8 @@ describe('App navigation', () => {
   ]) {
     it(`opens ${path} for a signed-out visitor, without a tab bar`, async () => {
       await open(path);
+      // What a page asks for at once is its own spec's
+      if (path.startsWith('/plan/')) http.match(() => true);
       expect(url()).toBe(path);
       expect(el(tag)).toBeTruthy();
       expect(el('ion-tab-bar')).toBeNull();
@@ -125,6 +131,7 @@ describe('App navigation', () => {
     ['/', '/log', 'app-log'],
     ['/log', '/log', 'app-log'],
     ['/library', '/library', 'app-library'],
+    ['/plan', '/plan', 'app-plan'],
     ['/more', '/more', 'app-more'],
     ['/no-such-page', '/log', 'app-log'],
     // Signed in, the account screens have nothing to do
@@ -148,10 +155,15 @@ describe('App navigation', () => {
     ['/trends', 'app-trends'],
     ['/trends/expenditure', 'app-expenditure'],
     ['/more/import', 'app-import'],
+    ['/plan/new-goal', 'app-goal-setup'],
+    ['/plan/edit-goal', 'app-goal-setup'],
+    ['/plan/goals/2026-12-01', 'app-past-goal'],
   ]) {
     it(`opens ${path} for a signed-in user over the tabs, without the tab bar`, async () => {
       TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
       await open(path);
+      // What a page asks for at once is its own spec's
+      if (path.startsWith('/plan/')) http.match(() => true);
       expect(url()).toBe(path);
       expect(el(tag)).toBeTruthy();
       expect(el('ion-tab-bar')).toBeNull();

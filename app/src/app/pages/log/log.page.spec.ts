@@ -27,6 +27,7 @@ import {
   goalRequests,
   logProviders,
   NO_CONTENT,
+  NO_GOAL,
   SERVER_ERROR,
 } from './log.testing';
 
@@ -159,6 +160,19 @@ describe('LogPage', () => {
       all('.week-day')[3].click();
       answer(fakeDay([toast], { date: '2026-12-24' }));
       expect(page.text('.totals-kcal')).toBe('150 kcal');
+    });
+
+    it('leads to Plan without targets, but not on a day before today, which gets none', () => {
+      open(oats);
+      goalRequests(http).forEach((req) => req.flush(NO_GOAL));
+      fixture.detectChanges();
+      expect(page.text('.no-targets')).toBe('No targets yet Set a goal to get daily targets.');
+      expect(page.el('.no-targets')!.getAttribute('href')).toBe('/plan');
+      all('.week-day')[3].click();
+      answer(fakeDay([], { date: '2026-12-24' }));
+      goalRequests(http).forEach((req) => req.flush(NO_GOAL));
+      fixture.detectChanges();
+      expect(page.el('.no-targets')).toBeNull();
     });
 
     it('is shown without targets when they could not be loaded', () => {

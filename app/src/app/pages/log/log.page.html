@@ -31,6 +31,13 @@
       <p class="from-phone text-secondary">This is the day as it was last loaded.</p>
     }
     <app-totals-bar [totals]="day.totals" [targets]="targets()" />
+    @if (withoutGoal()) {
+      <a class="day-card no-targets" routerLink="/plan">
+        <ion-icon name="plan-tab" aria-hidden="true"></ion-icon>
+        <p>No targets yet <span class="text-secondary">Set a goal to get daily targets.</span></p>
+        <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+      </a>
+    }
     @if (day.partlyLogged) {
       <div class="day-card partly-logged">
         <ion-icon name="contrast-outline" aria-hidden="true"></ion-icon>

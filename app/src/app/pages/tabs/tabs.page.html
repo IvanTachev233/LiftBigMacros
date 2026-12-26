@@ -1,5 +1,5 @@
 <ion-tabs>
-  <!-- Dashboard goes before Log and Plan after Library, each once it is built (ADR 0009) -->
+  <!-- Dashboard goes before Log once it is built (ADR 0009) -->
   <ion-tab-bar slot="bottom">
     <ion-tab-button tab="log">
       <ion-icon name="log-tab" aria-hidden="true"></ion-icon>
@@ -8,6 +8,10 @@
     <ion-tab-button tab="library">
       <ion-icon name="library-tab" aria-hidden="true"></ion-icon>
       <ion-label>Library</ion-label>
+    </ion-tab-button>
+    <ion-tab-button tab="plan">
+      <ion-icon name="plan-tab" aria-hidden="true"></ion-icon>
+      <ion-label>Plan</ion-label>
     </ion-tab-button>
     <ion-tab-button tab="more">
       <ion-icon name="more-tab" aria-hidden="true"></ion-icon>

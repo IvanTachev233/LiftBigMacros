@@ -32,7 +32,8 @@ describe('FoodPickerComponent', () => {
       req.flush(req.request.url.endsWith('recent') ? recent : recent.length ? [bar] : []);
     }
     http.expectOne('/api/foods').flush([bar, oats]);
-    fixture.detectChanges();
+    // Not open yet, where the foods were loaded before
+    fixture?.detectChanges();
   };
   const search = (value: string) => {
     picker.el('ion-searchbar')!.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));

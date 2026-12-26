@@ -132,9 +132,9 @@ describe('LibraryPage', () => {
       const { enter, el, text, fixture } = create();
       enter().flush([]);
       fixture.detectChanges();
-      expect(text('.empty h2')).toBe('No foods yet');
-      expect(text('.empty p')).toBe('Foods you create or log are kept here.');
-      expect(el<HTMLIonButtonElement>('.empty .new-item')!.href).toBe('/library/foods/new');
+      expect(text('.empty-state h2')).toBe('No foods yet');
+      expect(text('.empty-state p')).toBe('Foods you create or log are kept here.');
+      expect(el<HTMLIonButtonElement>('.empty-state .new-item')!.href).toBe('/library/foods/new');
       expect(el('app-large-title .new-item')).toBeNull();
       expect(el('ion-searchbar')).toBeTruthy();
     });
@@ -223,7 +223,7 @@ describe('LibraryPage', () => {
       page.enter().flush([bar]);
       page.fixture.detectChanges();
       await deleteBar(page);
-      expect(page.text('.empty h2')).toBe('No foods yet');
+      expect(page.text('.empty-state h2')).toBe('No foods yet');
       endToast('cancel');
       await page.settle();
     });
@@ -297,8 +297,8 @@ describe('LibraryPage', () => {
 
     it('say when there are none yet, and why they could not be loaded', () => {
       const page = openRecipes();
-      expect(page.text('.empty h2')).toBe('No recipes yet');
-      expect(page.text('.empty .new-item')).toBe('New recipe');
+      expect(page.text('.empty-state h2')).toBe('No recipes yet');
+      expect(page.text('.empty-state .new-item')).toBe('New recipe');
       page.fixture.componentInstance.ionViewWillEnter();
       http.expectOne('/api/recipes').error(new ProgressEvent('offline'));
       page.fixture.detectChanges();

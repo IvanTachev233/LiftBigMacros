@@ -52,7 +52,9 @@ export class TabHeaderComponent implements AfterViewInit {
   protected readonly collapsed = signal(false);
 
   async ngAfterViewInit() {
-    const page = this.host.nativeElement.closest('.ion-page');
+    // Not the closest .ion-page: a tab that is just being opened isn't one yet,
+    // and the next one up holds the content of every tab
+    const page = this.host.nativeElement.parentElement;
     const content = page?.querySelector('ion-content') as HTMLIonContentElement | null | undefined;
     const scrollEl = await content?.getScrollElement?.().catch(() => null);
     if (!scrollEl) return;

@@ -58,10 +58,10 @@
     } @else if (items.length) {
       <p class="empty-note text-secondary" role="status">No {{ one() }} with that name.</p>
     } @else {
-      <div class="empty">
+      <div class="empty-state">
         <ion-icon name="library-tab" aria-hidden="true"></ion-icon>
         <h2>No {{ kind() }} yet</h2>
-        <p class="text-secondary">{{ whenEmpty() }}</p>
+        <p>{{ whenEmpty() }}</p>
         <ion-button class="btn-primary new-item" [routerLink]="['/library', kind(), 'new']">New {{ one() }}</ion-button>
       </div>
     }

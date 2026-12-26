@@ -1,0 +1,299 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      @if (step() === 1) {
+        <ion-back-button defaultHref="/plan" text="" aria-label="Back"></ion-back-button>
+      } @else {
+        <ion-button class="icon-button previous" fill="clear" color="dark" aria-label="Back" (click)="previous()">
+          <ion-icon name="back" slot="icon-only" aria-hidden="true"></ion-icon>
+        </ion-button>
+      }
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">{{ editing ? 'Edit goal' : 'New goal' }}</ion-title>
+  </ion-toolbar>
+  <div class="steps" aria-hidden="true"><span [style.width.%]="(step() / lastStep) * 100"></span></div>
+</ion-header>
+
+@let basis = this.basis();
+@if (basis && basis !== 'missing' && form; as form) {
+  @let read = this.read(form, basis);
+  @let kind = form.kind ?? 'LOSE';
+  <ion-content class="screen-pushed">
+    <section
+      class="step"
+      tabindex="-1"
+      role="group"
+      [attr.aria-label]="'Step ' + step() + ' of ' + lastStep"
+      [attr.inert]="saving ? '' : null"
+    >
+      @switch (step()) {
+        @case (1) {
+          <h2 class="title-card">What is your goal?</h2>
+          <div class="cards" role="radiogroup" aria-label="Goal">
+            @for (option of kinds; track option.id) {
+              <button
+                type="button"
+                class="choice kind"
+                role="radio"
+                [attr.aria-checked]="form.kind === option.id"
+                (click)="chooseKind(form, option.id)"
+              >
+                <ion-icon [name]="option.icon" aria-hidden="true"></ion-icon>
+                <span class="choice-name">{{ goalNames[option.id] }}</span>
+                <span class="ring" aria-hidden="true"></span>
+              </button>
+            }
+          </div>
+        }
+
+        @case (2) {
+          <div class="live" aria-live="polite">
+            <p class="live-card surface-card">
+              <span class="with-unit">
+                <span class="num">{{
+                  read.kcal === null ? '–' : kind === 'MAINTAIN' ? range(read.kcal, 'kcal') : plain(read.kcal, 0)
+                }}</span>
+                kcal
+              </span>&ngsp;
+              <span class="text-secondary">Calories a day</span>
+            </p>
+            @if (kind !== 'MAINTAIN') {
+              <p class="live-card surface-card">
+                <span class="with-unit"><span class="num">{{ endOf(read.changeKg, form.speed) }}</span></span>&ngsp;
+                <span class="text-secondary">Estimated end</span>
+              </p>
+            }
+          </div>
+
+          <div class="question">
+            <h2 class="heading-section">What is your target weight?</h2>
+            <span class="text-secondary">Now {{ weightText(basis.trendWeightKg) }} kg</span>
+          </div>
+          <app-weight-stepper [(value)]="form.targets[kind]" />
+          <div id="target-note" aria-live="polite">
+            @if (read.targetProblem) {
+              <app-notice-box [lines]="[read.targetProblem]" />
+            } @else if (kind === 'MAINTAIN') {
+              <p class="target-note text-secondary">{{ awayFromTrend(read.targetKg!, basis) }}</p>
+            } @else {
+              <p class="target-note text-secondary">
+                {{ weightText(read.changeKg!) }} kg to {{ kind === 'GAIN' ? 'gain' : 'lose' }}
+              </p>
+            }
+          </div>
+
+          @if (kind === 'MAINTAIN') {
+            <!-- (wording: draft — Ivan to confirm. The design has the check-in bring the weight back, which it doesn't do yet) -->
+            <div class="surface-card how">
+              <h3>How maintaining works</h3>
+              <p>
+                Weight always moves a little, so you get a range
+                @if (read.targetKg !== null) {
+                  of <span class="num">{{ range(read.targetKg, 'kg') }}</span> kg
+                }
+                instead of one figure. You eat about what you burn, and the weekly check-in follows your expenditure.
+              </p>
+            </div>
+          } @else {
+            <app-speed-picker [form]="form" [basis]="basis" [gaining]="kind === 'GAIN'" />
+          }
+          <div id="speed-note" aria-live="polite">
+            @if (read.speedProblem) {
+              <p class="field-error">{{ read.speedProblem }}</p>
+            } @else if (read.nothingLeft) {
+              <app-notice-box
+                [lines]="[
+                  'You would have to burn more than you do now to lose this fast, even without eating. Choose a slower speed.'
+                ]"
+              />
+            } @else if (read.warnings.length) {
+              <app-notice-box [lines]="read.warnings" />
+            }
+          </div>
+        }
+
+        @case (3) {
+          <h2 class="title-card">How do you want to split your macros?</h2>
+          <div class="cards splits" role="radiogroup" aria-label="Macro split">
+            @for (style of styles; track style) {
+              @let view = read.splits[style];
+              @let chosen = form.style === style;
+              <div class="choice split" [class.chosen]="chosen">
+                <button
+                  type="button"
+                  class="row-button"
+                  role="radio"
+                  [attr.aria-checked]="chosen"
+                  (click)="chooseStyle(form, style)"
+                >
+                  <span class="split-head">
+                    <span class="choice-name">{{ styleNames[style] }}</span>
+                    <span class="ring" aria-hidden="true"></span>
+                  </span>
+                  <app-macro-split [values]="view.split && view.targets" />
+                </button>
+                @if (style === 'CUSTOM' && chosen) {
+                  <div class="custom">
+                    <ion-input
+                      class="input-field num"
+                      label="Protein"
+                      labelPlacement="stacked"
+                      name="protein"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-describedby="split-note"
+                      [value]="form.protein"
+                      (ionInput)="form.protein = $any($event).detail.value ?? ''"
+                    >
+                      <span slot="end" class="field-side">g per kg</span>
+                    </ion-input>
+                    <ion-input
+                      class="input-field num"
+                      label="Fat"
+                      labelPlacement="stacked"
+                      name="fat"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      aria-describedby="split-note"
+                      [value]="form.fat"
+                      (ionInput)="form.fat = $any($event).detail.value ?? ''"
+                    >
+                      <span slot="end" class="field-side">%</span>
+                    </ion-input>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          <div id="split-note" aria-live="polite">
+            @if (form.style === 'CUSTOM' && read.splits.CUSTOM.problem) {
+              <app-notice-box [lines]="[read.splits.CUSTOM.problem]" />
+            }
+          </div>
+        }
+
+        @case (4) {
+          @if (read.choice; as choice) {
+            @let split = read.splits[choice.macroStyle];
+            <h2 class="title-card">Your goal</h2>
+            <div class="summary">
+              <section class="surface-card">
+                <h3>{{ goalNames[kind] }}</h3>
+                <span class="with-unit weights">
+                  @if (kind !== 'MAINTAIN') {
+                    <span class="num">{{ weightText(startKg(form, basis)) }}</span> →
+                  }
+                  <span class="num">{{ weightText(choice.targetWeightKg!) }}</span> kg
+                </span>
+                <p>Progress is measured on your trend weight, not on single weigh-ins.</p>
+              </section>
+              @if (kind === 'MAINTAIN') {
+                <section class="surface-card">
+                  <h3>Range</h3>
+                  <span class="with-unit"><span class="num">{{ range(choice.targetWeightKg!, 'kg') }}</span> kg</span>
+                  <p>Your trend weight may move inside this range.</p>
+                </section>
+              } @else {
+                <section class="surface-card">
+                  <h3>Speed</h3>
+                  <span class="with-unit"><span class="num">{{ plain(choice.speedKgPerWeek!, 2) }}</span> kg a week</span>
+                  <p>
+                    That is {{ plain((choice.speedKgPerWeek! / basis.trendWeightKg) * 100, 2) }}% of your body weight a
+                    week. Each check-in keeps you close to this speed.
+                  </p>
+                </section>
+              }
+              <section class="surface-card">
+                <h3>Daily calories</h3>
+                <span class="with-unit">
+                  <span class="num">{{ kind === 'MAINTAIN' ? range(read.kcal!, 'kcal') : plain(read.kcal!, 0) }}</span>
+                  kcal
+                </span>
+                <p>
+                  @if (kind === 'MAINTAIN') {
+                    About what you burn now, give or take 125 kcal.
+                  } @else {
+                    About {{ plain(kcalApart(read.kcal!, basis), 0) }} kcal {{ kind === 'GAIN' ? 'over' : 'under' }} what
+                    you burn now.
+                  }
+                  It changes when your expenditure changes.
+                </p>
+              </section>
+              <section class="surface-card">
+                <h3>Macros</h3>
+                <span class="with-unit">
+                  P <span class="num">{{ plain(split.targets.proteinG, 0) }}</span
+                  >&ngsp; F <span class="num">{{ plain(split.targets.fatG, 0) }}</span
+                  >&ngsp; C <span class="num">{{ plain(split.targets.carbsG, 0) }}</span> g
+                </span>
+                <p>
+                  Protein is {{ plain(split.split!.proteinGPerKg, 1) }} g per kg of body weight and fat is
+                  {{ split.split!.fatPercent }}% of your calories. Carbs fill the rest.
+                </p>
+              </section>
+              @if (kind !== 'MAINTAIN') {
+                <section class="surface-card">
+                  <h3>Estimated end</h3>
+                  <span class="with-unit"><span class="num">{{ endOf(read.changeKg, choice.speedKgPerWeek) }}</span></span>
+                  <p>This assumes you meet your targets every day. Most goals take a few weeks longer.</p>
+                </section>
+              }
+            </div>
+            @if (read.warnings.length) {
+              <app-notice-box [lines]="read.warnings" />
+            }
+            <p class="estimates text-secondary">
+              @if (current() && !goesOn(form)) {
+                Your current goal moves to Goal history.
+              }
+              These figures are estimates and not medical advice.
+            </p>
+          }
+        }
+      }
+    </section>
+  </ion-content>
+
+  <ion-footer class="action-bar stacked ion-no-border">
+    @if (step() < lastStep) {
+      <ion-button class="btn-primary next" expand="block" [disabled]="!canGoOn(form, basis)" (click)="next()">
+        Next
+      </ion-button>
+    } @else {
+      @if (saveFailed) {
+        <p class="field-error" role="alert">{{ saveFailed }}</p>
+      }
+      <ion-button
+        class="btn-primary set-goal"
+        expand="block"
+        [disabled]="saving || !read.choice"
+        (click)="save(form, basis)"
+      >
+        @if (saving) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        Set goal
+      </ion-button>
+    }
+  </ion-footer>
+} @else {
+  <ion-content class="screen-pushed">
+    @if (basis === 'missing') {
+      <!-- (wording: draft — Ivan to confirm) -->
+      <div class="empty-state">
+        <h2>First, your weight</h2>
+        <p>Your targets are worked out from it. Add a weigh-in, then set your goal.</p>
+        <ion-button class="btn-primary add-weigh-in" (click)="weighInActions.add()">Add weigh-in</ion-button>
+      </div>
+    } @else if (error()) {
+      <div role="alert">
+        <p class="text-secondary">{{ error() }}</p>
+        <ion-button class="try-again btn-secondary" (click)="load()">Try again</ion-button>
+      </div>
+    } @else {
+      <ion-spinner class="block mx-auto mt-10" name="crescent" aria-label="Loading your weight"></ion-spinner>
+    }
+  </ion-content>
+}

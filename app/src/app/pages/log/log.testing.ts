@@ -25,7 +25,16 @@ export const NO_GOAL: DayGoal = { goal: null, targets: null };
 
 /** 2,400 kcal, 175 g protein, 65 g fat and 280 g carbs */
 export const fakeGoal = (): DayGoal => ({
-  goal: { startsOn: '2026-12-01', kind: 'LOSE' },
+  goal: {
+    startsOn: '2026-12-01',
+    since: '2026-12-01',
+    kind: 'LOSE',
+    targetWeightKg: 70,
+    speedKgPerWeek: 0.25,
+    macroStyle: 'HIGH_PROTEIN',
+    proteinGPerKg: null,
+    fatPercent: null,
+  },
   targets: { startsOn: '2026-12-01', kcal: 2400, proteinG: 175, fatG: 65, carbsG: 280 },
 });
 

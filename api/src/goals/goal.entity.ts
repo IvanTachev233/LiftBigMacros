@@ -29,13 +29,19 @@ export class Goal {
   @Column({ type: 'date' })
   startsOn!: string;
 
+  // The day the user set this goal. Editing it adds a row with a later start
+  // and the same `since`, so that past days keep the figures they had
+  @Column({ type: 'date' })
+  since!: string;
+
   @Column({ type: 'enum', enum: GoalKind })
   kind!: GoalKind;
 
-  // Null when maintaining, as is the speed
+  // Null when maintaining without one, as for goals from before it was asked
   @NumericColumn(4, 1, { nullable: true })
   targetWeightKg!: number | null;
 
+  // Null when maintaining
   @NumericColumn(3, 2, { nullable: true })
   speedKgPerWeek!: number | null;
 

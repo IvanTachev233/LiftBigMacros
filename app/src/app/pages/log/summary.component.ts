@@ -71,25 +71,6 @@ const MACROS = [
       align-items: center;
       gap: 5px;
     }
-
-    .swatch {
-      flex: none;
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-
-      &.protein {
-        background: var(--macro-protein);
-      }
-
-      &.fat {
-        background: var(--macro-fat);
-      }
-
-      &.carbs {
-        background: var(--macro-carbs);
-      }
-    }
   `,
   standalone: true,
 })
