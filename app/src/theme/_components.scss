@@ -139,6 +139,15 @@ ion-button.btn-secondary {
   font-weight: 500;
 }
 
+// Something that can't be undone, in outline
+ion-button.btn-secondary.danger {
+  --background: transparent;
+  --color: var(--danger-text);
+  --border-color: var(--danger-text);
+  font-size: var(--fs-button);
+  font-weight: 600;
+}
+
 ion-button.btn-text {
   --background: transparent;
   --background-activated: var(--surface-2);
@@ -730,6 +739,8 @@ ion-toast.undo-toast {
   .setting-label {
     flex: 1;
     min-width: 0;
+    // Ionic colours every span itself
+    color: inherit;
   }
 
   .setting-value {
@@ -741,6 +752,10 @@ ion-toast.undo-toast {
 
 a.setting-row {
   text-decoration: none;
+}
+
+.setting-row.danger {
+  color: var(--danger-text);
 }
 
 button.setting-row {

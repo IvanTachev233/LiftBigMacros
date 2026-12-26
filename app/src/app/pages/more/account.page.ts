@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonicModule, ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { AuthService } from '../../core/auth.service';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
-import { envelope, lock, signOut } from '../../shared/ui/icons';
+import { envelope, lock, signOut, trash } from '../../shared/ui/icons';
 import { ChangePasswordSheetComponent } from './change-password-sheet.component';
 
 @Component({
@@ -35,6 +36,13 @@ import { ChangePasswordSheetComponent } from './change-password-sheet.component'
           <span class="setting-label">Sign out</span>
         </button>
       </div>
+      <div class="settings-group danger-group">
+        <a class="setting-row danger" routerLink="/more/delete-account">
+          <ion-icon name="trash" aria-hidden="true"></ion-icon>
+          <span class="setting-label">Delete account</span>
+          <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
     </ion-content>
   `,
   styles: `
@@ -47,9 +55,13 @@ import { ChangePasswordSheetComponent } from './change-password-sheet.component'
       flex: 1;
       min-width: 0;
     }
+
+    .danger-group {
+      margin-top: 24px;
+    }
   `,
   standalone: true,
-  imports: [IonicModule],
+  imports: [IonicModule, RouterLink],
 })
 export class AccountPage {
   private authService = inject(AuthService);
@@ -58,7 +70,7 @@ export class AccountPage {
   protected readonly user = this.authService.currentUser;
 
   constructor() {
-    addIcons({ envelope, lock, signOut });
+    addIcons({ envelope, lock, signOut, trash });
   }
 
   /** The sheet changes the password itself and confirms once that is done */

@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { AuthService } from '../../core/auth.service';
-import { account, dashboardTab, importBox, info, planTab, ruler, sun } from '../../shared/ui/icons';
+import { account, dashboardTab, exportBox, importBox, info, planTab, ruler, sun } from '../../shared/ui/icons';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
 
@@ -33,7 +33,13 @@ const GROUPS: { name: string; rows: Row[] }[] = [
       { label: 'Nutrition targets', icon: 'plan-tab', link: '/more/nutrition-targets' },
     ],
   },
-  { name: 'Data', rows: [{ label: 'Import', icon: 'import-box', link: '/more/import' }] },
+  {
+    name: 'Data',
+    rows: [
+      { label: 'Import', icon: 'import-box', link: '/more/import' },
+      { label: 'Export', icon: 'export-box', link: '/more/export' },
+    ],
+  },
   { name: 'About', rows: [{ label: 'About and credits', icon: 'info', link: '/more/about' }] },
 ];
 
@@ -50,7 +56,7 @@ export class MorePage implements OnInit {
   protected readonly groups = GROUPS;
 
   constructor() {
-    addIcons({ account, dashboardTab, importBox, info, planTab, ruler, sun });
+    addIcons({ account, dashboardTab, exportBox, importBox, info, planTab, ruler, sun });
   }
 
   ngOnInit() {

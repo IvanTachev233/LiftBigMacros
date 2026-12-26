@@ -265,6 +265,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A signed-in user can change their password in More (Ivan, 2026-12-24). It takes the current password, and signs the account out on every other device. Wrong current passwords count together with those at login towards the five that lock both (confirmed by Ivan, 2026-12-24).
 - A password change keeps the user signed in on the device it was made on, also when the app asks for something else at that moment (Ivan, 2026-12-25). Without an answer within 15 seconds the sheet says that there is no connection; the password may have been changed all the same, and the user then logs in with the new one. (draft — Ivan to confirm)
 - The user can export all their data and delete their account.
+  - The export is one JSON file with every row of theirs in every table, under the names of the columns. It has the times of their sessions and mailed codes, but no password, code or token, not even a hash. It can't be imported again: the import reads the other app's workbook. (draft — Ivan to confirm)
+  - A browser downloads the file. The phone opens its share sheet, and the app's own copy is removed with the next export or when the session ends. (draft — Ivan to confirm)
+  - Deleting needs the account's address typed to confirm (Ivan's design, 2026-12-26), not the password. It is for good: every row goes at once, every session ends, and the address can be registered again.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
 - Error reports contain no food or weight values (Q28).
 
@@ -292,7 +295,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Navigation and look
 
 - Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). The app opens on Dashboard.
-- Each row of More opens a page of its own: Account (address, change password, sign out), Body data, Appearance, Nutrition targets, Import, and About and credits. The row Dashboard opens the Dashboard to be edited. Export and deleting the account come with Hg, the terms with their texts. (Ivan's design, 2026-12-26)
+- Each row of More opens a page of its own: Account (address, change password, sign out, delete the account), Body data, Appearance, Nutrition targets, Import, Export, and About and credits. The row Dashboard opens the Dashboard to be edited. The terms come with their texts. (Ivan's design, 2026-12-26)
 - In Nutrition targets a switch turns a nutrient's target off. Turned on again on the same visit it has the amount from before, else its default; without a default the app asks for an amount first. Going back to all defaults asks first. (draft — Ivan to confirm)
 - Orange is only for the main action, the active tab, the chosen day in Log's week and expenditure. Other buttons that are only text have the colour of text (Ivan's design, 2026-12-26).
 - Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.

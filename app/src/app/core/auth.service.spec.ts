@@ -6,6 +6,7 @@ import { AlertController, NavController } from '@ionic/angular';
 import { Observable } from 'rxjs';
 import { AuthService, SessionChangedError } from './auth.service';
 import { clearStoredSession, fakeToken } from './auth.testing';
+import { ExportFileService } from './export-file.service';
 import { PendingEmail } from './pending-email';
 import { TokenStore } from './token-store';
 
@@ -382,6 +383,48 @@ describe('AuthService', () => {
 
   // The API ends the session when a token that was replaced a while ago is
   // sent, and tabs share one stored session
+  describe('deleteAccount', () => {
+    const remove = () => {
+      const outcome: string[] = [];
+      auth.deleteAccount('jane@example.com').subscribe({
+        next: () => outcome.push('deleted'),
+        error: () => outcome.push('failed'),
+      });
+      return { req: http.expectOne({ method: 'DELETE', url: '/api/users/me' }), outcome };
+    };
+
+    beforeEach(() => auth.setSession(fakeToken(), 'r1'));
+
+    it('sends the address, then signs out here without a call and opens Login', () => {
+      const clearFile = spyOn(TestBed.inject(ExportFileService), 'clear');
+      const { req, outcome } = remove();
+      expect(req.request.body).toEqual({ email: 'jane@example.com' });
+      expect(auth.hasSession()).toBeTrue();
+      req.flush(null, noContent);
+      expect(outcome).toEqual(['deleted']);
+      expect(auth.hasSession()).toBeFalse();
+      expect(localStorage.getItem('refresh_token')).toBeNull();
+      expect(clearFile).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledOnceWith(['/login'], { replaceUrl: true });
+    });
+
+    it('stays signed in when it fails', () => {
+      const { req, outcome } = remove();
+      req.flush({}, { status: 500, statusText: 'Error' });
+      expect(outcome).toEqual(['failed']);
+      expect(auth.hasSession()).toBeTrue();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('leaves the session of someone who signed in meanwhile', () => {
+      const { req } = remove();
+      auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
+      req.flush(null, noContent);
+      expect(auth.currentUser()?.id).toBe('u2');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('with the session open in another tab', () => {
     const inSeconds = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
     /** What the other tab leaves in storage; this tab still holds r1 */

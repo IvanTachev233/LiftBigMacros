@@ -31,6 +31,12 @@ describe('AccountPage', () => {
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
+  it('opens a page of its own to delete the account', () => {
+    const page = create();
+    expect(page.text('a.danger')).toBe('Delete account');
+    expect(page.el('a.danger')!.getAttribute('href')).toBe('/more/delete-account');
+  });
+
   describe('changing the password', () => {
     // Opens the sheet from its row; it closes with this role
     async function changePassword(role: string) {
