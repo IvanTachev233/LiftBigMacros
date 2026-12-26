@@ -250,7 +250,7 @@ describe('ExpenditurePage', () => {
 
   for (const [missing, text] of [
     ['WEIGH_IN', 'The estimate starts with your first weigh-in.'],
-    ['BODY_DATA', 'The estimate needs your body data. Enter it in Profile.'],
+    ['BODY_DATA', 'The estimate needs your body data. Enter it in More.'],
   ] as const) {
     it(`says what is missing, without a chart: ${missing}`, () => {
       enter();

@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 33px 20px calc(24px + var(--ion-safe-area-bottom, 0px));
+  padding: 29px var(--gutter) max(24px, calc(12px + var(--ion-safe-area-bottom, 0px)));
 }
 
 .sheet-header {
@@ -17,49 +17,33 @@
   gap: 12px;
 }
 
+// The title's line is level with the button beside it
 .sheet-heading {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
+  padding-top: 10px;
 }
 
 .sheet-helper {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: var(--fs-note);
+  line-height: calc(20 / 14);
   color: var(--text-2);
 }
 
-// 44px target around the 40px circle
 .sheet-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin: -6px -10px 0 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: -8px;
   padding: 0;
   border: 0;
-  background: none;
-  color: var(--text-soft);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: -2px;
-    border-radius: 22px;
-  }
-}
-
-.close-circle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  border-radius: 50%;
   background: var(--surface-2);
-  color: var(--text-soft);
+  color: var(--text);
   font-size: 20px;
+  cursor: pointer;
 }

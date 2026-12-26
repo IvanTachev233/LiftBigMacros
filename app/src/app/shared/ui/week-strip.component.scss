@@ -79,13 +79,13 @@ ol {
   }
 
   .week-letter {
-    font-size: 11px;
+    font-size: var(--fs-axis);
     font-weight: 500;
-    color: var(--text-3);
+    color: var(--text-2);
   }
 
   .week-num {
-    font-size: 18px;
+    font-size: var(--fs-num-row);
     font-weight: 600;
   }
 
@@ -100,17 +100,17 @@ ol {
   }
 
   &[data-dot='open'] .week-dot {
-    background: var(--pr-text);
+    background: var(--warning-text);
   }
 
   &[data-dot='planned'] .week-dot {
-    background: var(--icon-muted);
+    background: var(--mid);
   }
 
   // Another day selected: outlined; today keeps its fill
   &.selected:not(.today) {
     background: var(--surface-2);
-    box-shadow: inset 0 0 0 1.5px var(--accent-text);
+    box-shadow: inset 0 0 0 1.5px var(--text);
   }
 
   &.today {

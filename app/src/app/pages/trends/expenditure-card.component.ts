@@ -33,11 +33,11 @@ import { TrendCardComponent } from './trend-card.component';
       align-items: center;
       gap: 8px;
       margin-top: 8px;
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
 
       .num {
-        font-size: 15px;
+        font-size: var(--fs-num-inline);
         color: var(--text-2);
       }
     }

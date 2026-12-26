@@ -17,14 +17,13 @@ export function chartColours() {
   return {
     text: token('--text'),
     label: token('--text-2'),
-    muted: token('--text-3'),
+    muted: token('--mid'),
     // As a fill the accent itself is too light for a line on the light theme's page
     accent: token('--accent-text'),
     page: token('--bg'),
     grid: token('--line'),
     surface: token('--surface-2'),
     uiFont: token('--font-ui'),
-    numberFont: token('--font-num'),
   };
 }
 export type ChartColours = ReturnType<typeof chartColours>;
@@ -55,7 +54,7 @@ export function dateScale(from: string, to: string, { label, uiFont }: ChartColo
 export function valueScale(
   suggestedMin: number,
   suggestedMax: number,
-  { grid, label, numberFont }: ChartColours,
+  { grid, label, uiFont }: ChartColours,
   ticks: Partial<Pick<ScaleOptionsByType<'linear'>['ticks'], 'precision' | 'callback'>>,
 ) {
   return {
@@ -63,7 +62,7 @@ export function valueScale(
     suggestedMax,
     grid: { color: grid },
     border: { display: false },
-    ticks: { color: label, font: { family: numberFont, size: 14 }, maxTicksLimit: 5, ...ticks },
+    ticks: { color: label, font: { family: uiFont, size: 12 }, maxTicksLimit: 5, ...ticks },
   };
 }
 

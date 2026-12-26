@@ -13,9 +13,9 @@ import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { BodyDataModalComponent } from './body-data-modal.component';
 import { ChangePasswordSheetComponent } from './change-password-sheet.component';
-import { ProfilePage } from './profile.page';
+import { MorePage } from './more.page';
 
-describe('ProfilePage', () => {
+describe('MorePage', () => {
   function create() {
     TestBed.configureTestingModule({
       providers: [
@@ -28,14 +28,14 @@ describe('ProfilePage', () => {
     });
     const auth = TestBed.inject(AuthService);
     auth.setSession(fakeToken({ email: 'jane@example.com' }), 'r1');
-    const fixture = TestBed.createComponent(ProfilePage);
+    const fixture = TestBed.createComponent(MorePage);
     fixture.detectChanges();
     const el = <T = HTMLElement>(selector: string) =>
       (fixture.nativeElement as HTMLElement).querySelector(selector) as T | null;
     const http = TestBed.inject(HttpTestingController);
     const email = () => {
       fixture.detectChanges();
-      return el('.profile-email')?.textContent?.trim();
+      return el('.email')?.textContent?.trim();
     };
     return { fixture, auth, el, http, email };
   }
@@ -89,15 +89,15 @@ describe('ProfilePage', () => {
 
   it('has the large title and the signed-in email', () => {
     const { el } = create();
-    expect(el('app-large-title ion-title')?.textContent?.trim()).toBe('Profile');
-    expect(el('.profile-email')?.textContent?.trim()).toBe('jane@example.com');
+    expect(el('app-large-title ion-title')?.textContent?.trim()).toBe('More');
+    expect(el('.email')?.textContent?.trim()).toBe('jane@example.com');
   });
 
   it('shows the new email after someone else signs in', () => {
     const { fixture, auth, el } = create();
     auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
     fixture.detectChanges();
-    expect(el('.profile-email')?.textContent?.trim()).toBe('sam@example.com');
+    expect(el('.email')?.textContent?.trim()).toBe('sam@example.com');
   });
 
   it('offers Dark, Light and System, with the current theme selected', () => {
@@ -224,11 +224,18 @@ describe('ProfilePage', () => {
     });
   });
 
+  it('opens Trends until Dashboard has its cards', () => {
+    const { el } = create();
+    const link = el('a.trends')!;
+    expect(link.textContent?.trim()).toBe('Trends');
+    expect(link.getAttribute('href')).toBe('/trends');
+  });
+
   it('has a link to the import', () => {
     const { el } = create();
     const link = el('a.import')!;
     expect(link.textContent?.trim()).toBe('Import from another app');
-    expect(link.getAttribute('href')).toBe('/profile/import');
+    expect(link.getAttribute('href')).toBe('/more/import');
   });
 
   it('signs out', () => {

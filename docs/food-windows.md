@@ -4,7 +4,7 @@ How every window about a food, a recipe or a logged entry is laid out, so that t
 
 **Status:** draft — Ivan to confirm. From Ivan (2026-12-25): a big amount field on top of the keyboard; the layout and the amount of data of the screens he gave as references; one language for all food windows, recipes included; more nutrients than the macros. From Ivan (2026-12-26): all the nutrients of the references, with those that have no value in a part that opens on a tap. Everything else here is Claude's proposal.
 
-The colours, fonts and buttons stay LiftBig's. The references decide the layout and how much is shown.
+The colours, fonts and buttons are those of [ADR 0009](adr/0009-macros-own-look-and-five-tabs.md); this page was written before it and is brought in line when the food windows are built. The references decide the layout and how much is shown.
 
 ## Principles
 

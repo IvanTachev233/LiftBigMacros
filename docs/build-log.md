@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The base of the redesign (R1)
+**Did:** R1 (done, the app only; Ivan's test on his phone is open): colours, type, buttons, fields, chips, segmented control, cards, sheets, page headers and tab bar follow Ivan's design. The tabs are Log, Library and More. What was in Profile is in More, and Trends is a page that opens from there. The font files are gone. 1,010 app tests pass, 7 of them new; lint, the build and the Android build are clean. Looked at in a browser at 393 × 852 and 412 × 915 and in the Android emulator, with made-up data; not every page was seen in both themes.
+**Decision:** Ivan's: his design, in steps that he tests on the phone. Claude's: Trends opens from a row in More until Dashboard has its cards; Library, More and Log keep their collapsing title until their own steps; the trash icon on Delete stays until then too (draft — Ivan to confirm)
+**Problem:** Ionic shrinks a field's label to 75% and turns it red with stronger selectors than ours, which no test showed. Library showed its title twice, because the header measured the page before it had its size. In the light theme the placeholder of the search field has a contrast of 4.25:1, below the 4.5:1 of the spec, in the colours of the design.
+**Fix:** The label's size and colour are forced, and the header measures again when sizes change. The placeholder keeps the design's colour and stands as a known exception in the contrast test until Ivan decides.
+**Learned:** Tests of sizes and colours passed while the page looked wrong; the first look at it running found three faults in a minute (draft — Ivan to confirm)
+**Next:** Ivan: test it on the phone, review and merge, and decide on the placeholder. Then the next step of the redesign.
+
 ## 2026-12-26 — The check-in suggests while the estimate is updating
 **Did:** Recorded Ivan's answer to the question open since 2026-12-24, in the spec and the plan. No code changed, as M6b was built that way.
 **Decision:** Ivan's: the weekly check-in suggests calories while the estimate is updating too, and not only once it is confident.

@@ -45,6 +45,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/library/recipe-editor.page').then((m) => m.RecipeEditorPage),
   })),
   {
+    path: 'trends',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/trends.page').then((m) => m.TrendsPage),
+  },
+  {
     path: 'trends/weight',
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/trends/weight.page').then((m) => m.WeightPage),
@@ -55,9 +60,9 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/trends/expenditure.page').then((m) => m.ExpenditurePage),
   },
   {
-    path: 'profile/import',
+    path: 'more/import',
     canActivate: [AuthGuard, BodyDataGuard],
-    loadComponent: () => import('./pages/profile/import.page').then((m) => m.ImportPage),
+    loadComponent: () => import('./pages/more/import.page').then((m) => m.ImportPage),
   },
   {
     path: '',
@@ -67,9 +72,8 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/tabs/tabs.page').then((m) => m.TabsPage),
     children: [
       { path: 'log', loadComponent: () => import('./pages/log/log.page').then((m) => m.LogPage) },
-      { path: 'trends', loadComponent: () => import('./pages/trends/trends.page').then((m) => m.TrendsPage) },
       { path: 'library', loadComponent: () => import('./pages/library/library.page').then((m) => m.LibraryPage) },
-      { path: 'profile', loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage) },
+      { path: 'more', loadComponent: () => import('./pages/more/more.page').then((m) => m.MorePage) },
     ],
   },
   // An unknown address opens Log instead of a blank page (draft — Ivan to confirm)

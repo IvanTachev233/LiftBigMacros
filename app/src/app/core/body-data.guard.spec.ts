@@ -24,7 +24,7 @@ describe('Opening the app without body data', () => {
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter(routes),
-        // Profile asks for it, and only IonicModule.forRoot() provides it
+        // More asks for it, and only IonicModule.forRoot() provides it
         { provide: ModalController, useValue: {} },
       ],
     });
@@ -50,7 +50,7 @@ describe('Opening the app without body data', () => {
     await settle();
   };
 
-  for (const path of ['/', '/log', '/trends', '/trends/weight', '/library', '/library/foods/new', '/profile', '/setup']) {
+  for (const path of ['/', '/log', '/trends', '/trends/weight', '/library', '/library/foods/new', '/more', '/setup']) {
     it(`takes the user from ${path} to the setup screen, without a tab bar`, async () => {
       await openWithout(path);
       expect(url()).toBe('/setup');
@@ -61,7 +61,7 @@ describe('Opening the app without body data', () => {
 
   it('keeps every page closed until it is saved, then opens Log and the rest', async () => {
     await openWithout('/log');
-    for (const path of ['/trends', '/trends/weight', '/log', '/profile', '/library']) {
+    for (const path of ['/trends', '/trends/weight', '/log', '/more', '/library']) {
       await open(path);
       expect(url()).withContext(path).toBe('/setup');
     }

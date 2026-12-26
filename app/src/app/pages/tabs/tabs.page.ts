@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
+import { addIcons } from 'ionicons';
 import { ConnectionService } from '../../core/connection.service';
+import { libraryTab, logTab, moreTab } from '../../shared/ui/icons';
 
 @Component({
   selector: 'app-tabs',
@@ -11,4 +13,8 @@ import { ConnectionService } from '../../core/connection.service';
 })
 export class TabsPage {
   protected readonly offline = inject(ConnectionService).offline;
+
+  constructor() {
+    addIcons({ logTab, libraryTab, moreTab });
+  }
 }

@@ -12,7 +12,8 @@ ion-button[slot='end'].btn-text {
 
 .food-list {
   overflow: hidden;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
@@ -32,17 +33,17 @@ ion-button[slot='end'].btn-text {
 }
 
 .food-name {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .food-values {
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--text-2);
 
   .num {
-    font-size: 16px;
+    font-size: var(--fs-num-inline);
     font-weight: 600;
   }
 }

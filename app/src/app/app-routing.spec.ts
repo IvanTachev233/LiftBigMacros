@@ -25,7 +25,7 @@ describe('App navigation', () => {
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         provideRouter(routes),
-        // Profile asks for it, and only IonicModule.forRoot() provides it
+        // More asks for it, and only IonicModule.forRoot() provides it
         { provide: ModalController, useValue: {} },
       ],
     });
@@ -94,8 +94,8 @@ describe('App navigation', () => {
     '/library/foods/f1',
     '/library/recipes/new',
     '/library/recipes/r1',
-    '/profile',
-    '/profile/import',
+    '/more',
+    '/more/import',
     '/no-such-page',
     '/verify-email',
     '/sign-in',
@@ -124,9 +124,8 @@ describe('App navigation', () => {
   for (const [from, to, tag] of [
     ['/', '/log', 'app-log'],
     ['/log', '/log', 'app-log'],
-    ['/trends', '/trends', 'app-trends'],
     ['/library', '/library', 'app-library'],
-    ['/profile', '/profile', 'app-profile'],
+    ['/more', '/more', 'app-more'],
     ['/no-such-page', '/log', 'app-log'],
     // Signed in, the account screens have nothing to do
     ['/login', '/log', 'app-log'],
@@ -137,7 +136,7 @@ describe('App navigation', () => {
     it(`takes a signed-in user from ${from} to ${to}, with the tab bar`, async () => {
       TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
       await open(from);
-      if (to === '/profile') http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
+      if (to === '/more') http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
       expect(url()).toBe(to);
       expect(el(tag)).toBeTruthy();
       expect(el('ion-tab-bar')).toBeTruthy();
@@ -145,8 +144,10 @@ describe('App navigation', () => {
   }
 
   for (const [path, tag] of [
+    // From More until Dashboard has its cards (ADR 0009)
+    ['/trends', 'app-trends'],
     ['/trends/expenditure', 'app-expenditure'],
-    ['/profile/import', 'app-import'],
+    ['/more/import', 'app-import'],
   ]) {
     it(`opens ${path} for a signed-in user over the tabs, without the tab bar`, async () => {
       TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
@@ -278,11 +279,11 @@ describe('App navigation', () => {
     expect(written()).not.toContain('New secret 1');
   });
 
-  it('signs out from Profile to Login, and the tabs are closed again', async () => {
+  it('signs out from More to Login, and the tabs are closed again', async () => {
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
-    await open('/profile');
+    await open('/more');
     http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
-    el('app-profile .sign-out')!.click();
+    el('app-more .sign-out')!.click();
     http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     expect(url()).toBe('/login');

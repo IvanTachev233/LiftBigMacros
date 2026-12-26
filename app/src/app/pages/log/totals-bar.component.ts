@@ -35,9 +35,9 @@ import { shown, shownKcal } from './amount';
       color: var(--text-2);
 
       .num {
-        font-size: 40px;
+        font-size: var(--fs-num-large);
         font-weight: 600;
-        line-height: 1;
+        line-height: calc(46 / 34);
         color: var(--text);
       }
     }
@@ -47,12 +47,12 @@ import { shown, shownKcal } from './amount';
       display: flex;
       gap: 3px;
       height: 10px;
-      margin: 10px 0;
+      margin: 4px 0 10px;
       overflow: hidden;
       border-radius: 5px;
 
       &:not(:has(span)) {
-        background: var(--surface-2);
+        background: var(--track);
       }
 
       span {
@@ -84,11 +84,11 @@ import { shown, shownKcal } from './amount';
     }
 
     li {
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
 
       .num {
-        font-size: 18px;
+        font-size: var(--fs-num-row);
         font-weight: 600;
       }
     }

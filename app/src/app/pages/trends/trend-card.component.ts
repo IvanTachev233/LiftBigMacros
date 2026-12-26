@@ -78,7 +78,7 @@ const EDGE = 4;
     }
 
     .zero {
-      stroke: var(--text-3);
+      stroke: var(--mid);
       stroke-width: 1px;
       stroke-dasharray: 4 4;
       vector-effect: non-scaling-stroke;
@@ -94,16 +94,16 @@ const EDGE = 4;
       color: var(--text-2);
 
       .num {
-        font-size: 28px;
+        font-size: var(--fs-num-card);
         font-weight: 600;
-        line-height: 1;
+        line-height: calc(30 / 22);
         color: var(--text);
       }
     }
 
     ion-icon {
       font-size: 18px;
-      color: var(--icon-muted);
+      color: var(--text-2);
     }
   `,
   standalone: true,

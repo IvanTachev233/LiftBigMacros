@@ -66,7 +66,6 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
 
       ion-button {
         flex: 1;
-        height: 52px;
       }
     }
 
@@ -77,7 +76,7 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
     }
 
     .shortcut-date {
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
     }
 

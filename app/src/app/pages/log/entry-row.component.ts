@@ -77,17 +77,17 @@ import { MacrosComponent } from './macros.component';
     }
 
     .entry-name {
-      font-size: 15px;
+      font-size: var(--fs-body);
       font-weight: 500;
       overflow-wrap: anywhere;
     }
 
     .entry-kcal {
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
 
       .num {
-        font-size: 19px;
+        font-size: var(--fs-num-row);
         font-weight: 600;
       }
     }
@@ -101,7 +101,7 @@ import { MacrosComponent } from './macros.component';
     }
 
     .entry-amount {
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
       overflow-wrap: anywhere;
     }

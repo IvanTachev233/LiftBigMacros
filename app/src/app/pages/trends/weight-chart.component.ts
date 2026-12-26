@@ -56,7 +56,7 @@ const ROOM_KG = 0.5;
       margin: 12px 0 0;
       padding: 0;
       list-style: none;
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
     }
 
@@ -64,7 +64,7 @@ const ROOM_KG = 0.5;
       display: inline-block;
       width: 18px;
       margin-inline-end: 8px;
-      border-top: 1.5px solid var(--text-3);
+      border-top: 1.5px solid var(--mid);
       vertical-align: middle;
 
       &.trend {

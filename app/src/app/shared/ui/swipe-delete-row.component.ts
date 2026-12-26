@@ -5,7 +5,7 @@ import { trashOutline } from 'ionicons/icons';
 
 /**
  * A list row that swipes left to reveal an inset Delete button (design
- * handoff § Destructive actions). Project the row's ion-item. A full swipe
+ * handover § Destructive actions). Project the row's ion-item. A full swipe
  * acts as tapping Delete; Ionic keeps one row open at a time, and a tap
  * anywhere else closes it (a tap on the open row closes it without opening
  * the row).

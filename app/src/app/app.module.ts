@@ -10,10 +10,16 @@ import { AppRoutingModule } from './app-routing.module';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { ThemeService } from './core/theme.service';
+import { back } from './shared/ui/icons';
 
 @NgModule({
   declarations: [AppComponent],
-  imports: [BrowserModule, IonicModule.forRoot(), AppRoutingModule],
+  imports: [
+    BrowserModule,
+    // The design's own look instead of Material's or Apple's
+    IonicModule.forRoot({ backButtonIcon: back, rippleEffect: false }),
+    AppRoutingModule,
+  ],
   providers: [
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },

@@ -14,3 +14,4 @@ Status: **Proposed** (awaiting confirmation), **Accepted**, **Superseded**.
 | [0006](0006-body-data-and-a-starting-expenditure-from-a-formula.md) | Body data and a starting expenditure from a formula (changes the start in 0002 and the low warning line in 0004) | Proposed | 2026-12-24 |
 | [0007](0007-native-android-and-ios-apps.md) | Native Android and iOS apps (changes the app kind in 0001) | Proposed | 2026-12-25 |
 | [0008](0008-nutrients-on-foods.md) | Nutrients on foods: all that the reference shows | Accepted | 2026-12-26 |
+| [0009](0009-macros-own-look-and-five-tabs.md) | Macros' own look, and five tabs (changes the copied theme in 0001) | Accepted | 2026-12-26 |

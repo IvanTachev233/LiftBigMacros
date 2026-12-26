@@ -1,21 +1,17 @@
-<!-- Icons: draft — Ivan to confirm -->
 <ion-tabs>
+  <!-- Dashboard goes before Log and Plan after Library, each once it is built (ADR 0009) -->
   <ion-tab-bar slot="bottom">
     <ion-tab-button tab="log">
-      <ion-icon name="journal-outline" aria-hidden="true"></ion-icon>
+      <ion-icon name="log-tab" aria-hidden="true"></ion-icon>
       <ion-label>Log</ion-label>
     </ion-tab-button>
-    <ion-tab-button tab="trends">
-      <ion-icon name="trending-up-outline" aria-hidden="true"></ion-icon>
-      <ion-label>Trends</ion-label>
-    </ion-tab-button>
     <ion-tab-button tab="library">
-      <ion-icon name="library-outline" aria-hidden="true"></ion-icon>
+      <ion-icon name="library-tab" aria-hidden="true"></ion-icon>
       <ion-label>Library</ion-label>
     </ion-tab-button>
-    <ion-tab-button tab="profile">
-      <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
-      <ion-label>Profile</ion-label>
+    <ion-tab-button tab="more">
+      <ion-icon name="more-tab" aria-hidden="true"></ion-icon>
+      <ion-label>More</ion-label>
     </ion-tab-button>
   </ion-tab-bar>
   <!-- Above the tab bar on screen. Always there, so that a screen reader hears

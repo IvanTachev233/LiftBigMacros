@@ -119,7 +119,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Trend weight is a smoothing of scale weight alone. It needs no food log.
 - Charts show scale weight and trend weight over 1 week, 1 month, 3 months, 6 months, 1 year or everything.
 - The ranges end today. A week is seven days; the others start on the same day of an earlier month, or on that month's last day. The weight chart opens on 3 months. (draft — Ivan to confirm)
-- With the chart the app shows the trend weight now and its change over the range. The card on Trends shows the last 7 days. (draft — Ivan to confirm)
+- With the chart the app shows the trend weight now and its change over the range. The card on the Trends page shows the last 7 days. (draft — Ivan to confirm)
 - Trend weight is the strong line and scale weight the thin one, both in neutral colours; the accent colour is kept for expenditure. (draft — Ivan to confirm)
 
 ### Expenditure
@@ -139,12 +139,12 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The expenditure chart and its figures show the new estimate as soon as a weigh-in is saved (Ivan, 2026-12-24).
 - The chart opens on 3 months. Up to 1 month every day has its marker. Longer ranges have at most 31, evenly spaced and with today always among them, as more would run into each other. A touch shows any day's estimate, range and state. (draft — Ivan to confirm)
 - The line, the range and the confident marker have the accent colour; the markers for on pause and updating are neutral. (draft — Ivan to confirm)
-- Trends has three cards, each for the last 7 days: expenditure, weight trend, energy balance. The first two open their chart; energy balance has none. (draft — Ivan to confirm)
+- The Trends page has three cards, each for the last 7 days: expenditure, weight trend, energy balance. The first two open their chart; energy balance has none. (draft — Ivan to confirm)
 - Calories are shown whole. Energy balance is shown as a deficit or a surplus, without a minus sign. (draft — Ivan to confirm)
 - It starts from a formula (Ivan, 2026-12-24; ADR 0006, which changes Q22). Before the first estimate the app asks for sex, age, height and activity level; weight is the first weigh-in.
   - At rest: 10 × weight in kg + 6.25 × height in cm − 5 × age, plus 5 for a man or minus 161 for a woman. The start is that times the activity level: 1.2 mostly sitting, 1.375 lightly active, 1.55 moderately active, 1.725 very active, 1.9 extremely active. Example: a man of 30, 180 cm and 80 kg, moderately active: 1,780 × 1.55 = 2,759 kcal. (draft — Ivan to confirm: this formula and these levels)
   - The formula is only the start. From then on the estimate moves by intake and weight, and nobody types a starting figure. With an imported history it starts from the formula on the history's first day. (draft — Ivan to confirm)
-  - The app keeps sex, year of birth, height and activity level, and the user can correct them in Profile. Height is 100 to 250 cm and age 18 to 100. (draft — Ivan to confirm)
+  - The app keeps sex, year of birth, height and activity level, and the user can correct them in More. Height is 100 to 250 cm and age 18 to 100. (draft — Ivan to confirm)
   - Height has at most one decimal place. Age is the calendar year minus the year of birth, so it can be a year too high before the birthday. The start is a whole number of kcal. The four values are saved together, never one at a time. (draft — Ivan to confirm)
   - A signed-in user without body data is taken to the setup screen from every page, and can only save it or sign out. The screen says that the figure is an estimate and not medical advice. (draft — Ivan to confirm: that the whole app waits for it, not only the estimate)
   - Only the API's answer that there is none counts as missing. When the request fails, the app opens as usual and asks again on the next page. (draft — Ivan to confirm)
@@ -208,7 +208,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24). The quick export, with everything on one sheet, is refused with a message. A file with both is read as a full export. (draft — Ivan to confirm)
 - Where the export doesn't say whether a day was partly logged, the import asks the user how such days are counted (Ivan, 2026-12-24). It asks once for the whole import, not day by day. (draft — Ivan to confirm)
   - It asks only when such a day has food to save, and saves nothing before the answer. The answer isn't kept: the next import asks again, and another answer changes these days. (draft — Ivan to confirm)
-- The import screen is in Profile. One file is chosen, and the history and the foods are then imported from it with a button each. A file over 10 MB is refused before it is sent. (draft — Ivan to confirm)
+- The import screen is in More. One file is chosen, and the history and the foods are then imported from it with a button each. A file over 10 MB is refused before it is sent. (draft — Ivan to confirm)
 - His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24). The export has no values for the ingredients of a recipe and none at all for some foods, so (Ivan, 2026-12-25):
   - a recipe becomes an own food with the values of one serving. It can be logged, but not changed by its ingredients;
   - a food without values is left out and listed, to be entered by hand. No value is guessed.
@@ -240,7 +240,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A product that an own food's limits refuse is left out: its values can't be right, or its name is too long to copy it into one. When only another nutrient is over its limit, that one counts as unknown. Values are rounded as an own food takes them, and alcohol, which the database has in % by volume, is turned into grams. (draft — Ivan to confirm)
 - The products are only ever changed by importing a newer export. Nothing from users or from another source goes into their table, so that the public tool stays the whole way to make it, which the licence accepts in place of the table itself (ADR 0003). (draft — Ivan to confirm)
 - An export that lacks more than half of the products in the table is refused, as it may be cut short. (draft — Ivan to confirm)
-- Results show where a food comes from: they stand under Recent, Your foods, Recipes and Products, in that order, and a product shows its brand if it has one. The credit is under the Products heading, so it is there whenever a product is. Its links stand in a sentence and are smaller than 44 px. The app credits Open Food Facts on the search screen and in Profile: "Contains data from Open Food Facts, available under the Open Database License", with a link to each. Profile also links to the tool that makes the table. (draft — Ivan to confirm)
+- Results show where a food comes from: they stand under Recent, Your foods, Recipes and Products, in that order, and a product shows its brand if it has one. The credit is under the Products heading, so it is there whenever a product is. Its links stand in a sentence and are smaller than 48 px. The app credits Open Food Facts on the search screen and in More: "Contains data from Open Food Facts, available under the Open Database License", with a link to each. More also links to the tool that makes the table. (draft — Ivan to confirm)
 - A correction that a user makes to their own copy of a product stays theirs. The licence doesn't ask for it, as nobody else sees it (ADR 0003). (draft — Ivan to confirm)
 
 ### Account and data
@@ -249,7 +249,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Five wrong passwords in a row lock login for that account for 15 minutes. After 15 wrong code entries in 24 hours no code of that kind is accepted or sent for the account until the 24 hours have passed (confirmed by Ivan, 2026-12-24).
 - A password has at least 8 characters, with an uppercase letter, a lowercase letter, a digit and one other character (Ivan, 2026-12-24). Letters and digits of any script count, a space counts as the other character, and the form says what a typed password still lacks (confirmed by Ivan, 2026-12-24).
 - An account whose address isn't confirmed within 24 hours is removed, and the address can be registered again (Ivan, 2026-12-24).
-- A signed-in user can change their password in Profile (Ivan, 2026-12-24). It takes the current password, and signs the account out on every other device. Wrong current passwords count together with those at login towards the five that lock both (confirmed by Ivan, 2026-12-24).
+- A signed-in user can change their password in More (Ivan, 2026-12-24). It takes the current password, and signs the account out on every other device. Wrong current passwords count together with those at login towards the five that lock both (confirmed by Ivan, 2026-12-24).
 - A password change keeps the user signed in on the device it was made on, also when the app asks for something else at that moment (Ivan, 2026-12-25). Without an answer within 15 seconds the sheet says that there is no connection; the password may have been changed all the same, and the user then logs in with the new one. (draft — Ivan to confirm)
 - The user can export all their data and delete their account.
 - The production database is backed up every night and the backups are kept 30 days (Q27).
@@ -257,8 +257,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 ### Navigation and look
 
-- Four tabs: Log, Trends, Library (foods and recipes), Profile (Q32).
-- LiftBig's design: one accent colour, numbers in the condensed face, bottom tabs, bottom sheets, no floating button, touch targets of at least 44 px, text contrast of at least 4.5:1, dark by default with a light theme.
+- Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). Dashboard and Plan are hidden until they are built, and the app opens on Log.
+- Until Dashboard has its cards, the Trends page opens from a row in More. (draft — Ivan to confirm)
+- Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
 - Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md). (draft — Ivan to confirm)
 

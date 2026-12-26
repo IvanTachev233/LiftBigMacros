@@ -20,12 +20,12 @@ export const STATE_MEANINGS: Record<EstimateState, string> = {
 /** What the estimate can't start without, short enough for a card */
 export const MISSING_SHORT: Record<MissingForEstimate, string> = {
   WEIGH_IN: 'Starts with your first weigh-in',
-  BODY_DATA: 'Needs your body data, in Profile',
+  BODY_DATA: 'Needs your body data, in More',
 };
 
 export const MISSING_LONG: Record<MissingForEstimate, string> = {
   WEIGH_IN: 'The estimate starts with your first weigh-in.',
-  BODY_DATA: 'The estimate needs your body data. Enter it in Profile.',
+  BODY_DATA: 'The estimate needs your body data. Enter it in More.',
 };
 
 /** "2,560": whole numbers, as calories are everywhere */

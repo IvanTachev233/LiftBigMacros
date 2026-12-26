@@ -164,10 +164,10 @@ describe('WeightPage', () => {
         theme.set('dark');
         open(before, latest);
         const dark = colours();
-        expect(dark).toEqual([token('--text'), token('--text-3')]);
+        expect(dark).toEqual([token('--text'), token('--mid')]);
         theme.set('light');
         fixture.detectChanges();
-        expect(colours()).toEqual([token('--text'), token('--text-3')]);
+        expect(colours()).toEqual([token('--text'), token('--mid')]);
         expect(colours()).not.toEqual(dark);
       } finally {
         theme.set('dark');

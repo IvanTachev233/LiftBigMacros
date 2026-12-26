@@ -14,13 +14,13 @@ import { BodyDataModalComponent } from './body-data-modal.component';
 import { ChangePasswordSheetComponent } from './change-password-sheet.component';
 
 @Component({
-  selector: 'app-profile',
-  templateUrl: './profile.page.html',
-  styleUrls: ['./profile.page.scss'],
+  selector: 'app-more',
+  templateUrl: './more.page.html',
+  styleUrls: ['./more.page.scss'],
   standalone: true,
   imports: [IonicModule, RouterLink, TabHeaderComponent, LargeTitleComponent, FoodDataCreditComponent],
 })
-export class ProfilePage implements OnInit {
+export class MorePage implements OnInit {
   private authService = inject(AuthService);
   private bottomSheet = inject(BottomSheetService);
   private fullModal = inject(FullModalService);

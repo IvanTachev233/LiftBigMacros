@@ -40,7 +40,7 @@ section {
 
   h3 {
     margin: 20px 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
 
@@ -59,7 +59,7 @@ section {
     flex-direction: column;
     gap: 2px;
     padding: 10px 0;
-    font-size: 15px;
+    font-size: var(--fs-body);
     overflow-wrap: anywhere;
   }
 }
@@ -67,7 +67,7 @@ section {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 
 th {
@@ -78,12 +78,12 @@ th {
 
 thead th {
   padding-top: 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
   color: var(--text-2);
 }
 
 tbody tr {
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--line);
 }
 
 thead th,
@@ -93,6 +93,6 @@ td {
 }
 
 td.num {
-  font-size: 20px;
+  font-size: var(--fs-num-row);
   font-weight: 600;
 }

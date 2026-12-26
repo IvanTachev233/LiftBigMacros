@@ -68,7 +68,7 @@ import { LogSheet } from '../log/log-sheet';
     // Centred on the screen, whatever the width of the button beside it
     h2 {
       margin: 0 72px 0 0;
-      font-size: 16px;
+      font-size: var(--fs-heading);
       font-weight: 600;
       text-align: center;
     }
@@ -91,7 +91,7 @@ import { LogSheet } from '../log/log-sheet';
 
     .food-name {
       display: block;
-      font-size: 15px;
+      font-size: var(--fs-body);
       font-weight: 500;
       overflow-wrap: anywhere;
     }

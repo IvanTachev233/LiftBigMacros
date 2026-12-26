@@ -19,7 +19,7 @@ ion-content {
 
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-heading);
     font-weight: 600;
   }
 }
@@ -29,8 +29,8 @@ ion-content {
   --padding-end: 10px;
   width: auto;
   min-width: 96px;
-  min-height: 44px;
-  border-radius: 12px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
@@ -65,17 +65,17 @@ app-food-data-credit {
 
 .food-name {
   display: block;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-// The whole end of the row, up to the edge of the screen
+// The whole end of the row, up to the edge of the screen; its circle ends at the margin
 .add-food {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: calc(44px + 2 * var(--gutter));
+  width: calc(40px + 2 * var(--gutter));
   min-height: 56px;
   border: 0;
   background: none;
@@ -106,7 +106,7 @@ app-food-data-credit {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--fs-caption);
 
   p {
     margin: 0;

@@ -2,24 +2,30 @@ import { Component, computed, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
 import { ExpenditureService } from '../../core/expenditure.service';
 import { WeighInsService } from '../../core/weigh-ins.service';
-import { LargeTitleComponent } from '../../shared/ui/large-title.component';
-import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
 import { EnergyBalanceCardComponent } from './energy-balance-card.component';
 import { ExpenditureCardComponent } from './expenditure-card.component';
 import { WeighInActionsService } from './weigh-in-actions.service';
 import { WeightCardComponent } from './weight-card.component';
 
-/** A card for each chart. (wording: draft — Ivan to confirm) */
+/** A card for each chart. Opens from More until Dashboard has the cards (ADR 0009). (wording: draft — Ivan to confirm) */
 @Component({
   selector: 'app-trends',
   template: `
-    <app-tab-header title="Trends" />
+    <ion-header class="screen-header ion-no-border">
+      <ion-toolbar>
+        <ion-buttons slot="start">
+          <ion-back-button defaultHref="/more" text="" aria-label="Back"></ion-back-button>
+        </ion-buttons>
+        <ion-title role="heading" aria-level="1">Trends</ion-title>
+        <ion-buttons slot="end">
+          <ion-button class="add-weigh-in btn-text" fill="clear" aria-label="Add weigh-in" (click)="actions.add()">
+            Add
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
 
-    <ion-content class="screen-tab" [fullscreen]="true">
-      <app-large-title title="Trends">
-        <ion-button slot="end" class="add-weigh-in btn-text" fill="clear" (click)="actions.add()">Add weigh-in</ion-button>
-      </app-large-title>
-
+    <ion-content class="screen-pushed">
       @if (error()) {
         <div class="load-error" role="alert">
           <p class="text-secondary">{{ error() }}</p>
@@ -44,13 +50,6 @@ import { WeightCardComponent } from './weight-card.component';
     </ion-content>
   `,
   styles: `
-    // In a toolbar Ionic takes the toolbar's colour before the button's own. The
-    // text ends at the edge of the page, its touch area beyond it
-    ion-button.add-weigh-in.btn-text {
-      --ion-toolbar-color: var(--accent-text);
-      margin-inline-end: -16px;
-    }
-
     .load-error {
       margin-bottom: 16px;
     }
@@ -62,7 +61,7 @@ import { WeightCardComponent } from './weight-card.component';
     }
   `,
   standalone: true,
-  imports: [IonicModule, TabHeaderComponent, LargeTitleComponent, ExpenditureCardComponent, WeightCardComponent, EnergyBalanceCardComponent],
+  imports: [IonicModule, ExpenditureCardComponent, WeightCardComponent, EnergyBalanceCardComponent],
 })
 export class TrendsPage {
   private weighIns = inject(WeighInsService);

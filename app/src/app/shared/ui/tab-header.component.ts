@@ -10,7 +10,7 @@ import {
 import { IonicModule } from '@ionic/angular';
 
 /**
- * Header of a tab root screen: a compact 44px bar with the centred title and,
+ * Header of a tab root screen: a compact 48px bar with the centred title and,
  * when the page has filters, a second toolbar pinned under it holding the
  * projected controls. The title fades in once the page's large title
  * (LargeTitleComponent) scrolls under the header: Ionic does this on iOS, the
@@ -68,7 +68,13 @@ export class TabHeaderComponent implements AfterViewInit {
       );
     };
     scrollEl.addEventListener('scroll', update, { passive: true });
-    this.destroyRef.onDestroy(() => scrollEl.removeEventListener('scroll', update));
+    // The parts get their sizes only once Ionic has drawn them
+    const resized = new ResizeObserver(update);
+    for (const part of [header, largeTitle]) if (part) resized.observe(part);
+    this.destroyRef.onDestroy(() => {
+      scrollEl.removeEventListener('scroll', update);
+      resized.disconnect();
+    });
     update();
   }
 }

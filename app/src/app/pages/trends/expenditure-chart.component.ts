@@ -68,7 +68,7 @@ function markerOf(state: EstimateState, { label, page, accent }: ChartColours) {
       margin: 12px 0 0;
       padding: 0;
       list-style: none;
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
 
       li {

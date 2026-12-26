@@ -56,7 +56,7 @@ import { MacrosComponent } from './macros.component';
       color: var(--text-2);
 
       .num {
-        font-size: 26px;
+        font-size: var(--fs-num-card);
         font-weight: 600;
       }
     }

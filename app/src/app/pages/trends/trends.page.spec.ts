@@ -58,14 +58,14 @@ describe('TrendsPage', () => {
     http.verify();
   });
 
-  it('has its title as a large title', () => {
-    expect(page.text('app-tab-header ion-title')).toBe('Trends');
-    expect(page.text('ion-content.screen-tab app-large-title ion-title')).toBe('Trends');
+  it('has its title in the header, and goes back to More', () => {
+    expect(page.text('ion-header ion-title')).toBe('Trends');
+    expect(page.el('ion-back-button')!.getAttribute('defaultHref')).toBe('/more');
   });
 
   it('opens the weigh-in sheet on today', () => {
     const openSheet = spyOn(TestBed.inject(BottomSheetService), 'open').and.resolveTo({ role: 'cancel' });
-    page.click('app-large-title .add-weigh-in');
+    page.click('ion-header .add-weigh-in');
     expect(openSheet).toHaveBeenCalledOnceWith(WeighInSheetComponent, jasmine.objectContaining({ props: { date: TODAY } }));
   });
 
@@ -137,7 +137,7 @@ describe('TrendsPage', () => {
 
     for (const [missing, text] of [
       ['WEIGH_IN', 'Starts with your first weigh-in'],
-      ['BODY_DATA', 'Needs your body data, in Profile'],
+      ['BODY_DATA', 'Needs your body data, in More'],
     ] as const) {
       it(`says what the estimate waits for: ${missing}`, () => {
         enter();

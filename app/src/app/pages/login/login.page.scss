@@ -11,24 +11,24 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 18px;
   padding-left: 12px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   text-decoration: none;
 
-  // A 44px target that ends where the password toggle's begins
+  // A 48px target that ends where the password toggle's begins
   pointer-events: none;
 
   &::after {
     content: '';
     position: absolute;
-    inset: -15px 0 3px;
+    inset: -22px 0 -8px;
     pointer-events: auto;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--text);
     border-radius: 8px;
   }
 }
@@ -49,7 +49,7 @@
   border-radius: var(--radius-md);
   background: var(--success-tint);
   color: var(--success-text);
-  font-size: 14px;
+  font-size: var(--fs-note);
   line-height: 1.4;
 
   ion-icon {

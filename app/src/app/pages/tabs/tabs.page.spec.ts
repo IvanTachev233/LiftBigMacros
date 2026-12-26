@@ -10,17 +10,16 @@ describe('TabsPage', () => {
     return fixture.nativeElement;
   }
 
-  it('has Log, Trends, Library and Profile, in that order', () => {
+  it('has Log, Library and More, in that order, until Dashboard and Plan are built', () => {
     const tabs = Array.from(create().querySelectorAll('ion-tab-bar ion-tab-button')).map((b) => ({
       tab: b.getAttribute('tab'),
       icon: b.querySelector('ion-icon')?.getAttribute('name'),
       label: b.textContent?.trim(),
     }));
     expect(tabs).toEqual([
-      { tab: 'log', icon: 'journal-outline', label: 'Log' },
-      { tab: 'trends', icon: 'trending-up-outline', label: 'Trends' },
-      { tab: 'library', icon: 'library-outline', label: 'Library' },
-      { tab: 'profile', icon: 'person-outline', label: 'Profile' },
+      { tab: 'log', icon: 'log-tab', label: 'Log' },
+      { tab: 'library', icon: 'library-tab', label: 'Library' },
+      { tab: 'more', icon: 'more-tab', label: 'More' },
     ]);
   });
 

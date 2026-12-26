@@ -39,7 +39,7 @@ export function toastAnchor(): HTMLElement | undefined {
 }
 
 /**
- * Undo toast for deletes (design handoff § Destructive actions): a soft
+ * Undo toast for deletes (design handover § Destructive actions): a soft
  * delete hides the item, shows the toast above the tab bar with a 5 s
  * countdown, and sends the delete only when it runs out. A new soft delete
  * sends a pending one at once, and so does hiding the page, which may be the

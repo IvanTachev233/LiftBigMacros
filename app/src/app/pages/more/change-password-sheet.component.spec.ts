@@ -210,7 +210,7 @@ describe('ChangePasswordSheetComponent', () => {
   });
 });
 
-// The sheet in a real modal, as Profile opens it
+// The sheet in a real modal, as More opens it
 describe('ChangePasswordSheetComponent in its modal', () => {
   let auth: AuthService;
   let http: HttpTestingController;
@@ -232,7 +232,9 @@ describe('ChangePasswordSheetComponent in its modal', () => {
     await update();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // A sheet that is still sliding out takes the focus and the taps of the next spec
+    await closed;
     http.verify();
     clearStoredSession();
   });

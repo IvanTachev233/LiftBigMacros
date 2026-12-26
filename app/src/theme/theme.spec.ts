@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 import { LoginPage } from '../app/pages/login/login.page';
-import { ProfilePage } from '../app/pages/profile/profile.page';
+import { MorePage } from '../app/pages/more/more.page';
 import { TabsPage } from '../app/pages/tabs/tabs.page';
 import { contrast } from './colour.testing';
 
@@ -20,13 +20,13 @@ function styleRules(): CSSStyleRule[] {
 }
 
 /**
- * Pairs below the spec's 4.5:1 that wait for Ivan's decision, as measured.
- * LiftBig's light placeholder is copied unchanged and misses there too. A new
- * value fails the test: then update or remove the exception.
+ * Pairs below the spec's 4.5:1 that wait for Ivan's decision, as measured. A
+ * new value fails the test: then update or remove the exception.
  */
 const AWAITING_DECISION = {
   dark: [],
-  light: [{ text: '--placeholder', on: '--surface-input', ratio: 4.43 }],
+  // The search field
+  light: [{ text: '--placeholder', on: '--surface-2', ratio: 4.25 }],
 };
 
 describe('Theme', () => {
@@ -41,10 +41,10 @@ describe('Theme', () => {
   // Pages with styles of their own, so those are on the page too
   beforeEach(() => {
     TestBed.configureTestingModule({
-      // Profile asks for the controller, which only IonicModule.forRoot() provides
+      // More asks for the controller, which only IonicModule.forRoot() provides
       providers: [provideHttpClient(), provideRouter([]), { provide: ModalController, useValue: {} }],
     });
-    pages = [TabsPage, ProfilePage, LoginPage].map((page) => TestBed.createComponent<unknown>(page));
+    pages = [TabsPage, MorePage, LoginPage].map((page) => TestBed.createComponent<unknown>(page));
   });
 
   afterEach(() => {
@@ -83,23 +83,27 @@ describe('Theme', () => {
       expect(tokens.filter((name) => token(name) === '')).toEqual([]);
     });
 
-    it(`${theme}: text on the tabs and account screens has a contrast of at least 4.5:1, bar the known exceptions`, () => {
+    it(`${theme}: text has a contrast of at least 4.5:1 on all it lies on, bar the known exceptions`, () => {
       use(theme);
       const pairs: [text: string, on: string][] = [
-        ['--text', '--bg'],
-        ['--text', '--surface'],
-        ['--text', '--surface-input'],
+        ...['--bg', '--surface', '--surface-2', '--surface-input', '--track'].map((on): [string, string] => ['--text', on]),
+        ...['--bg', '--surface', '--surface-2'].map((on): [string, string] => ['--text-2', on]),
         ['--placeholder', '--surface-input'],
-        ['--text-soft', '--bg'],
-        ['--text-2', '--bg'],
+        ['--placeholder', '--surface-2'],
         ['--accent-text', '--bg'],
+        ['--accent-text', '--surface'],
         ['--danger-text', '--bg'],
         ['--danger-text', '--surface'],
+        ['--warning-text', '--bg'],
         ['--on-accent', '--accent'],
+        // Swipe to delete
+        ['--on-danger', '--danger-text'],
+        // Selected chips
+        ['--bg', '--text'],
         // "Password reset" on Login
         ['--success-text', '--success-tint'],
         // Tab bar: the other tabs, the open tab
-        ['--text-3', '--tabbar-bg'],
+        ['--text-2', '--tabbar-bg'],
         ['--accent-text', '--tabbar-bg'],
       ];
       const low = pairs

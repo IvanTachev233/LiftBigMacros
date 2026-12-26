@@ -1,4 +1,4 @@
-// Screen layout shared by the tab roots and pushed screens (design handoff):
+// Screen layout shared by the tab roots and pushed screens (design handover):
 // content padding, the pushed-screen toolbar, button resets and focus rings.
 
 // Tab roots: large title at the top of the content, under app-tab-header
@@ -36,13 +36,13 @@ ion-header.tab-header.is-scrolled ion-toolbar:last-of-type {
 }
 
 ion-header.tab-header .tab-header-bar {
-  --min-height: 44px;
-  --padding-top: 4px;
+  --min-height: 48px;
+  --padding-top: 0;
   --padding-bottom: 0;
 
   ion-title {
     padding-inline: 0;
-    font-size: 16px;
+    font-size: var(--fs-heading);
     font-weight: 600;
     text-align: center;
   }
@@ -77,10 +77,10 @@ ion-header.large-title {
 
   ion-title {
     padding: 0;
-    font-size: var(--fs-title-screen);
+    font-size: var(--fs-title);
     font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    line-height: calc(34 / 28);
+    letter-spacing: -0.01em;
     text-align: start;
     color: var(--text);
   }
@@ -117,50 +117,51 @@ ion-header.tab-header.header-md.is-collapsed .tab-header-bar ion-title {
   opacity: 1;
 }
 
-// History month headings stick under the header until the next one
-ion-item-divider.month-heading {
-  --background: var(--bg);
-  --color: var(--text-2);
-  --padding-start: 0;
-  --inner-padding-end: 0;
-  // Sticky offsets start at the content's padding edge, which already sits
-  // below the header; this cancels the content's own top padding
-  top: calc(-1 * var(--screen-padding-top, 0px));
-  min-height: 0;
-  padding: 10px 0 6px;
-  border-bottom: 1px solid var(--divider);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  z-index: 2;
-}
-
 // Pushed screens: below a toolbar with a back button
 ion-content.screen-pushed {
   --padding-top: 8px;
 }
 
+// The icon and the text at the ends stand on the page's margin, their touch
+// areas reach beyond it
 ion-header.screen-header ion-toolbar {
   --background: var(--bg);
-  --padding-top: 16px;
+  --min-height: 48px;
+  --padding-top: 4px;
+  --padding-bottom: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
 }
 
+// In the middle of the screen, whatever is beside it, and below the 4px on top
 ion-header.screen-header ion-title {
-  font-size: 16px;
+  position: absolute;
+  inset: 4px 0 0;
+  padding: 0 76px;
+  font-size: var(--fs-heading);
   font-weight: 600;
   text-align: center;
+  pointer-events: none;
 }
 
-// [fill] outranks the global clear-button accent colour
-ion-header.screen-header :is(ion-back-button, ion-button[fill]) {
-  --color: var(--text-soft);
+ion-header.screen-header ion-buttons {
+  margin: 0;
 }
 
-// Workout names in the logger and editor headers: a long name ends in an
-// ellipsis instead of being cut off (Ionic's input inherits text-overflow)
-ion-input.workout-name-input input.native-input {
-  text-overflow: ellipsis;
+ion-header.screen-header ion-back-button {
+  --color: var(--text);
+  --icon-font-size: 24px;
+  --min-width: 48px;
+  --min-height: 48px;
+  --padding-start: 0;
+  --padding-end: 0;
+  margin: 0;
+}
+
+ion-header.screen-header ion-button.btn-text {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  margin: 0;
 }
 
 // A plain <button> laid out by its content: rows, cards, banners
@@ -181,7 +182,7 @@ ion-footer.action-bar {
   display: flex;
   gap: 10px;
   padding: 12px var(--gutter) calc(12px + var(--ion-safe-area-bottom, 0px));
-  border-top: 1px solid var(--surface-2);
+  border-top: 1px solid var(--line);
   background: var(--bg);
 
   &.stacked {
@@ -192,6 +193,6 @@ ion-footer.action-bar {
 
 // Keyboard focus on the app's own buttons and links
 :where(button, a):focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
