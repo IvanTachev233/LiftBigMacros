@@ -5,6 +5,7 @@ import { IsNested, IsNestedList } from '../common/is-nested';
 import { IsName, Trim } from '../common/name';
 import {
   NUTRIENT_NAMES,
+  NUTRIENT_PLACES,
   NUTRIENTS,
   type NutrientName,
   type NutrientUnit,
@@ -16,8 +17,6 @@ import { roundTo } from './nutrition';
 export const MAX_NAME_LENGTH = 100;
 // Decimal places of calories, macros and grams as typed, in entries too
 export const TYPED_PLACES = 1;
-// Of the other nutrients, which can be a small part of a gram
-const NUTRIENT_PLACES = 3;
 const MAX_SERVING_NAME_LENGTH = 50;
 const MAX_SERVINGS = 20;
 // Of a serving, and of the weight the values are typed for

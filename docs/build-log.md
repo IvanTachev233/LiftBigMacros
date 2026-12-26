@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The 51 nutrients in the import of own foods (M8g)
+**Did:** M8g (done, the API only): the import of own foods reads the 51 nutrients of ADR 0008 from the export, each for the same weight as the macros, so they are stored per 100 g with them. A file without those columns still imports. 1,473 unit and 516 e2e tests pass; lint and the build are clean. The real export was read without saving anything: no food in it is left out for a nutrient.
+**Decision:** Claude's: salt from sodium is rounded to the three decimal places a food takes, as four would have left the food out; a food over a nutrient's limit is left out with a reason in words, as for the macros; a nutrient's column that is there twice, or a text in one, fails the read like any other column (draft — Ivan to confirm)
+**Problem:** The check of a food names a nutrient by its field, such as `nutrients.vitaminB12Mcg`, which says little to a user.
+**Fix:** Each nutrient has its own words for these reasons, and a test goes through all 51.
+**Learned:** A table of 51 columns is tested best with a different number in each, so that two that are swapped show up (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the drafts. The real import waits for M4f, as today's food editor takes the nutrients away on saving.
+
 ## 2026-12-26 — The expenditure chart, the cards on Trends and the import screen (M5c)
 **Did:** M5c (done, the app only): the expenditure chart with its range and a marker for each state, from 1 week to everything; cards for expenditure, weight trend and energy balance; a screen in Profile that imports the history and the foods from one file. 978 app tests pass, 61 of them new; lint and the build are clean. Looked at in a browser at 360 px in both themes, against a local API with a made-up export. In the Android app on an emulator the file was chosen and imported. Choosing it on iOS is not tried, and nothing on a real phone.
 **Decision:** Claude's: the estimate is loaded whenever the weigh-ins are, so no page has to remember it after a save, a delete or an import; at most 31 markers over longer ranges, with every day's state a touch away; the weight and the expenditure chart share their axes, ranges and card; the phone's own file chooser through a plain file field, with no new plugin (draft — Ivan to confirm)
