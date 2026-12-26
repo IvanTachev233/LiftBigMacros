@@ -192,6 +192,15 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - When trend weight reaches the target weight, it proposes changing the goal to maintain.
 - The speed warning is repeated only when a suggestion crosses a line the user hasn't already accepted (Q23).
 - Declining keeps the current targets. Changing the goal between check-ins recalculates the targets at once.
+- Only the last whole week has a check-in, and one that is never answered gives way to the next week's. While the newest goal starts tomorrow, as after travelling west, none waits. The first is for the week in which the user set their first goal. (draft — Ivan to confirm)
+- A day that comes to 0 kcal counts as empty, unless it is marked partly logged. An imported total counts as logged, or as partly logged when the export or the user marked it. (draft — Ivan to confirm)
+- Progress compares the same days: from Monday, or from the day of the first goal when that is later, to Sunday. Each day is judged by the goal and the target it had, and both averages are over the usable days. The change in trend weight is from the day before to that Sunday, and is left out when there was no trend weight yet. (draft — Ivan to confirm)
+- The suggestion comes while the estimate is updating too, not only once it is confident (Ivan, 2026-12-26). The state is shown with it. (draft — Ivan to confirm)
+- The suggestion goes by the goal, the expenditure and the trend weight of the day it is answered. (draft — Ivan to confirm)
+- When there is no suggestion, the check-in names each of the two reasons that holds. When neither does, there can still be none because expenditure has fallen so far that the goal's speed leaves no calories; it then says that. Such a check-in is done by closing it, which counts as declining. (draft — Ivan to confirm)
+- The target weight is reached when trend weight as shown, to one decimal place, is at it or past it. Maintaining keeps the macro style, starts as a new goal on the day it is accepted, and is not proposed when no suggestion can be made. (draft — Ivan to confirm)
+- Accepting saves the calories the user saw. When its calories, its kind of goal, its warnings or the week have changed since, nothing is saved and the app shows the check-in again. (draft — Ivan to confirm)
+- A warning line counts as accepted when the user saves a goal that crosses it, or accepts a suggestion that does. A goal that the user sets starts over; maintaining at the target weight keeps the lines accepted before. (draft — Ivan to confirm)
 
 ### Import
 

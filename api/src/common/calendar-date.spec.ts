@@ -1,6 +1,11 @@
 import { ClassConstructor, plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { DateParamDto, DateRangeDto } from './calendar-date';
+import {
+  DateParamDto,
+  DateRangeDto,
+  IsCalendarDate,
+  IsTodaySomewhere,
+} from './calendar-date';
 
 const messagesFor = async (dto: ClassConstructor<object>, input: object) =>
   (await validate(plainToInstance(dto, input))).flatMap((error) =>
@@ -62,5 +67,40 @@ describe('DateRangeDto', () => {
       'must be a real date between 1900 and 2199, written as YYYY-MM-DD';
     expect(await messagesFor(DateRangeDto, from)).toEqual([`from ${rest}`]);
     expect(await messagesFor(DateRangeDto, to)).toEqual([`to ${rest}`]);
+  });
+});
+
+describe('IsTodaySomewhere', () => {
+  class TodayDto {
+    @IsCalendarDate()
+    @IsTodaySomewhere('Not today: $value')
+    date!: string;
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-12-31T23:30:00Z') });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each(['2026-12-30', '2026-12-31', '2027-01-01'])(
+    'accepts %s late on 31 December in UTC',
+    async (date) => {
+      expect(await messagesFor(TodayDto, { date })).toEqual([]);
+    },
+  );
+
+  it.each(['2026-12-29', '2027-01-02'])('refuses %s then', async (date) => {
+    expect(await messagesFor(TodayDto, { date })).toEqual([
+      `Not today: ${date}`,
+    ]);
+  });
+
+  it('leaves what is not a date to the other check', async () => {
+    expect(await messagesFor(TodayDto, { date: 'today' })).toEqual([
+      'date must be a real date between 1900 and 2199, written as YYYY-MM-DD',
+    ]);
   });
 });

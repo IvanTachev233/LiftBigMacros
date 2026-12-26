@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, Repository, SelectQueryBuilder } from 'typeorm';
 import { BodyData } from '../body-data/body-data.entity';
-import { LAST_DATE, type DateRangeDto } from '../common/calendar-date';
+import {
+  FIRST_DATE,
+  LAST_DATE,
+  type DateRangeDto,
+} from '../common/calendar-date';
 import type { CalendarDate } from '../expenditure/day';
 import { EXPENDITURE_ALGORITHM_VERSION } from '../expenditure/expenditure-filter';
 import { ImportedDay } from '../food-log/imported-day.entity';
@@ -52,7 +56,7 @@ export class ExpenditureService {
         where: { userId, date: LessThanOrEqual(to) },
         order: { date: 'ASC' },
       }),
-      this.usableIntake(userId, to),
+      this.usableIntake(userId, { from: FIRST_DATE, to }),
     ]);
     const view = (
       missing: MissingForEstimate | null,
@@ -68,20 +72,21 @@ export class ExpenditureService {
   }
 
   /**
-   * The days of docs/spec.md, "Logged and partly logged", up to `to`. An imported
-   * total counts only on a day without entries.
+   * The usable days of docs/spec.md, "Logged and partly logged", from `from` to
+   * `to`, today among them if it is in there. An imported total counts only on
+   * a day without entries.
    */
-  private async usableIntake(
+  async usableIntake(
     userId: string,
-    to: CalendarDate,
+    range: Required<DateRangeDto>,
   ): Promise<DayIntake[]> {
     const [logged, imported] = await Promise.all([
-      this.usableDays(this.entries, userId, to)
+      this.usableDays(this.entries, userId, range)
         .addSelect('SUM(day.kcal)', 'kcal')
         .groupBy('day.date')
         .having('SUM(day.kcal) > 0')
         .getRawMany<{ date: CalendarDate; kcal: string }>(),
-      this.usableDays(this.importedDays, userId, to)
+      this.usableDays(this.importedDays, userId, range)
         .addSelect('day.kcal', 'kcal')
         .andWhere('day.kcal > 0')
         .andWhere('NOT day.partlyLogged')
@@ -105,11 +110,11 @@ export class ExpenditureService {
     );
   }
 
-  /** The user's rows up to `to`, without the days they marked partly logged */
+  /** The user's rows of the range, without the days they marked partly logged */
   private usableDays<Row extends LogEntry | ImportedDay>(
     rows: Repository<Row>,
     userId: string,
-    to: CalendarDate,
+    range: Required<DateRangeDto>,
   ): SelectQueryBuilder<Row> {
     return (
       rows
@@ -117,7 +122,7 @@ export class ExpenditureService {
         // As text: the driver would make a Date in the server's time zone of it
         .select(`to_char(day.date, 'YYYY-MM-DD')`, 'date')
         .where('day.userId = :userId', { userId })
-        .andWhere('day.date <= :to', { to })
+        .andWhere('day.date BETWEEN :from AND :to', range)
         .andWhere(
           (qb) =>
             `NOT EXISTS ${qb

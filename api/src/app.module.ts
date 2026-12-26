@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { BodyDataModule } from './body-data/body-data.module';
+import { CheckInsModule } from './check-ins/check-ins.module';
 import { ClientModule } from './client/client.module';
 import { databaseConfig } from './config/database.config';
 import { ExpenditureSeriesModule } from './expenditure-series/expenditure-series.module';
@@ -33,6 +34,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     FoodLogModule,
     ExpenditureSeriesModule,
     GoalsModule,
+    CheckInsModule,
     HistoryImportModule,
   ],
 })
