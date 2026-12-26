@@ -43,6 +43,16 @@ app-chip-group {
   margin: 8px 0;
 }
 
+// The first one is close to the status of the search
+.source {
+  margin: 16px 0 4px;
+}
+
+app-food-data-credit {
+  // Away from the first row, so that a slip doesn't open the browser
+  margin: 0 var(--gutter) 12px 0;
+}
+
 .food-row {
   display: flex;
   align-items: stretch;
@@ -84,6 +94,26 @@ app-chip-group {
 
   &:disabled {
     opacity: 0.5;
+  }
+}
+
+.search-status {
+  margin: 6px 0 2px;
+}
+
+.search-failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+
+  p {
+    margin: 0;
+  }
+
+  ion-button {
+    flex-shrink: 0;
   }
 }
 

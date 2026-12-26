@@ -3,15 +3,16 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { FoodLogService } from '../../core/food-log.service';
+import { Food, Product } from '../../core/foods.service';
 import { Recipe, RecipesService } from '../../core/recipes.service';
-import { saveError } from '../../core/save-error';
+import { loadError, saveError } from '../../core/save-error';
 import { pageDriver } from '../../shared/page.testing';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { recipeFrom } from '../library/recipe.testing';
 import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
 import { AmountSheetComponent } from './amount-sheet.component';
-import { fakeDay, fakeEntry, fakeFood, fakeRecipeEntry, logProviders, NO_CONTENT, putInModal, SERVER_ERROR } from './log.testing';
+import { fakeDay, fakeEntry, fakeFood, fakeProduct, fakeRecipeEntry, logProviders, NO_CONTENT, putInModal, SERVER_ERROR } from './log.testing';
 import { QuickAddSheetComponent } from './quick-add-sheet.component';
 
 describe('AddFlowComponent', () => {
@@ -39,6 +40,16 @@ describe('AddFlowComponent', () => {
   const chip = (label: string) => all('.chip').find((el) => el.textContent!.trim() === label)!;
   const search = (value: string) => {
     flow.el('ion-searchbar')!.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
+    fixture.detectChanges();
+  };
+  const searchUrl = '/api/food-search';
+  /** The search the API is asked for once the typing has stopped */
+  const asked = () => {
+    jasmine.clock().tick(300);
+    return http.expectOne(({ url }) => url === searchUrl);
+  };
+  const found = ({ recent = [] as Food[], own = [] as Food[], products = [] as Product[] } = {}) => {
+    asked().flush({ recent, own, products });
     fixture.detectChanges();
   };
   /** The error a screen reader reads with the field, which Ionic moves into it once loaded */
@@ -129,6 +140,9 @@ describe('AddFlowComponent', () => {
     search('SO');
     expect(names()).toEqual(['Soup']);
     search('rice');
+    // Not said before the products were searched too
+    expect(flow.text('.no-foods')).toBeUndefined();
+    found();
     expect(flow.text('.no-foods')).toBe('No foods match.');
     search('');
     expect(names()).toEqual(['Oats', 'Bread']);
@@ -318,6 +332,301 @@ describe('AddFlowComponent', () => {
     fixture.detectChanges();
     expect(dismiss).toHaveBeenCalledOnceWith(undefined, 'cancel');
     expect(names()).toEqual([]);
+  });
+
+  describe('the search', () => {
+    const rye = fakeFood('f4', 'Rye bread');
+    const loaf = fakeProduct('5000000000001', 'Soft white bread', 'Millstone');
+    const rolls = fakeProduct('5000000000002', 'Bread rolls');
+    const copyUrl = `/api/products/${loaf.barcode}/copy`;
+    const copy = fakeFood('c1', 'Millstone Soft white bread');
+    const stew = recipeFrom('r1', { name: 'Bread stew', servings: 1, of: [[oats, 100]] });
+
+    /** Each part of the results under its heading */
+    const parts = () =>
+      all('.results').map((part) => [
+        part.querySelector('.source')?.textContent?.trim(),
+        Array.from(part.querySelectorAll('.food-name'), (el) => el.textContent!.trim()),
+      ]);
+    const lastPart = () => all('.results').slice(-1)[0];
+    const openFound = () => {
+      open();
+      answer({ own: [bread, oats, rye, soup], recipes: [stew] });
+      search('bread');
+      found({ recent: [bread], own: [rye], products: [loaf, rolls] });
+    };
+    const links = (selector: string) =>
+      all(`${selector} a`).map((el) => [el.textContent!.trim(), el.getAttribute('href'), el.getAttribute('target')]);
+
+    it('says of every result where it comes from: recent foods first, products last', () => {
+      openFound();
+      expect(parts()).toEqual([
+        ['Recent', ['Bread']],
+        ['Your foods', ['Rye bread']],
+        ['Recipes', ['Bread stew']],
+        ['Products', ['Soft white bread', 'Bread rolls']],
+      ]);
+      const products = lastPart();
+      expect(Array.from(products.querySelectorAll('.food-usual'), (el) => el.textContent!.trim())).toEqual([
+        'Millstone · 100 g · 235 kcal',
+        '100 g · 235 kcal',
+      ]);
+      expect(products.querySelector('.add-food')!.getAttribute('aria-label')).toBe(
+        'Add Soft white bread, Millstone · 100 g',
+      );
+      search('');
+      expect(all('.source')).toEqual([]);
+    });
+
+    it('credits Open Food Facts, with a link to it and to its licence', () => {
+      openFound();
+      expect(flow.text('.results app-food-data-credit')).toBe(
+        'Contains data from Open Food Facts, available under the Open Database License.',
+      );
+      expect(links('app-food-data-credit')).toEqual([
+        ['Open Food Facts', 'https://world.openfoodfacts.org', '_blank'],
+        ['Open Database License', 'https://opendatacommons.org/licenses/odbl/1-0/', '_blank'],
+      ]);
+    });
+
+    it('asks once the typing has stopped, and for two characters at least', () => {
+      open();
+      answer();
+      search(' b ');
+      jasmine.clock().tick(300);
+      http.expectNone(({ url }) => url === searchUrl);
+      expect(names()).toEqual(['Bread']);
+      search('br');
+      jasmine.clock().tick(100);
+      search(' bread ');
+      const req = asked();
+      expect(req.request.params.get('q')).toBe('bread');
+      req.flush({ recent: [], own: [], products: [] });
+    });
+
+    it('shows own foods and recipes at once, and the ones only the API finds with its answer', () => {
+      open();
+      answer({ own: [bread, oats, rye, soup] });
+      // In the middle of a word, which the API doesn't look for
+      search('rea');
+      const own = [
+        ['Recent', ['Bread']],
+        ['Your foods', ['Rye bread']],
+      ];
+      expect(parts()).toEqual(own);
+      // Below the ones that are there, which stay where they are
+      found({ recent: [oats], own: [soup] });
+      expect(parts()).toEqual([
+        ['Recent', ['Bread', 'Oats']],
+        ['Your foods', ['Rye bread', 'Soup']],
+      ]);
+      search('read');
+      expect(parts()).toEqual([
+        ['Recent', ['Bread', 'Oats']],
+        ['Your foods', ['Rye bread', 'Soup']],
+      ]);
+      found();
+      expect(parts()).toEqual(own);
+    });
+
+    it('leaves an own food where it stands when the API counts it as recent and the app not yet', () => {
+      open();
+      answer({ own: [bread, oats, rye, soup] });
+      search('rye');
+      expect(parts()).toEqual([['Your foods', ['Rye bread']]]);
+      found({ recent: [rye] });
+      expect(parts()).toEqual([['Your foods', ['Rye bread']]]);
+    });
+
+    it('drops the answer to a text that has changed since', () => {
+      open();
+      answer();
+      search('bread');
+      const old = asked();
+      search('soup');
+      expect(old.cancelled).toBeTrue();
+      found({ products: [fakeProduct('5000000000003', 'Tomato soup')] });
+      expect(names()).toEqual(['Soup', 'Tomato soup']);
+      search('');
+      expect(names()).toEqual(['Oats', 'Bread']);
+    });
+
+    it('says when it is searching, and keeps the products it has meanwhile', () => {
+      open();
+      answer();
+      search('bread');
+      // The same element all the time, or a screen reader would not read it out
+      const status = flow.el('[role="status"]')!;
+      const said = () => status.textContent!.trim();
+      expect(said()).toBe('Searching…');
+      found({ products: [loaf] });
+      expect(said()).toBe('2 results');
+      search('bread r');
+      expect(said()).toBe('Searching…');
+      expect(names()).toEqual(['Soft white bread']);
+      found({ products: [rolls] });
+      expect(names()).toEqual(['Bread rolls']);
+      expect(said()).toBe('1 result');
+      // Too short for the API, so the products go
+      search('b');
+      expect(names()).toEqual(['Bread']);
+      search('');
+      expect(said()).toBe('');
+      expect(flow.el('[role="status"]')).toBe(status);
+    });
+
+    it('still finds own foods when it fails, and offers to try again', () => {
+      open();
+      answer();
+      search('bread');
+      asked().error(new ProgressEvent('offline'));
+      fixture.detectChanges();
+      expect(names()).toEqual(['Bread']);
+      expect(flow.text('.search-failed p')).toBe(loadError({ status: 0 } as never));
+      expect(flow.el('.no-foods')).toBeNull();
+      const setFocus = jasmine.createSpy('setFocus').and.resolveTo();
+      Object.defineProperty(flow.el('ion-searchbar')!, 'setFocus', { value: setFocus });
+      flow.click('.search-failed ion-button');
+      // Its button is gone, and the focus would be lost with it
+      expect(setFocus).toHaveBeenCalledTimes(1);
+      found({ products: [loaf] });
+      expect(flow.el('.search-failed')).toBeNull();
+      expect(names()).toEqual(['Bread', 'Soft white bread']);
+    });
+
+    it('leaves a list without a text where it is when a food is added from it', () => {
+      open();
+      answer();
+      const scrollToTop = jasmine.createSpy('scrollToTop').and.resolveTo();
+      Object.defineProperty(flow.el('ion-content')!, 'scrollToTop', { value: scrollToTop });
+      plus('Bread').click();
+      http.expectOne(addUrl).flush(fakeEntry());
+      expect(added).toHaveBeenCalledTimes(1);
+      expect(scrollToTop).not.toHaveBeenCalled();
+    });
+
+    it('keeps a text that was typed while a food was being added', () => {
+      open();
+      answer();
+      search('b');
+      plus('Bread').click();
+      search('s');
+      http.expectOne(addUrl).flush(fakeEntry());
+      fixture.detectChanges();
+      expect(names()).toEqual(['Oats', 'Soup']);
+    });
+
+    it('starts at the top for another text, and again once a food was added', () => {
+      open();
+      answer();
+      const scrollToTop = jasmine.createSpy('scrollToTop').and.resolveTo();
+      Object.defineProperty(flow.el('ion-content')!, 'scrollToTop', { value: scrollToTop });
+      search('b');
+      expect(scrollToTop).toHaveBeenCalledTimes(1);
+      plus('Bread').click();
+      http.expectOne(addUrl).flush(fakeEntry());
+      expect(scrollToTop).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops asking when the flow closes', () => {
+      open();
+      answer();
+      search('bread');
+      const sent = asked();
+      search('breads');
+      fixture.destroy();
+      jasmine.clock().tick(300);
+      expect(http.match(({ url }) => url === searchUrl)).toEqual([]);
+      expect(sent.cancelled).toBeTrue();
+    });
+
+    it('drops a request that is on its way when the flow closes', () => {
+      open();
+      answer();
+      search('bread');
+      const sent = asked();
+      fixture.destroy();
+      expect(sent.cancelled).toBeTrue();
+    });
+
+    it('takes what the API takes: at most 100 characters, and two that are more than one sign', () => {
+      open();
+      answer();
+      expect(flow.el<HTMLIonSearchbarElement>('ion-searchbar')!.maxlength).toBe(100);
+      // One character, though JavaScript counts two
+      search('🍞');
+      jasmine.clock().tick(300);
+      expect(http.match(({ url }) => url === searchUrl)).toEqual([]);
+      expect(flow.text('.no-foods')).toBe('No foods match.');
+    });
+
+    it('adds 100 g of a product with one tap, as a copy in the own foods', () => {
+      openFound();
+      plus('Soft white').click();
+      fixture.detectChanges();
+      expect(plus('Soft white').disabled).toBeTrue();
+      plus('Soft white').click();
+      http.expectOne({ method: 'POST', url: copyUrl }).flush(copy);
+      const req = http.expectOne({ method: 'POST', url: addUrl });
+      expect(req.request.body).toEqual({ date: TODAY, time: '08:05', foodId: 'c1', grams: 100 });
+      req.flush(fakeEntry({ id: 'n1', name: copy.name }));
+      fixture.detectChanges();
+      expect(added.calls.mostRecent().args[0]).toBe(copy.name);
+      expect(names()).toEqual(['Oats', 'Bread']);
+      chip('All foods').click();
+      fixture.detectChanges();
+      expect(names()).toContain(copy.name);
+    });
+
+    it('copies a product only once, also when logging it failed', () => {
+      openFound();
+      plus('Soft white').click();
+      http.expectOne(copyUrl).flush(copy);
+      http.expectOne(addUrl).flush({}, SERVER_ERROR);
+      fixture.detectChanges();
+      expect(error).toHaveBeenCalledOnceWith(saveError({ status: 500 } as never));
+      plus('Soft white').click();
+      http.expectNone(copyUrl);
+      expect(http.expectOne(addUrl).request.body.foodId).toBe('c1');
+    });
+
+    it('waits for a copy that is on its way instead of making another', () => {
+      openFound();
+      plus('Soft white').click();
+      (lastPart().querySelector('.row-button') as HTMLElement).click();
+      const copied: Food[] = [];
+      openSheet.calls.mostRecent().args[1].props.copy().subscribe((food: Food) => copied.push(food));
+      http.expectOne(copyUrl).flush(copy);
+      expect(copied).toEqual([copy]);
+      http.expectOne(addUrl).flush(fakeEntry());
+    });
+
+    it('asks again for a copy that failed', () => {
+      openFound();
+      plus('Soft white').click();
+      http.expectOne(copyUrl).flush({}, SERVER_ERROR);
+      fixture.detectChanges();
+      expect(error).toHaveBeenCalledTimes(1);
+      plus('Soft white').click();
+      http.expectOne(copyUrl).flush(copy);
+      http.expectOne(addUrl).flush(fakeEntry());
+    });
+
+    it('opens the amount of a product by its row, and copies it only when it is added there', () => {
+      openFound();
+      (lastPart().querySelector('.row-button') as HTMLElement).click();
+      const [sheet, { label, props }] = openSheet.calls.mostRecent().args;
+      expect(sheet).toBe(AmountSheetComponent);
+      expect(label).toBe('Soft white bread');
+      expect(props).toEqual(jasmine.objectContaining({ date: TODAY, time: '08:05' }));
+      expect(props.food).toEqual({ name: 'Soft white bread', per100g: loaf.per100g, servings: [] });
+      http.expectNone(copyUrl);
+      const copied: Food[] = [];
+      props.copy().subscribe((food: Food) => copied.push(food));
+      http.expectOne(copyUrl).flush(copy);
+      props.copy().subscribe((food: Food) => copied.push(food));
+      expect(copied).toEqual([copy, copy]);
+    });
   });
 
   describe('recipes', () => {

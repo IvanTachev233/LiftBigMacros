@@ -29,6 +29,22 @@ export interface SaveFood {
   servings: Pick<Serving, 'name' | 'grams'>[];
 }
 
+/** A product of the food database, which is not a food of the user until it is copied */
+export interface Product {
+  barcode: string;
+  name: string;
+  brand: string | null;
+  per100g: Values;
+}
+
+/** What the API finds for a text, each list in the order to show it */
+export interface FoodSearch {
+  recent: Food[];
+  /** The user's other foods */
+  own: Food[];
+  products: Product[];
+}
+
 /** A food as it was saved, or null for one that was deleted */
 interface Change {
   id: string;
@@ -92,6 +108,18 @@ export class FoodsService {
       ? this.http.put<Food>(`${this.url}/${id}`, food)
       : this.http.post<Food>(this.url, food);
     return this.request(saved, (lists, answer) => change(lists, { id: answer.id, food: answer }));
+  }
+
+  /** Finds foods and products like the text, which has 2 to 100 characters */
+  search(text: string): Observable<FoodSearch> {
+    const found = this.http.get<FoodSearch>(`${environment.apiUrl}/food-search`, { params: { q: text } });
+    return this.request(found, () => undefined);
+  }
+
+  /** Makes an own food of a product, a new one each time */
+  copyProduct(barcode: string): Observable<Food> {
+    const copied = this.http.post<Food>(`${environment.apiUrl}/products/${encodeURIComponent(barcode)}/copy`, null);
+    return this.request(copied, (lists, food) => change(lists, { id: food.id, food }));
   }
 
   delete(id: string): Observable<unknown> {

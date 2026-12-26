@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The food search in the app (M8c)
+**Did:** M8c (done, the app only): the search of the add flow finds recent foods, own foods, recipes and products, each under its own heading. A product is added with one tap or by an amount, as a copy in the own foods. The Open Food Facts credit is under the Products heading and in Profile, with the licences and the tool. 1,003 app tests pass, 25 of them new; lint and the build are clean. Looked at in a browser at 375 px in both themes, with the real products in a throwaway database: five searches were on screen 0.28 to 0.32 s after the last key. Not tried on a phone.
+**Decision:** Claude's: the app goes on finding own foods and recipes itself, also in the middle of a word, and the API adds misspelt names and products, so that own foods show at once and stay when the search fails; a product is copied only when it is added, not when its amount is opened; the credit is next to the products and not at the end of the list, where nobody would see it (draft — Ivan to confirm)
+**Problem:** The first version went back to the top of the list after every add, also from the plain list, where the next tap could have landed on another food. The review found it, and that rows changed places when the API's answer came, and that a slow connection could make two copies of a product.
+**Fix:** The list goes to the top only for another text. Rows that are shown keep their place, and what the API finds in addition comes below them. A copy that is on its way is shared. All of it with tests that failed first.
+**Learned:** Two searches that each miss something the other finds are better joined than swapped (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, confirm the drafts in the spec, and find a branded product on the phone once it reaches an API with the products. Then M6b.
+
 ## 2026-12-26 — One search over foods and products (M8b)
 **Did:** M8b (done, the API only): one search answers the recent foods, then the other own foods, then products, and finds misspelt names by Postgres' trigrams. A product can be copied into own foods. One new migration, for the extension and an index on brand and name. On the 154,879 real products the slowest of 100 searches took 143 ms over HTTP and half of them at most 10 ms, and ten at once at most 173 ms; the table takes 67 MB with the index. 1,385 unit and 550 e2e tests pass, 1 and 28 of them new; lint, the build and the schema drift check are clean.
 **Decision:** Claude's: every typed word has to be like a word of the name, as a match of the whole text would find everything by a brand; the brand counts as a part of the name; products are looked up from three characters on; a copy has the brand in its name, as an own food has no field for it (draft — Ivan to confirm)

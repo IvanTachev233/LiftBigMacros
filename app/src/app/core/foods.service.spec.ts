@@ -63,6 +63,31 @@ describe('FoodsService', () => {
     clearStoredSession();
   });
 
+  it('searches foods and products by a text', () => {
+    const answer = { recent: [apple], own: [bread], products: [] };
+    let found: unknown;
+    foods.search('b&b 50%').subscribe((result) => (found = result));
+    const req = http.expectOne(({ url: asked }) => asked === '/api/food-search');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.urlWithParams).toBe('/api/food-search?q=b%26b%2050%25');
+    req.flush(answer);
+    expect(found).toEqual(answer);
+  });
+
+  it('has the copy of a product among the own foods at once', () => {
+    load(apple, oats);
+    send(foods.copyProduct('5000000000001'));
+    http.expectOne({ method: 'POST', url: '/api/products/5000000000001/copy' }).flush(bread);
+    expect(heard).toEqual(['answer', 'end', 'answer', 'end']);
+    expect(names(foods.foods())).toEqual(['apple', 'Bread', 'Oats']);
+  });
+
+  it('asks for the copy by any barcode', () => {
+    send(foods.copyProduct('50/1?2'));
+    http.expectOne('/api/products/50%2F1%3F2/copy').flush(bread);
+    expect(heard).toEqual(['answer', 'end']);
+  });
+
   it('has no lists until they are loaded, then those of the API', () => {
     expect([foods.foods(), foods.recent(), foods.frequent()]).toEqual([null, null, null]);
     load(apple, bread);
@@ -195,6 +220,19 @@ describe('FoodsService', () => {
       auth.logout();
       http.expectOne('/api/auth/logout').flush(null, noContent);
       expect(foods.foods()).toBeNull();
+    });
+
+    it('drops what a search or a copy of the user before is answered', () => {
+      send(foods.search('bread'));
+      send(foods.copyProduct('5000000000001'));
+      const [search, copy] = http.match(() => true);
+      signIn('u2');
+      load();
+      heard = [];
+      search.flush({ recent: [], own: [apple], products: [] });
+      copy.flush(oats);
+      expect(heard).toEqual(['end', 'end']);
+      expect(foods.foods()).toEqual([]);
     });
 
     it('keeps the lists when the session is only renewed', () => {

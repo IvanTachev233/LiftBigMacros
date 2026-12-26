@@ -1,5 +1,6 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
@@ -91,6 +92,22 @@ describe('The sheets of the add flow and the date picker', () => {
       await open(AmountSheetComponent, { food: fakeFood('f2', 'Oats'), ...at });
       expect(chips()).toEqual([]);
       expect(sheet.field('amount')!.value).toBe('100');
+    });
+
+    it('logs the copy of a product, which it makes only on adding', async () => {
+      const copy = jasmine.createSpy('copy').and.returnValue(of(fakeFood('c1', 'Millstone Rolls')));
+      const { per100g, servings } = fakeFood('', 'Rolls');
+      await open(AmountSheetComponent, { food: { name: 'Rolls', per100g, servings }, copy, ...at });
+      expect(sheet.text('.sheet-title')).toBe('Rolls');
+      sheet.fill({ amount: '60' });
+      expect(sheet.text('.preview-kcal')).toBe('222 kcal');
+      expect(copy).not.toHaveBeenCalled();
+      sheet.submit();
+      expect(copy).toHaveBeenCalledTimes(1);
+      const req = http.expectOne(url);
+      expect(req.request.body).toEqual({ ...at, foodId: 'c1', grams: 60 });
+      req.flush(fakeEntry());
+      expect(dismiss).toHaveBeenCalledOnceWith(fakeEntry(), 'confirm');
     });
   });
 
