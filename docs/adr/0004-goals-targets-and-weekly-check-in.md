@@ -1,6 +1,6 @@
 # 0004. Goals, targets and the weekly check-in
 
-- **Status:** Proposed (the decisions are Ivan's, from the plan review of 2026-12-22. He accepted the wording on 2026-12-24 and settled the low line the same day, in [0006](0006-body-data-and-a-starting-expenditure-from-a-formula.md); the three other warning lines wait for his confirmation)
+- **Status:** Accepted (Ivan, 2026-12-26; the decisions are Ivan's, from the plan review of 2026-12-22. He accepted the wording on 2026-12-24 and settled the low line the same day, in [0006](0006-body-data-and-a-starting-expenditure-from-a-formula.md); he confirmed the three other warning lines on 2026-12-26)
 - **Date:** 2026-12-22
 
 ## Context
@@ -46,7 +46,7 @@ Option B (Ivan, 2026-12-22).
 ## Consequences
 
 - The app needs a plain statement that its figures are estimates and not medical advice, shown where a goal is set.
-- The warning thresholds are common coaching figures, not medical guidance. The low line is Ivan's choice (record 0006). The other three were chosen by Claude and are Ivan's to change. (draft — Ivan to confirm)
+- The warning thresholds are common coaching figures, not medical guidance. The low line is Ivan's choice (record 0006). The other three were chosen by Claude and confirmed by Ivan on 2026-12-26.
 - The low line was one figure for everyone while no age, sex or height was collected. Record 0006 collects them and sets the line by sex.
 - The check-in depends on the partly-logged mark being used; it is where the mark is offered each week.
 - Declining a suggestion keeps the current targets until the next check-in or a change of goal.

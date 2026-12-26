@@ -18,6 +18,22 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The goal warnings confirmed (ADR 0004 accepted)
+**Did:** Recorded Ivan's yes to the three warning lines that were still drafts, in ADR 0004, the spec, the plan and the code's comment. No figure and no behaviour changed.
+**Decision:** Ivan's: a warning for losing over 1% of body weight a week, gaining over 0.5%, and a target more than 25% below expenditure. ADR 0004 is accepted with that.
+**Problem:** none
+**Fix:** none
+**Learned:** none
+**Next:** Ivan: review and merge M6a, and confirm the drafts it added to the spec. Then M6b.
+
+## 2026-12-26 — Goals and dated targets, in the API (M6a)
+**Did:** M6a (done, the API only): a goal is saved from today on, with target calories and macros worked out from the estimate and the trend weight, and the warnings of Q23 by name. A preview answers the same without saving. Any day answers the goal and the targets it had. One new migration, for two tables. 1,304 unit and 475 e2e tests pass, 57 and 19 of them new; lint and the build are clean.
+**Decision:** Claude's: goals and targets are two dated tables, as an accepted check-in will change the targets alone; the targets are stored, not worked out again; a goal can only start on the user's today, as far as the API can tell, so that no past day changes; the warning texts come from the API, so each figure stands in one place; the limits on what can be typed (draft — Ivan to confirm)
+**Problem:** The spec's example only gives 465 g of carbs when they are worked out from the rounded protein and fat; from the exact ones it is 470 g.
+**Fix:** The code follows the example, and the spec now says so.
+**Learned:** A worked example with every figure settles a rounding order that the rule leaves open (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, confirm the three warning lines (ADR 0004) and the drafts in the spec. Then M6b.
+
 ## 2026-12-26 — Response headers (M2m)
 **Did:** M2m (done): every answer carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, and in production also `Strict-Transport-Security` for a year. 1,247 unit and 472 e2e tests pass, 16 of them new; lint and the build are clean.
 **Decision:** Claude's: three fixed headers set by hand, with no new library; HSTS for this host alone, without `includeSubDomains`, as a browser keeps to it for the whole year (draft — Ivan to confirm)
