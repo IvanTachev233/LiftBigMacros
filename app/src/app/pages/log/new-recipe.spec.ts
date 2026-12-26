@@ -11,7 +11,7 @@ import { Food } from '../../core/foods.service';
 import { Recipe, SaveRecipe } from '../../core/recipes.service';
 import { BAR, OATS, foodFrom } from '../library/food.testing';
 import { recipeFrom } from '../library/recipe.testing';
-import { fakeDay, fakeRecipeEntry } from './log.testing';
+import { fakeDay, NO_GOAL, fakeRecipeEntry } from './log.testing';
 
 @Component({ template: '<ion-app><ion-router-outlet></ion-router-outlet></ion-app>', imports: [IonicModule] })
 class HostComponent {}
@@ -52,6 +52,7 @@ describe('A new recipe', () => {
       const { url: to, method, body } = req.request;
       if (req.cancelled) continue;
       if (method === 'POST') req.flush(post(to, body) as object);
+      else if (to.startsWith('/api/goals/')) req.flush(NO_GOAL);
       else if (to.startsWith('/api/days/')) req.flush(fakeDay([], { date: to.slice('/api/days/'.length) }));
       else if (to === '/api/foods') req.flush(own);
       else if (to === '/api/recipes') req.flush(recipes);

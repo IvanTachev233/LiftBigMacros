@@ -1,0 +1,178 @@
+<ion-header class="screen-header ion-no-border" [class.is-scrolled]="scrolled()">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button class="btn-text icon-button close-window" aria-label="Back" (click)="cancel()">
+        <ion-icon slot="icon-only" name="back" aria-hidden="true"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title class="window-title">{{ title }}</ion-title>
+    @if (!entry && !quick && !copy) {
+      <ion-buttons slot="end">
+        <ion-button class="btn-text edit-item" [disabled]="saving()" (click)="edit()">Edit</ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+  <div class="summary" aria-live="polite">
+    <div class="summary-kcal">
+      <span class="num">{{ values() ? shownKcal(values()!.kcal) : '–' }}</span>
+      <span class="text-secondary">kcal</span>
+      <span class="text-secondary">Share of kcal</span>
+    </div>
+    @for (macro of summary(); track macro.id) {
+      <div class="summary-macro">
+        <span class="grams"><span class="num">{{ macro.grams }}</span>{{ macro.known ? ' g' : '' }}</span>
+        <span class="text-secondary macro-name"><span class="swatch" [class]="macro.id" aria-hidden="true"></span>{{ macro.name }}</span>
+        <span class="text-secondary">{{ macro.share }}</span>
+      </div>
+    }
+  </div>
+</ion-header>
+
+<ion-content [scrollEvents]="true" (ionScroll)="scrolled.set($any($event).detail.scrollTop > 2)">
+  <form [attr.inert]="saving() ? '' : null" (ngSubmit)="submit()">
+    @if (entry) {
+      <div class="entry-actions">
+        <ion-input
+          class="input-field num time-field"
+          type="time"
+          name="time"
+          aria-label="Time"
+          aria-describedby="time-error"
+          [value]="entryTime()"
+          (ionInput)="entryTime.set($any($event).detail.value ?? '')"
+        >
+          <span slot="start" class="field-side" aria-hidden="true">Time</span>
+        </ion-input>
+        <ion-button class="btn-secondary delete-entry" (click)="delete()">
+          <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
+          Delete
+        </ion-button>
+      </div>
+      @if (!entryTime()) {
+        <p class="field-error" id="time-error" role="alert">Enter a time.</p>
+      }
+    }
+
+    @if (quick) {
+      <div class="quick-fields">
+        <div class="quick-name">
+          <ion-input
+            class="input-field"
+            name="name"
+            label="Name (optional)"
+            labelPlacement="stacked"
+            autocomplete="off"
+            aria-describedby="name-error"
+            [value]="quickText().name"
+            (ionInput)="typeQuick('name', $any($event).detail.value)"
+          ></ion-input>
+          @if (quickAdd().problems.name; as problem) {
+            <p class="field-error" id="name-error" role="alert">{{ problem }}</p>
+          }
+        </div>
+        @for (field of macroFields; track field.key) {
+          <div>
+            <ion-input
+              class="input-field num"
+              labelPlacement="stacked"
+              inputmode="decimal"
+              autocomplete="off"
+              [attr.name]="field.key"
+              [attr.aria-describedby]="field.key + '-error'"
+              [label]="field.label"
+              [value]="quickText()[field.key]"
+              (ionInput)="typeQuick(field.key, $any($event).detail.value)"
+            ></ion-input>
+            @if (quickAdd().problems[field.key]; as problem) {
+              <p class="field-error" [id]="field.key + '-error'" role="alert">{{ problem }}</p>
+            }
+          </div>
+        }
+        <p class="text-secondary quick-note">Protein, fat and carbs are optional.</p>
+      </div>
+    }
+    <!-- For Enter: the window's own button is outside the form -->
+    <button type="submit" hidden></button>
+  </form>
+
+  @if (targets() && dayBefore(); as day) {
+    <app-impact [before]="day" [values]="values()" [targets]="targets()!" [beforeLabel]="beforeLabel" />
+  }
+
+  @if (ingredients().length) {
+    <h2 class="heading-section">Ingredients</h2>
+    <ul class="window-card ingredients">
+      @for (ingredient of ingredients(); track ingredient.id) {
+        <li>
+          <span class="ingredient-name">
+            {{ ingredient.name }}
+            <span class="text-secondary">{{ ingredient.grams }} g</span>
+          </span>&ngsp;
+          <span class="text-secondary"><span class="num">{{ ingredient.kcal }}</span> kcal</span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!quick && values(); as values) {
+    <app-nutrient-list [values]="values" [nutrients]="nutrients()" [incomplete]="incomplete" [targets]="targets()" />
+  }
+
+  @for (reference of references; track reference.name) {
+    <h2 class="heading-section">{{ reference.name }}</h2>
+    <dl class="window-card reference">
+      <div><dd><span class="num">{{ shownKcal(reference.values.kcal) }}</span> kcal</dd><dt>Calories</dt></div>
+      <div><dd><span class="num">{{ shown(reference.values.proteinG) }}</span> g</dd><dt>Protein</dt></div>
+      <div><dd><span class="num">{{ shown(reference.values.fatG) }}</span> g</dd><dt>Fat</dt></div>
+      <div><dd><span class="num">{{ shown(reference.values.carbsG) }}</span> g</dd><dt>Carbs</dt></div>
+    </dl>
+  }
+</ion-content>
+
+<ion-footer class="action-bar ion-no-border amount-bar" [class.typing]="typing()">
+  <form class="amount" [attr.inert]="saving() ? '' : null" (ngSubmit)="submit()">
+    <ion-input
+      class="input-field num amount-field"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="0"
+      aria-describedby="amount-error"
+      [attr.name]="quick ? 'kcal' : 'amount'"
+      [attr.aria-label]="quick ? 'Calories' : 'Amount, ' + unitText()"
+      [value]="quick ? quickText().kcal : text()"
+      (ionInput)="typeAmount($any($event).detail.value)"
+      (ionFocus)="startTyping()"
+      (ionBlur)="typing.set(false)"
+    >
+      <span slot="end" class="field-side unit" aria-hidden="true">{{ unitText() }}</span>
+    </ion-input>
+    <button type="submit" hidden></button>
+  </form>
+  @if (problem() || error()) {
+    <p class="field-error" id="amount-error" role="alert">{{ problem() || error() }}</p>
+  }
+  @if (typing() && options().length > 1) {
+    <!-- A tap must not take the focus, which would close the keyboard and move the chip away -->
+    <app-chip-group
+      class="units"
+      label="Unit"
+      [options]="options()"
+      [value]="unit().id"
+      (mousedown)="$event.preventDefault()"
+      (valueChange)="choose($event)"
+    />
+  }
+  <ion-button
+    class="btn-primary"
+    expand="block"
+    [disabled]="refused() || saving()"
+    (mousedown)="$event.preventDefault()"
+    (click)="submit()"
+  >
+    @if (saving()) {
+      <ion-spinner aria-label="Saving"></ion-spinner>
+    } @else {
+      {{ entry ? 'Save' : 'Add' }}
+    }
+  </ion-button>
+</ion-footer>

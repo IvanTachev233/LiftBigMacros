@@ -4,12 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationError, Router } from '@angular/router';
 import { ActionSheetController, IonicModule, NavController, Platform } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { calendarOutline, ellipsisHorizontal } from 'ionicons/icons';
+import { calendarOutline, contrastOutline, ellipsisHorizontal } from 'ionicons/icons';
 import { filter, fromEvent, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { ConnectionService } from '../../core/connection.service';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
-import { FoodsService } from '../../core/foods.service';
+import { GoalsService } from '../../core/goals.service';
 import { localDay } from '../../core/local-date';
 import { loadError, saveError } from '../../core/save-error';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
@@ -21,16 +21,14 @@ import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
 import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { WeekStripComponent } from '../../shared/ui/week-strip.component';
 import { WeighInActionsService } from '../trends/weigh-in-actions.service';
-import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
+import { AddFlowComponent, LeftFlow } from './add-flow.component';
 import { entryName } from './amount';
 import { CopyActionsService, entriesText } from './copy-actions.service';
 import { DateSheetComponent } from './date-sheet.component';
 import { FIRST_DATE, LAST_DATE, addDays, dayTitle, fullDate, mondayOf, weekFrom } from './days';
 import { EntryRowComponent } from './entry-row.component';
-import { EntrySheetComponent } from './entry-sheet.component';
+import { FoodWindowComponent } from './food-window.component';
 import { TotalsBarComponent } from './totals-bar.component';
-
-const NEW_FOOD_URL = '/library/foods/new';
 
 // Above the app's own handling of Android's back button (1), below open menus and sheets (99 and 100)
 const BACK_BUTTON_PRIORITY = 2;
@@ -51,7 +49,7 @@ const BACK_BUTTON_PRIORITY = 2;
 })
 export class LogPage {
   private log = inject(FoodLogService);
-  private foods = inject(FoodsService);
+  private goals = inject(GoalsService);
   private authService = inject(AuthService);
   private bottomSheet = inject(BottomSheetService);
   private fullModal = inject(FullModalService);
@@ -70,7 +68,7 @@ export class LogPage {
   private today = signal(localDay());
   /** Of the week in the strip, which can be another than that of the shown day */
   private monday = signal('');
-  /** From opening the add flow until it is closed, a new food made on the way included */
+  /** From opening the add flow until it is closed, a food edited on the way included */
   private adding = false;
   /** The app opened on an older day, the last one loaded, as the API could not be reached */
   private openedOnOlderDay = false;
@@ -79,6 +77,8 @@ export class LogPage {
   protected readonly day = this.log.day;
   protected readonly fromPhone = this.log.fromPhone;
   protected readonly loadFailed = signal('');
+  protected readonly targets = computed(() => this.goals.on(this.date())?.targets ?? null);
+  protected readonly isToday = computed(() => this.date() === this.today());
 
   protected readonly title = computed(() => dayTitle(this.date(), this.today()));
   protected readonly fullDate = computed(() => fullDate(this.date()));
@@ -109,7 +109,7 @@ export class LogPage {
   });
 
   constructor() {
-    addIcons({ calendarOutline, ellipsisHorizontal });
+    addIcons({ calendarOutline, contrastOutline, ellipsisHorizontal });
     this.show(this.today());
     // Another app may have been in front past midnight
     fromEvent(document, 'visibilitychange')
@@ -167,6 +167,8 @@ export class LogPage {
       },
       error: (err: HttpErrorResponse) => this.loadFailed.set(loadError(err)),
     });
+    // The day is shown without them when they can't be loaded
+    this.goals.load(asked).subscribe({ error: () => undefined });
   }
 
   /** The API answers again: today, or food would go on the older day by mistake; but not under foods being added */
@@ -182,6 +184,10 @@ export class LogPage {
     this.today.set(localDay());
     this.show(date);
     this.load();
+  }
+
+  protected showToday() {
+    this.selectDay(localDay());
   }
 
   protected changeWeek(weeks: number) {
@@ -213,11 +219,14 @@ export class LogPage {
     ];
     const action = await this.overflowMenu.open([
       ...(entries.length ? copying : []),
-      { id: 'mark', text: `Mark as ${partlyLogged ? 'partly' : 'fully'} logged` },
+      { id: 'mark', text: partlyLogged ? 'Mark as partly logged' : 'Mark as logged' },
     ]);
     if (action === 'copy') void this.copyActions.copyDay(date, entries);
     if (action === 'select') this.selection.set(new Set());
-    if (action !== 'mark') return;
+    if (action === 'mark') this.markPartlyLogged(partlyLogged);
+  }
+
+  protected markPartlyLogged(partlyLogged: boolean) {
     this.log.markPartlyLogged(partlyLogged).subscribe({
       error: (err: HttpErrorResponse) => this.notices.error(saveError(err)),
     });
@@ -244,9 +253,10 @@ export class LogPage {
   }
 
   protected async openEntry(entry: LogEntry) {
-    // It would cover the buttons of the sheet
+    // It would cover the buttons of the window
     this.notices.clear();
-    const { role } = await this.bottomSheet.open(EntrySheetComponent, { label: entryName(entry), props: { entry } });
+    const props = { entry, date: entry.date };
+    const { role } = await this.fullModal.open(FoodWindowComponent, { label: entryName(entry), props });
     if (role === 'delete') this.delete(entry);
   }
 
@@ -276,27 +286,26 @@ export class LogPage {
     void this.openAddFlow(null);
   }
 
-  private async openAddFlow(returning: ReturnWithFood | null) {
+  private async openAddFlow(returning: LeftFlow | null) {
     // One of a copy would cover the list
     this.notices.clear();
     this.adding = true;
-    const { role, data } = await this.fullModal.open<string>(AddFlowComponent, {
+    const { role, data } = await this.fullModal.open<LeftFlow>(AddFlowComponent, {
       label: 'Add food',
       props: { returning },
     });
-    if (role !== 'new-food') {
+    if (role !== 'leave' || !data) {
       this.adding = false;
       return;
     }
-    const left = { known: this.foods.foods(), time: data! };
     // Not ionViewWillEnter, which Ionic leaves out for a tab below another page
     this.router.events
       .pipe(
-        // An error when the form could not be loaded, as without a connection
+        // An error when the editor could not be loaded, as without a connection
         filter(
           (event) =>
             event instanceof NavigationError ||
-            (event instanceof NavigationEnd && event.urlAfterRedirects !== NEW_FOOD_URL),
+            (event instanceof NavigationEnd && event.urlAfterRedirects !== data.url),
         ),
         take(1),
         takeUntilDestroyed(this.destroyRef),
@@ -304,9 +313,9 @@ export class LogPage {
       .subscribe(() => {
         // Not when the user went elsewhere from there
         this.adding = this.router.url === '/log';
-        if (this.adding) void this.openAddFlow(left);
+        if (this.adding) void this.openAddFlow(data);
       });
-    void this.navController.navigateForward(NEW_FOOD_URL);
+    void this.navController.navigateForward(data.url);
   }
 
   private show(date: string) {

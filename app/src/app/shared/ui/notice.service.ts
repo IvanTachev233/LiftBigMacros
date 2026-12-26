@@ -32,9 +32,9 @@ export class NoticeService {
     return this.show(`Added ${name}`, undo, above);
   }
 
-  /** As `added`, e.g. "2 entries to tomorrow" */
+  /** As `added`, e.g. "Day copied to tomorrow" */
   copied(what: string, undo: () => void, above?: HTMLElement) {
-    return this.show(`Copied ${what}`, undo, above);
+    return this.show(what, undo, above);
   }
 
   private async show(header: string, undo: (() => void) | null, above?: HTMLElement) {

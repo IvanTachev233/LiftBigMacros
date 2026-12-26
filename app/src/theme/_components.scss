@@ -290,6 +290,18 @@ ion-input.input-field {
   }
 }
 
+// The amount of the food window while it is typed: a tall field, then the units
+// in a row that scrolls from edge to edge
+.amount-bar.typing {
+  ion-input.amount-field .native-wrapper {
+    min-height: 64px;
+  }
+
+  app-chip-group.units .chip-row {
+    padding-inline: var(--gutter);
+  }
+}
+
 // Why a field's value is refused, under the field: <p class="field-error" role="alert">
 .field-error {
   margin: 6px 0 0;

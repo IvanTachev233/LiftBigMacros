@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, catchError, filter, forkJoin, of, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
+import { WithNutrients } from './nutrients';
 import { Values } from './nutrition';
 
 export interface Serving extends Values {
@@ -16,9 +17,9 @@ export interface Food {
   id: string;
   name: string;
   /** As the user typed the values */
-  nutrition: { grams: number } & Values;
+  nutrition: { grams: number } & Values & WithNutrients;
   /** To six decimal places, for working out an amount before logging it */
-  per100g: Values;
+  per100g: Values & WithNutrients;
   servings: Serving[];
 }
 
@@ -34,7 +35,7 @@ export interface Product {
   barcode: string;
   name: string;
   brand: string | null;
-  per100g: Values;
+  per100g: Values & WithNutrients;
 }
 
 /** What the API finds for a text, each list in the order to show it */

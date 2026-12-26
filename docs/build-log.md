@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — Log and the food windows in the new design (R2)
+**Did:** R2 (done, the app only). Log shows the day against its targets, a card on a partly logged day and a button back to today. Add food stays open, counts what was added on each plus and undoes one add after the other. One window replaces the four sheets for a food, a recipe, a logged entry and a quick add: the summary, the impact on the targets, all nutrients that have a value, and the amount at the bottom. 1,031 app tests; all pass but one of Library that fails now and then by the order the tests run in, on `main` too. Lint and the build are clean, but for a warning about the size of two style sheets. Looked at in a browser in both themes at 393 × 852 and 360 × 640, with made-up data; not on a phone with its keyboard open.
+**Decision:** Ivan's: the design. Claude's: Undo goes on to the add before the last; the search keeps its text after an add; a logged entry shows no values per 100 g and a logged recipe no ingredients, as the API doesn't return them; a quick add needs more than 0 kcal (draft — Ivan to confirm)
+**Problem:** A figure and its label were read as one word, "Protein24.5 g", as only the layout kept them apart. On a phone 360 px wide the "g" after a macro's target went to a line of its own. A test of copying opened the real window and left it there, which made five tests of other pages fail.
+**Fix:** There is a space in the text as well, the figures keep to one line, and that test has a stand-in for the window.
+**Learned:** When tests of several pages fail together, the one that left something behind is the place to look (draft — Ivan to confirm)
+**Next:** Library and the editors (R3).
+
 ## 2026-12-26 — The base of the redesign (R1)
 **Did:** R1 (done, the app only; Ivan's test on his phone is open): colours, type, buttons, fields, chips, segmented control, cards, sheets, page headers and tab bar follow Ivan's design. The tabs are Log, Library and More. What was in Profile is in More, and Trends is a page that opens from there. The font files are gone. 1,010 app tests pass, 7 of them new; lint, the build and the Android build are clean. Looked at in a browser at 393 × 852 and 412 × 915 and in the Android emulator, with made-up data; not every page was seen in both themes.
 **Decision:** Ivan's: his design, in steps that he tests on the phone. Claude's: Trends opens from a row in More until Dashboard has its cards; Library, More and Log keep their collapsing title until their own steps; the trash icon on Delete stays until then too (draft — Ivan to confirm)

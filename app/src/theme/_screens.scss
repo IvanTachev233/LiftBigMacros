@@ -159,9 +159,19 @@ ion-header.screen-header ion-back-button {
 }
 
 ion-header.screen-header ion-button.btn-text {
+  --color: var(--text);
   --padding-start: 12px;
   --padding-end: 12px;
   margin: 0;
+}
+
+// Back or close, where the page is not one of the router's
+ion-header.screen-header ion-button.icon-button {
+  --padding-start: 0;
+  --padding-end: 0;
+  width: var(--tap);
+  height: var(--tap);
+  font-size: 24px;
 }
 
 // A plain <button> laid out by its content: rows, cards, banners

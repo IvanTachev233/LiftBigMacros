@@ -10,7 +10,7 @@ import { ConnectionService } from '../../core/connection.service';
 import { SECURE_STORAGE } from '../../core/native';
 import { pageDriver } from '../../shared/page.testing';
 import { logProviders, putInModal } from '../log/log.testing';
-import { QuickAddSheetComponent } from '../log/quick-add-sheet.component';
+import { FoodWindowComponent } from '../log/food-window.component';
 import { TabsPage } from './tabs.page';
 
 describe('Without a connection', () => {
@@ -58,7 +58,7 @@ describe('Without a connection', () => {
     TestBed.configureTestingModule({ providers: logProviders });
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
     const http = TestBed.inject(HttpTestingController);
-    const fixture = TestBed.createComponent(QuickAddSheetComponent);
+    const fixture = TestBed.createComponent(FoodWindowComponent);
     Object.assign(fixture.componentInstance, { date: '2026-12-25', time: '08:05' });
     const { dismiss } = putInModal(fixture);
     const sheet = pageDriver(fixture);

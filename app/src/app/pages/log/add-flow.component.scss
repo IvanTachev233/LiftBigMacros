@@ -6,12 +6,13 @@ ion-toolbar {
 
 ion-content {
   --padding-start: var(--gutter);
-  // The last row stays clear of the "Added" notice
-  --padding-bottom: 88px;
+  --padding-end: var(--gutter);
+  --padding-bottom: 12px;
 }
 
 .done {
   --padding-start: 0;
+  --color: var(--text);
 }
 
 .flow-title {
@@ -21,6 +22,12 @@ ion-content {
     margin: 0;
     font-size: var(--fs-heading);
     font-weight: 600;
+    line-height: calc(22 / 17);
+  }
+
+  .num {
+    font-weight: 600;
+    color: var(--text);
   }
 }
 
@@ -30,8 +37,10 @@ ion-content {
   width: auto;
   min-width: 96px;
   min-height: 48px;
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-md);
   background: var(--surface-2);
+  font-weight: 600;
 }
 
 .field-error {
@@ -50,12 +59,14 @@ app-chip-group {
 
 app-food-data-credit {
   // Away from the first row, so that a slip doesn't open the browser
-  margin: 0 var(--gutter) 12px 0;
+  margin: 0 0 12px;
 }
 
 .food-row {
   display: flex;
   align-items: stretch;
+  gap: 8px;
+  min-height: 66px;
 }
 
 .row-button {
@@ -67,34 +78,92 @@ app-food-data-credit {
   display: block;
   font-size: var(--fs-body);
   font-weight: 500;
+  line-height: calc(20 / 15);
   overflow-wrap: anywhere;
 }
 
-// The whole end of the row, up to the edge of the screen; its circle ends at the margin
+.food-usual {
+  display: block;
+  margin-top: 2px;
+}
+
+.food-kcal {
+  margin-inline-start: 8px;
+  white-space: nowrap;
+
+  .num {
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+// The whole end of the row; its circle ends at the margin
 .add-food {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: calc(40px + 2 * var(--gutter));
-  min-height: 56px;
+  width: 48px;
+  margin-inline-end: -8px;
+  padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 
-  span {
+  > span {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: var(--surface-2);
     color: var(--accent-text);
-    font-size: 22px;
+    font-size: 18px;
+  }
+
+  &.added > span {
+    background: var(--text);
+    color: var(--bg);
+    font-size: var(--fs-note);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   &:disabled {
     opacity: 0.5;
   }
+}
+
+.added-bar {
+  display: flex;
+  align-items: center;
+  margin: 0 var(--gutter) 12px;
+  padding: 0 4px 0 16px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.added-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-note);
+
+  .num {
+    margin-inline-start: 6px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+  }
+}
+
+.undo-add {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 var(--fs-note) / calc(20 / 14) var(--font-ui);
+  cursor: pointer;
 }
 
 .search-status {
@@ -119,7 +188,7 @@ app-food-data-credit {
 
 .no-foods,
 .load-failed {
-  padding: 32px var(--gutter) 0 0;
+  padding: 40px 0 0;
   text-align: center;
 }
 

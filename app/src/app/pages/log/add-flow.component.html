@@ -3,7 +3,9 @@
     <ion-button slot="start" class="btn-text done" fill="clear" (click)="done()">Done</ion-button>
     <div class="flow-title">
       <h2>Add food</h2>
-      <span class="text-secondary">{{ dayTitle() }}</span>
+      <span class="text-secondary">
+        {{ dayTitle() }}@if (left(); as left) {<!---->, <span class="num">{{ left.kcal }}</span> kcal {{ left.over ? 'over' : 'left' }}}
+      </span>
     </div>
     <ion-input
       slot="end"
@@ -37,9 +39,13 @@
         <ion-button class="btn-text" fill="clear" (click)="searchAgain()">Try again</ion-button>
       </div>
     }
-    @if (!query().trim()) {
-      <app-chip-group class="compact" label="Lists" [options]="tabs" [value]="tab()" (valueChange)="chooseTab($event)" />
-    }
+    <app-chip-group
+      class="compact"
+      label="Lists"
+      [options]="tabs"
+      [value]="query().trim() ? null : tab()"
+      (valueChange)="chooseTab($event)"
+    />
   </ion-toolbar>
 </ion-header>
 
@@ -58,16 +64,25 @@
             <div class="food-row">
               <button type="button" class="row-button" (click)="row.openAmount()">
                 <span class="food-name">{{ row.name }}</span>
-                <span class="food-usual text-secondary">{{ row.usual }} · {{ row.kcal }} kcal</span>
+                <span class="food-usual text-secondary">
+                  {{ row.usual }} <span class="food-kcal"><span class="num">{{ row.kcal }}</span> kcal</span>
+                </span>
               </button>
               <button
                 type="button"
                 class="add-food"
-                [attr.aria-label]="'Add ' + row.name + ', ' + row.usual"
+                [class.added]="count(row)"
+                [attr.aria-label]="plusLabel(row)"
                 [disabled]="adding().has(row.id)"
                 (click)="row.addUsual()"
               >
-                <span><ion-icon name="add" aria-hidden="true"></ion-icon></span>
+                <span aria-hidden="true">
+                  @if (count(row) > 1) {
+                    ×{{ count(row) }}
+                  } @else {
+                    <ion-icon [name]="count(row) ? 'checkmark' : 'add'"></ion-icon>
+                  }
+                </span>
               </button>
             </div>
           }
@@ -87,6 +102,16 @@
   }
 </ion-content>
 
+<div class="added-line" role="status">
+  @if (added().length) {
+    <div class="added-bar">
+      <span class="added-text">
+        {{ addedText() }} <span class="num">{{ addedKcal() }}</span>&ngsp;<span class="text-secondary">kcal</span>
+      </span>
+      <button type="button" class="undo-add" (click)="undo()">Undo</button>
+    </div>
+  }
+</div>
 <ion-footer class="action-bar ion-no-border">
   <ion-button class="btn-secondary quick-add" expand="block" (click)="openQuickAdd()">Quick add</ion-button>
   <ion-button class="btn-secondary new-food" expand="block" (click)="newFood()">New food</ion-button>

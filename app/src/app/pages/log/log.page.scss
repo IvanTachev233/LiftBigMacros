@@ -22,36 +22,91 @@
     &:disabled {
       opacity: 0.4;
     }
+
+    &.to-today {
+      width: auto;
+      padding: 0 8px;
+      font: 500 var(--fs-body) / calc(20 / 15) var(--font-ui);
+    }
   }
 }
 
-app-week-strip,
-app-totals-bar {
+app-week-strip {
   display: block;
-  margin-bottom: var(--gap-section);
+  margin-bottom: 14px;
 }
 
-.partly-logged,
 .from-phone {
-  margin: 0 0 var(--gap-section);
+  margin: 0 0 14px;
+}
+
+// A line about the day, under its totals
+.day-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin-top: 12px;
+  padding: 10px 14px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+
+  ion-icon {
+    flex: none;
+    font-size: 24px;
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: calc(20 / 15);
+  }
+
+  .text-secondary {
+    display: block;
+    font-weight: 400;
+  }
+
+  button {
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: 500 var(--fs-note) / calc(20 / 14) var(--font-ui);
+    cursor: pointer;
+  }
 }
 
 .time-group {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  border-top: 1px solid var(--line);
+  grid-template-columns: 44px minmax(0, 1fr);
+
+  &:first-of-type {
+    margin-top: 6px;
+  }
+
+  + .time-group {
+    border-top: 1px solid var(--line);
+  }
 }
 
 // On the line of the first entry's name
 .time {
-  padding-top: 8px;
-  font-size: var(--fs-note);
+  padding-top: 11px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: calc(20 / 13);
   color: var(--text-2);
 }
 
 .empty-day,
 .load-failed {
-  padding-top: 24px;
+  padding-top: 32px;
   text-align: center;
 }
 

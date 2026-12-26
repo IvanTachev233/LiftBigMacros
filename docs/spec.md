@@ -47,7 +47,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A day can be marked partly logged whether or not it has entries. (confirmed by Ivan, 2026-12-24)
 - One tap on a food adds its first serving, or 100 g when it has none. (draft — Ivan to confirm)
 - Calories are shown as whole numbers; protein, fat and carbs with one decimal place. (draft — Ivan to confirm)
-- The notice after an add offers Undo for the latest add only. It goes when a form opens over it or adding is closed; the entry can then be deleted on the day. (draft — Ivan to confirm)
+- Adding stays open for several foods. Each plus counts how often its food was added, and one line says how many were added with their calories. Its Undo takes back the last add, and tapped again the one before it. After adding is closed an entry can be deleted on the day. (Ivan, 2026-12-26; the repeated Undo is a draft — Ivan to confirm)
+- Adding shows how many calories the day has left, or by how much it is over, when there are targets. (Ivan, 2026-12-26)
 - A deleted entry or food is gone from the screen at once and deleted for good when its notice ends or the app is left. Signing out before that keeps it. (draft — Ivan to confirm)
 - A day shown as today gives way to the new day after midnight, but not while foods are being added to it. (draft — Ivan to confirm)
 
@@ -55,6 +56,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - Calories, with optional protein, fat, carbs and name.
 - 0 to 10,000 kcal and 0 to 1,000 g of each macro; a name of up to 100 characters. A macro left out stays empty on the entry and counts as 0 in the day's totals. (confirmed by Ivan, 2026-12-24)
+- The app asks for more than 0 kcal, as an entry of 0 says nothing. One that already has 0 can be kept. (draft — Ivan to confirm)
 
 ### Own foods
 
@@ -98,7 +100,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Copies keep their time of day (Q8).
 - An empty day offers "copy yesterday". On another day than today it copies the day before that one, and its button says so. (draft — Ivan to confirm)
 - Entries are selected from the day's menu, which also copies the whole day. Selecting ends with Cancel, Android's back button, a finished copy, or when another day or tab is opened. (draft — Ivan to confirm)
-- Today and tomorrow copy with one tap; days picked in the calendar are copied to with its button. When a whole day is copied, that day itself has no shortcut but can still be picked. (draft — Ivan to confirm)
+- Today, tomorrow and days in the calendar are picked, and one button copies to all of them (Ivan, 2026-12-26). When a whole day is copied, that day itself can't be picked. (draft — Ivan to confirm)
 - An entry waiting for its delete notice to end is not copied with its day. When a chosen entry is gone, the app says that nothing was copied and keeps the others selected. (draft — Ivan to confirm)
 - The notice after a copy offers Undo for the latest copy only, and goes when a form opens or an entry is deleted. When the undo fails it is offered again. (draft — Ivan to confirm)
 - A copy carries the entry's own values, also when its food or recipe has changed or is gone. Copies come after what the day already has at the same time, in the order of the originals. (draft — Ivan to confirm)
@@ -111,6 +113,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A day with at least one entry counts as logged (Q6).
 - A day can be marked **partly logged**. It is then left out of every calculation: expenditure, the week's average intake and the check-in's count of usable days.
 - A day whose entries add up to 0 kcal counts as not logged in those calculations (Ivan, 2026-12-24).
+- A partly logged day says so on a card, with a button that marks it as logged. (Ivan, 2026-12-26)
 - Today is never counted until it is over.
 - A **usable day** is a logged day that is not partly logged and not today.
 
@@ -261,7 +264,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - Until Dashboard has its cards, the Trends page opens from a row in More. (draft — Ivan to confirm)
 - Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
-- Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md). (draft — Ivan to confirm)
+- Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md), in Ivan's design (2026-12-26).
 
 ### Not in the MVP
 

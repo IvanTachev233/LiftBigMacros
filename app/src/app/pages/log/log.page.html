@@ -4,6 +4,9 @@
   <app-large-title [title]="title()" (click)="titleTapped($event)">
     <span intro class="full-date text-secondary">{{ fullDate() }}</span>
     <div slot="end" class="title-actions">
+      @if (!isToday()) {
+        <button type="button" class="to-today" (click)="showToday()">Today</button>
+      }
       <button type="button" aria-label="Choose a date" (click)="chooseDate()">
         <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
       </button>
@@ -27,13 +30,14 @@
       <!-- (wording: draft — Ivan to confirm) -->
       <p class="from-phone text-secondary">This is the day as it was last loaded.</p>
     }
+    <app-totals-bar [totals]="day.totals" [targets]="targets()" />
     @if (day.partlyLogged) {
-      <!-- (wording: draft — Ivan to confirm) -->
-      <p class="partly-logged text-secondary">
-        Partly logged. This day isn't counted in your averages and expenditure.
-      </p>
+      <div class="day-card partly-logged">
+        <ion-icon name="contrast-outline" aria-hidden="true"></ion-icon>
+        <p>Partly logged <span class="text-secondary">Left out of your averages.</span></p>
+        <button type="button" (click)="markPartlyLogged(false)">Mark as logged</button>
+      </div>
     }
-    <app-totals-bar [totals]="day.totals" />
 
     @for (group of timeline(); track group.time) {
       <section class="time-group" [attr.aria-label]="group.time">

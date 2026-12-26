@@ -29,6 +29,12 @@ describe('CopySheetComponent', () => {
     Array.from<HTMLIonButtonElement>((fixture.nativeElement as HTMLElement).querySelectorAll('.shortcuts ion-button'));
   const shortcutTexts = () => shortcuts().map((button) => button.textContent!.replace(/\s+/g, ' ').trim());
   const primary = () => sheet.el<HTMLIonButtonElement>('ion-button.btn-primary')!;
+  /** One of the two days that have a button */
+  const copyTo = (index: number) => {
+    shortcuts()[index].click();
+    fixture.detectChanges();
+    primary().click();
+  };
   const primaryText = () => sheet.text('ion-button.btn-primary');
   const picker = () => sheet.el<HTMLIonDatetimeElement>('ion-datetime')!;
   /** The picker tells all the dates that are picked, each time */
@@ -60,9 +66,23 @@ describe('CopySheetComponent', () => {
     expect(shortcutTexts()).toEqual(['Today Fri 25 Dec', 'Tomorrow Sat 26 Dec']);
   });
 
-  it('copies to tomorrow with one tap, and closes with what Undo needs', () => {
+  it('picks a day with its button and takes it off again, as the calendar does', () => {
     open();
     shortcuts()[1].click();
+    fixture.detectChanges();
+    expect(primaryText()).toBe('Copy to Sat 26 Dec');
+    expect(shortcuts().map((button) => button.classList.contains('chosen'))).toEqual([false, true]);
+    expect(picker().value).toEqual([TOMORROW]);
+    pick([TOMORROW, '2026-12-28']);
+    shortcuts()[1].click();
+    fixture.detectChanges();
+    expect(primaryText()).toBe('Copy to Mon 28 Dec');
+    http.expectNone(() => true);
+  });
+
+  it('copies to tomorrow, and closes with what Undo needs', () => {
+    open();
+    copyTo(1);
     const req = copies();
     expect(req.request.body).toEqual({ entryIds: ['e1', 'e2'], dates: [TOMORROW] });
     expect(dismiss).not.toHaveBeenCalled();
@@ -77,6 +97,14 @@ describe('CopySheetComponent', () => {
     expect(shortcutTexts()).toEqual(['Today Fri 25 Dec']);
     open({ fromDate: '2026-12-20' });
     expect(shortcuts().length).toBe(2);
+  });
+
+  it('keeps the day that is copied from being picked, but not that of chosen entries', () => {
+    open({ fromDate: TODAY });
+    expect(picker().isDateEnabled!(TODAY)).toBeFalse();
+    expect(picker().isDateEnabled!(TOMORROW)).toBeTrue();
+    open();
+    expect(picker().isDateEnabled!(TODAY)).toBeTrue();
   });
 
   describe('the picker', () => {
@@ -117,13 +145,12 @@ describe('CopySheetComponent', () => {
 
   it('sends one copy however often it is tapped', () => {
     open();
-    pick(['2027-01-01']);
-    shortcuts()[1].click();
+    copyTo(1);
     fixture.detectChanges();
     expect(shortcuts().every((button) => button.disabled)).toBeTrue();
     expect(primary().disabled).toBeTrue();
     expect(sheet.el('.days')!.hasAttribute('inert')).toBeTrue();
-    shortcuts()[1].click();
+    primary().click();
     copies().flush({ id: 'c1', entries: 2 });
   });
 
@@ -141,14 +168,14 @@ describe('CopySheetComponent', () => {
 
   it('closes when an entry is gone, as trying again could not work', () => {
     open();
-    shortcuts()[1].click();
+    copyTo(1);
     copies().flush({}, NOT_FOUND);
     expect(dismiss).toHaveBeenCalledOnceWith(undefined, 'gone');
   });
 
   it('closes when the day has no entries any more', () => {
     open({ fromDate: TODAY });
-    shortcuts()[0].click();
+    copyTo(0);
     copies().flush({}, { status: 400, statusText: 'Bad Request' });
     expect(dismiss).toHaveBeenCalledOnceWith(undefined, 'gone');
   });
@@ -156,7 +183,7 @@ describe('CopySheetComponent', () => {
   it('closes after the day on screen has its copies, or could not be loaded again', () => {
     for (const answered of [true, false]) {
       open();
-      shortcuts()[0].click();
+      copyTo(0);
       copies().flush({ id: 'c1', entries: 2 });
       expect(dismiss).not.toHaveBeenCalled();
       const reload = http.expectOne(`/api/days/${TODAY}`);

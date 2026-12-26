@@ -16,9 +16,19 @@ import { WeighInActionsService } from '../trends/weigh-in-actions.service';
 import { SoftDelete, UndoToastService } from '../../shared/ui/undo-toast.service';
 import { AddFlowComponent } from './add-flow.component';
 import { DateSheetComponent } from './date-sheet.component';
-import { EntrySheetComponent } from './entry-sheet.component';
+import { FoodWindowComponent } from './food-window.component';
 import { LogPage } from './log.page';
-import { fakeDay, fakeEntry, fakeQuickAdd, fakeRecipeEntry, logProviders, NO_CONTENT, SERVER_ERROR } from './log.testing';
+import {
+  fakeDay,
+  fakeEntry,
+  fakeGoal,
+  fakeQuickAdd,
+  fakeRecipeEntry,
+  goalRequests,
+  logProviders,
+  NO_CONTENT,
+  SERVER_ERROR,
+} from './log.testing';
 
 @Component({ template: '' })
 class OtherPage {}
@@ -91,6 +101,8 @@ describe('LogPage', () => {
   });
 
   afterEach(() => {
+    // Asked for with every day
+    goalRequests(http);
     http.verify();
     clearStoredSession();
     jasmine.clock().uninstall();
@@ -124,11 +136,37 @@ describe('LogPage', () => {
       expect(texts('.macros-shown')[4]).toBe('F 0 C 90');
     });
 
-    it('adds up the day, and splits the bar by the calories of each macro', () => {
+    it('adds up the day, and without targets splits the bar by the calories of each macro', () => {
       open(oats, toast);
+      expect(all('app-target-bar')).toEqual([]);
       expect(page.text('.totals-kcal .num')).toBe('705');
       expect(texts('.totals-macro')).toEqual(['Protein 24.5 g', 'Fat 12.5 g', 'Carbs 118 g']);
       expect(all('.split span').map((el) => Number(el.style.flexGrow))).toEqual([98, 112.5, 472]);
+    });
+
+    it('shows the day against the targets that hold on it', () => {
+      open(oats, toast);
+      const [req, ...others] = goalRequests(http);
+      expect(others).toEqual([]);
+      expect(req.request.url).toBe(`/api/goals/${TODAY}`);
+      req.flush(fakeGoal());
+      fixture.detectChanges();
+      expect(page.text('.totals-kcal')).toBe('705 / 2,400 kcal');
+      expect(texts('.totals-macro')).toEqual(['Protein 24.5 / 175 g', 'Fat 12.5 / 65 g', 'Carbs 118 / 280 g']);
+      expect(all('app-target-bar').length).toBe(4);
+      expect(page.el('.split')).toBeNull();
+      // Another day can have others
+      all('.week-day')[3].click();
+      answer(fakeDay([toast], { date: '2026-12-24' }));
+      expect(page.text('.totals-kcal')).toBe('150 kcal');
+    });
+
+    it('is shown without targets when they could not be loaded', () => {
+      open(oats);
+      goalRequests(http)[0].flush({}, SERVER_ERROR);
+      fixture.detectChanges();
+      expect(page.text('.totals-kcal')).toBe('555 kcal');
+      expect(page.el('.load-failed')).toBeNull();
     });
 
     it('says that an empty day has nothing yet', () => {
@@ -171,6 +209,17 @@ describe('LogPage', () => {
       expect(names()).toEqual([]);
       answer(fakeDay([toast], { date: '2026-12-24' }));
       expect(names()).toEqual(['Toast']);
+    });
+
+    it('goes back to today with a button that only other days have', () => {
+      open(oats);
+      expect(page.el('.to-today')).toBeNull();
+      all('.week-day')[3].click();
+      answer(fakeDay([toast], { date: '2026-12-24' }));
+      page.click('.to-today');
+      answer(fakeDay([oats]));
+      expect(title()).toBe('Today');
+      expect(page.el('.to-today')).toBeNull();
     });
 
     it('shows other weeks without leaving the day', () => {
@@ -257,7 +306,7 @@ describe('LogPage', () => {
       spyOn(TestBed.inject(NavController), 'navigateForward').and.callFake((url) => router.navigateByUrl(url as string));
       createModal.and.resolveTo({
         present: async () => undefined,
-        onDidDismiss: async () => ({ role: 'new-food', data: '23:58' }),
+        onDidDismiss: async () => ({ role: 'leave', data: { url: '/library/foods/new' } }),
       });
       open();
       page.click('ion-footer .btn-primary');
@@ -288,10 +337,13 @@ describe('LogPage', () => {
   });
 
   describe('changing and deleting an entry', () => {
-    it('opens the entry that is tapped', () => {
+    it('opens the entry that is tapped', async () => {
       open(oats, toast);
       all('app-entry-row ion-item')[1].click();
-      expect(openSheet).toHaveBeenCalledOnceWith(EntrySheetComponent, { label: 'Toast', props: { entry: toast } });
+      await tick();
+      const [{ component, componentProps }] = createModal.calls.mostRecent().args;
+      expect(component).toBe(FoodWindowComponent);
+      expect(componentProps).toEqual({ entry: toast, date: TODAY });
     });
 
     const job = () => softDelete.calls.mostRecent().args[0] as SoftDelete;
@@ -312,9 +364,9 @@ describe('LogPage', () => {
       expect(page.text('.totals-kcal .num')).toBe('705');
     });
 
-    it('does the same for Delete in the sheet, and stays without it once it was sent', async () => {
+    it('does the same for Delete in its window, and stays without it once it was sent', async () => {
       open(oats, toast);
-      openSheet.and.resolveTo({ role: 'delete' });
+      createModal.and.resolveTo({ present: async () => undefined, onDidDismiss: async () => ({ role: 'delete' }) });
       all('app-entry-row ion-item')[0].click();
       await tick();
       job().hide();
@@ -345,11 +397,22 @@ describe('LogPage', () => {
       expect(req.request.body).toEqual({ partlyLogged: true });
       req.flush({ date: TODAY, partlyLogged: true });
       fixture.detectChanges();
-      expect(page.text('.partly-logged')).toBe("Partly logged. This day isn't counted in your averages and expenditure.");
+      expect(page.text('.partly-logged p')).toBe('Partly logged Left out of your averages.');
 
       await menu();
-      expect(offered()).toEqual(['Mark as fully logged']);
+      expect(offered()).toEqual(['Mark as logged']);
       req = http.expectOne(markUrl);
+      expect(req.request.body).toEqual({ partlyLogged: false });
+      req.flush({ date: TODAY, partlyLogged: false });
+      fixture.detectChanges();
+      expect(page.el('.partly-logged')).toBeNull();
+    });
+
+    it('is taken off with the button beside it, too', () => {
+      enter();
+      answer(fakeDay([oats], { partlyLogged: true }));
+      page.click('.partly-logged button');
+      const req = http.expectOne({ method: 'PUT', url: markUrl });
       expect(req.request.body).toEqual({ partlyLogged: false });
       req.flush({ date: TODAY, partlyLogged: false });
       fixture.detectChanges();
@@ -434,13 +497,14 @@ describe('LogPage', () => {
         { path: '**', loadComponent: () => Promise.reject(new Error('offline')) },
       ]);
       await router.navigateByUrl('/log');
+      const left = { url: '/library/foods/new', time: '07:30' };
       let failed!: Promise<unknown>;
       spyOn(TestBed.inject(NavController), 'navigateForward').and.callFake((url) => {
         failed = router.navigateByUrl(url as string).catch(() => undefined);
         return Promise.resolve(false);
       });
       createModal.and.returnValues(
-        Promise.resolve({ present: async () => undefined, onDidDismiss: async () => ({ role: 'new-food', data: '07:30' }) }),
+        Promise.resolve({ present: async () => undefined, onDidDismiss: async () => ({ role: 'leave', data: left }) }),
         Promise.resolve({ present: async () => undefined, onDidDismiss: async () => ({ role: 'cancel' }) }),
       );
       open();
@@ -449,7 +513,7 @@ describe('LogPage', () => {
       await failed;
       await tick();
       expect(createModal).toHaveBeenCalledTimes(2);
-      expect(createModal.calls.mostRecent().args[0].componentProps.returning.time).toBe('07:30');
+      expect(createModal.calls.mostRecent().args[0].componentProps.returning).toBe(left);
     });
 
     it('moves to the new today first when midnight passed on screen', () => {

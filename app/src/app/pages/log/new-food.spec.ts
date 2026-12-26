@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { Food } from '../../core/foods.service';
 import { BAR, OATS, foodFrom } from '../library/food.testing';
-import { fakeDay } from './log.testing';
+import { fakeDay, NO_GOAL } from './log.testing';
 
 @Component({ template: '<ion-app><ion-router-outlet></ion-router-outlet></ion-app>', imports: [IonicModule] })
 class HostComponent {}
@@ -31,7 +31,8 @@ describe('A new food from the add flow', () => {
       if (method === 'POST') {
         own = [foodFrom('new', body), ...own];
         req.flush(own[0]);
-      } else if (url.startsWith('/api/days/')) req.flush(fakeDay([], { date: url.slice('/api/days/'.length) }));
+      } else if (url.startsWith('/api/goals/')) req.flush(NO_GOAL);
+      else if (url.startsWith('/api/days/')) req.flush(fakeDay([], { date: url.slice('/api/days/'.length) }));
       else req.flush(url === '/api/foods' ? own : [own[own.length - 1]]);
     }
   };

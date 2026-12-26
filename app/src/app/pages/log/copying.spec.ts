@@ -7,12 +7,13 @@ import { LogEntry } from '../../core/food-log.service';
 import { saveError } from '../../core/save-error';
 import { pageDriver } from '../../shared/page.testing';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
+import { FullModalService } from '../../shared/ui/full-modal.service';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { OverflowMenuService } from '../../shared/ui/overflow-menu.service';
 import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { CopySheetComponent } from './copy-sheet.component';
 import { LogPage } from './log.page';
-import { fakeDay, fakeEntry, fakeQuickAdd, logProviders, NO_CONTENT, NOT_FOUND, SERVER_ERROR } from './log.testing';
+import { fakeDay, goalRequests, fakeEntry, fakeQuickAdd, logProviders, NO_CONTENT, NOT_FOUND, SERVER_ERROR } from './log.testing';
 
 describe('Copying on the Log tab', () => {
   const TODAY = '2026-12-25';
@@ -27,6 +28,7 @@ describe('Copying on the Log tab', () => {
   let page: ReturnType<typeof pageDriver>;
   let http: HttpTestingController;
   let openSheet: jasmine.Spy;
+  let openWindow: jasmine.Spy;
   let openMenu: jasmine.Spy;
   let copied: jasmine.Spy;
   let clear: jasmine.Spy;
@@ -81,6 +83,7 @@ describe('Copying on the Log tab', () => {
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
     http = TestBed.inject(HttpTestingController);
     openSheet = spyOn(TestBed.inject(BottomSheetService), 'open').and.resolveTo({ role: 'cancel' });
+    openWindow = spyOn(TestBed.inject(FullModalService), 'open').and.resolveTo({ role: 'cancel' });
     openMenu = spyOn(TestBed.inject(OverflowMenuService), 'open').and.resolveTo(null);
     spyOn(TestBed.inject(UndoToastService), 'softDelete').and.resolveTo('deleted');
     const notices = TestBed.inject(NoticeService);
@@ -95,6 +98,8 @@ describe('Copying on the Log tab', () => {
   afterEach(() => {
     clearStoredSession();
     jasmine.clock().uninstall();
+    // Asked for with every day
+    goalRequests(http);
     http.verify();
   });
 
@@ -134,7 +139,7 @@ describe('Copying on the Log tab', () => {
       await select();
       expect(page.el('ion-item-option')).toBeNull();
       page.click('app-entry-row ion-item');
-      expect(openSheet).not.toHaveBeenCalled();
+      expect(openWindow).not.toHaveBeenCalled();
     });
 
     it('ends with Cancel, and starts empty the next time', async () => {
@@ -202,17 +207,21 @@ describe('Copying on the Log tab', () => {
       page.click('ion-footer .btn-primary');
       page.click('ion-footer .btn-primary');
       expect(openSheet).toHaveBeenCalledOnceWith(CopySheetComponent, {
-        label: 'Copy to',
-        props: { source: { entryIds: ['e1', 'q1'] }, title: 'Copy to', helper: '2 entries' },
+        label: 'Copy 2 entries to',
+        props: {
+          source: { entryIds: ['e1', 'q1'] },
+          title: 'Copy 2 entries to',
+          helper: 'Friday, 25 December 2026',
+        },
       });
     });
 
     it('says how many went where, and stops selecting', async () => {
       open(oats, toast);
       for (const [dates, entries, notice] of [
-        [[TOMORROW], 2, '2 entries to tomorrow'],
-        [['2027-01-02'], 1, '1 entry to Sat 2 Jan'],
-        [[TODAY, TOMORROW, '2027-01-02'], 6, '2 entries to 3 days'],
+        [[TOMORROW], 2, '2 entries copied to tomorrow'],
+        [['2027-01-02'], 1, '1 entry copied to Sat 2 Jan'],
+        [[TODAY, TOMORROW, '2027-01-02'], 6, '2 entries copied to 3 days'],
       ] as const) {
         await select(0);
         openSheet.and.resolveTo({ role: 'confirm', data: { id: 'c1', entries, dates } });
@@ -288,7 +297,7 @@ describe('Copying on the Log tab', () => {
       expect(button()!.disabled).toBeTrue();
       answer(fakeDay([oats, toast]));
       expect(names()).toEqual(['Oats', 'Toast']);
-      expect(said()).toEqual(['2 entries to today']);
+      expect(said()).toEqual(['Day copied to today']);
     });
 
     it('is the day before the one on screen, and called so on another day than today', () => {
@@ -354,7 +363,7 @@ describe('Copying on the Log tab', () => {
       undo();
       undoRequest().error(new ProgressEvent('offline'));
       expect(error).toHaveBeenCalledOnceWith(saveError({ status: 0 } as never));
-      expect(said()).toEqual(['2 entries to today', '2 entries to today']);
+      expect(said()).toEqual(['Day copied to today', 'Day copied to today']);
       undo();
       undoRequest().flush(null, NO_CONTENT);
       answer(fakeDay());

@@ -4,6 +4,7 @@ import { EMPTY, Observable, catchError, filter, of, tap, throwError } from 'rxjs
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { byName } from './foods.service';
+import { NutrientName, WithNutrients } from './nutrients';
 import { Values } from './nutrition';
 
 /** A food of a recipe with its weight, and what that comes to */
@@ -25,10 +26,12 @@ export interface Recipe {
   cookedGrams: number | null;
   ingredients: Ingredient[];
   /** Of the whole recipe. An amount is worked out from these */
-  totals: Values;
+  totals: Values & WithNutrients;
   /** These two are rounded, so only for showing */
-  perServing: Values;
-  per100g: Values | null;
+  perServing: Values & WithNutrients;
+  per100g: (Values & WithNutrients) | null;
+  /** Those an ingredient has no value for, so that their sums are "at least" */
+  incompleteNutrients?: NutrientName[];
 }
 
 /** A food, or an ingredient the recipe already has, for one whose food is gone */

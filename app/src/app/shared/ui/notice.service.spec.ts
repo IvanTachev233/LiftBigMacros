@@ -59,8 +59,8 @@ describe('NoticeService', () => {
 
   it('says what was copied in the same way', async () => {
     const undo = jasmine.createSpy('undo');
-    await notices.copied('2 entries to tomorrow', undo);
-    expect(toasts[0].options.header).toBe('Copied 2 entries to tomorrow');
+    await notices.copied('2 entries copied to tomorrow', undo);
+    expect(toasts[0].options.header).toBe('2 entries copied to tomorrow');
     (toasts[0].options.buttons as { handler: () => void }[])[0].handler();
     expect(undo).toHaveBeenCalledTimes(1);
   });

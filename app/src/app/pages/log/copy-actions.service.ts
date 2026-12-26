@@ -25,7 +25,7 @@ export class CopyActionsService {
 
   /** Asks for the days; true when it was copied */
   copyEntries(entryIds: string[]): Promise<boolean> {
-    return this.choose({ entryIds }, 'Copy to', entriesText(entryIds.length));
+    return this.choose({ entryIds }, `Copy ${entriesText(entryIds.length)} to`, fullDate(this.log.date()));
   }
 
   async copyDay(date: string, entries: LogEntry[]) {
@@ -42,7 +42,7 @@ export class CopyActionsService {
       .copy({ fromDate }, dates)
       .pipe(finalize(() => this.copying.set(false)))
       .subscribe({
-        next: (copy) => this.showNotice({ ...copy, dates }),
+        next: (copy) => this.showNotice({ ...copy, dates }, true),
         error: (err: HttpErrorResponse) =>
           this.notices.error(
             nothingToCopy(err)
@@ -65,26 +65,26 @@ export class CopyActionsService {
         this.log.load().subscribe({ error: () => undefined });
       }
       if (role !== 'confirm' || !data) return false;
-      this.showNotice(data);
+      this.showNotice(data, 'fromDate' in source);
       return true;
     } finally {
       this.copying.set(false);
     }
   }
 
-  private showNotice(copy: MadeCopy) {
+  private showNotice(copy: MadeCopy, wholeDay: boolean) {
     const { entries, dates } = copy;
     const where = dates.length === 1 ? dayInSentence(dates[0], localDay()) : `${dates.length} days`;
-    const what = `${entriesText(entries / dates.length)} to ${where}`;
-    void this.notices.copied(what, () => this.undo(copy), toastAnchor());
+    const what = wholeDay ? 'Day' : entriesText(entries / dates.length);
+    void this.notices.copied(`${what} copied to ${where}`, () => this.undo(copy, wholeDay), toastAnchor());
   }
 
-  private undo(copy: MadeCopy) {
+  private undo(copy: MadeCopy, wholeDay: boolean) {
     this.log.undoCopy(copy.id, copy.dates).subscribe({
       error: (err: HttpErrorResponse) => {
         void this.notices.error(saveError(err));
         // Nothing else removes a copy to many days at once (draft — Ivan to confirm)
-        this.showNotice(copy);
+        this.showNotice(copy, wholeDay);
       },
     });
   }

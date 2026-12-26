@@ -3,17 +3,29 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { FoodLogService } from '../../core/food-log.service';
+import { GoalsService } from '../../core/goals.service';
 import { Food, Product } from '../../core/foods.service';
 import { Recipe, RecipesService } from '../../core/recipes.service';
 import { loadError, saveError } from '../../core/save-error';
 import { pageDriver } from '../../shared/page.testing';
-import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
+import { FullModalService } from '../../shared/ui/full-modal.service';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { recipeFrom } from '../library/recipe.testing';
-import { AddFlowComponent, ReturnWithFood } from './add-flow.component';
-import { AmountSheetComponent } from './amount-sheet.component';
-import { fakeDay, fakeEntry, fakeFood, fakeProduct, fakeRecipeEntry, logProviders, NO_CONTENT, putInModal, SERVER_ERROR } from './log.testing';
-import { QuickAddSheetComponent } from './quick-add-sheet.component';
+import { AddFlowComponent, LeftFlow } from './add-flow.component';
+import { FoodWindowComponent } from './food-window.component';
+import {
+  fakeDay,
+  fakeEntry,
+  fakeFood,
+  fakeGoal,
+  fakeProduct,
+  fakeQuickAdd,
+  fakeRecipeEntry,
+  logProviders,
+  NO_CONTENT,
+  putInModal,
+  SERVER_ERROR,
+} from './log.testing';
 
 describe('AddFlowComponent', () => {
   let fixture: ComponentFixture<AddFlowComponent>;
@@ -21,10 +33,8 @@ describe('AddFlowComponent', () => {
   let http: HttpTestingController;
   let log: FoodLogService;
   let dismiss: jasmine.Spy;
-  let openSheet: jasmine.Spy;
-  let added: jasmine.Spy;
+  let openWindow: jasmine.Spy;
   let error: jasmine.Spy;
-  let clear: jasmine.Spy;
 
   const TODAY = '2026-12-25';
   const bread = fakeFood('f1', 'Bread', [{ name: 'slice', grams: 40 }]);
@@ -34,9 +44,13 @@ describe('AddFlowComponent', () => {
 
   const all = (selector: string) =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector));
-  const names = () => all('.food-name').map((el) => el.textContent!.trim());
+  const plain = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+  const names = () => all('.food-name').map(plain);
+  const usual = () => all('.food-usual').map(plain);
+  /** What the line above the buttons says was added */
+  const added = () => flow.text('.added-text');
   const plus = (name: string) =>
-    all('.add-food').find((el) => el.getAttribute('aria-label')!.startsWith(`Add ${name}`)) as HTMLButtonElement;
+    all('.add-food').find((el) => el.getAttribute('aria-label')!.replace(/^Add /, '').startsWith(name)) as HTMLButtonElement;
   const chip = (label: string) => all('.chip').find((el) => el.textContent!.trim() === label)!;
   const search = (value: string) => {
     flow.el('ion-searchbar')!.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
@@ -63,7 +77,7 @@ describe('AddFlowComponent', () => {
     fixture.detectChanges();
   };
 
-  const open = (returning: ReturnWithFood | null = null) => {
+  const open = (returning: LeftFlow | null = null) => {
     fixture = TestBed.createComponent(AddFlowComponent);
     Object.assign(fixture.componentInstance, { returning });
     ({ dismiss } = putInModal(fixture));
@@ -83,25 +97,13 @@ describe('AddFlowComponent', () => {
     fixture.detectChanges();
   };
 
-  /** Opened, answered, and in its modal, to be put on the page */
-  const fixtureInPage = () => {
-    open();
-    answer();
-    const modal = (fixture.nativeElement as HTMLElement).closest('ion-modal')!;
-    modal.style.display = 'none';
-    fixture.componentRef.onDestroy(() => modal.remove());
-    return modal;
-  };
-
   beforeEach(() => {
     jasmine.clock().install().mockDate(new Date(2026, 11, 25, 8, 5));
     TestBed.configureTestingModule({ providers: logProviders });
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
     http = TestBed.inject(HttpTestingController);
-    openSheet = spyOn(TestBed.inject(BottomSheetService), 'open').and.resolveTo({ role: 'cancel' });
-    added = spyOn(TestBed.inject(NoticeService), 'added').and.resolveTo();
+    openWindow = spyOn(TestBed.inject(FullModalService), 'open').and.resolveTo({ role: 'cancel' });
     error = spyOn(TestBed.inject(NoticeService), 'error').and.resolveTo();
-    clear = spyOn(TestBed.inject(NoticeService), 'clear');
     log = TestBed.inject(FoodLogService);
     log.show(TODAY);
     log.load().subscribe();
@@ -118,7 +120,7 @@ describe('AddFlowComponent', () => {
     open();
     answer();
     expect(names()).toEqual(['Oats', 'Bread']);
-    expect(all('.food-usual').map((el) => el.textContent!.trim())).toEqual(['100 g · 370 kcal', '1 × slice (40 g) · 148 kcal']);
+    expect(usual()).toEqual(['100 g 370 kcal', '1 × slice (40 g) 148 kcal']);
     chip('Frequent').click();
     fixture.detectChanges();
     expect(names()).toEqual(['Bread', 'Oats']);
@@ -143,7 +145,7 @@ describe('AddFlowComponent', () => {
     // Not said before the products were searched too
     expect(flow.text('.no-foods')).toBeUndefined();
     found();
-    expect(flow.text('.no-foods')).toBe('No foods match.');
+    expect(flow.text('.no-foods')).toBe('No food or recipe with that name. Add it with Quick add or New food.');
     search('');
     expect(names()).toEqual(['Oats', 'Bread']);
   });
@@ -155,9 +157,10 @@ describe('AddFlowComponent', () => {
     const req = http.expectOne({ method: 'POST', url: addUrl });
     expect(req.request.body).toEqual({ date: TODAY, time: '08:05', foodId: 'f1', servingId: 'f1-s1', servingCount: 1 });
     req.flush(fakeEntry({ id: 'n1', name: 'Bread', kcal: 148 }));
+    fixture.detectChanges();
     expect(log.day()!.entries.map(({ id }) => id)).toEqual(['n1']);
     expect(log.day()!.totals.kcal).toBe(148);
-    expect(added.calls.mostRecent().args[0]).toBe('Bread');
+    expect(added()).toBe('1 food added 148 kcal');
     expect(dismiss).not.toHaveBeenCalled();
   });
 
@@ -197,48 +200,86 @@ describe('AddFlowComponent', () => {
     http.expectNone(addUrl);
   });
 
-  it('shows what was added above its buttons, and nothing over the day once it was closed', () => {
-    document.body.append(fixtureInPage());
-    clear.calls.reset();
-    plus('Oats').click();
-    http.expectOne(addUrl).flush(fakeEntry({ id: 'n1' }));
-    expect((added.calls.mostRecent().args[2] as HTMLElement).tagName).toBe('ION-FOOTER');
+  it('counts on each plus how often it was added, and what they come to together', () => {
+    open();
+    answer();
+    const add = (name: string, id: string) => {
+      plus(name).click();
+      http.expectOne(addUrl).flush(fakeEntry({ id, kcal: 100.4 }));
+      fixture.detectChanges();
+    };
+    const icon = (name: string) => plus(name).querySelector<HTMLIonIconElement>('ion-icon')?.name;
+    expect(flow.el('.added-bar')).toBeNull();
+    expect(icon('Oats')).toBe('add');
+    add('Oats', 'n1');
+    expect(icon('Oats')).toBe('checkmark');
+    expect(plus('Oats').getAttribute('aria-label')).toBe('Oats, added 1 time. Add another');
+    expect(added()).toBe('1 food added 100 kcal');
+    add('Oats', 'n2');
+    add('Bread', 'n3');
+    expect(plain(plus('Oats'))).toBe('×2');
+    expect(plus('Oats').getAttribute('aria-label')).toBe('Oats, added 2 times. Add another');
+    expect(icon('Bread')).toBe('checkmark');
+    expect(added()).toBe('3 foods added 301 kcal');
+    // The line is there all the time, or a screen reader would not read it out
+    expect(flow.el('.added-line')!.getAttribute('role')).toBe('status');
+  });
 
+  it('puts an answer that comes after it was closed on the day', () => {
+    open();
+    answer();
     plus('Bread').click();
-    expect(clear).not.toHaveBeenCalled();
     fixture.destroy();
-    expect(clear).toHaveBeenCalledTimes(1);
     http.expectOne(addUrl).flush(fakeEntry({ id: 'n2' }));
-    expect(added).toHaveBeenCalledTimes(1);
-    expect(log.day()!.entries.map(({ id }) => id)).toEqual(['n1', 'n2']);
+    expect(log.day()!.entries.map(({ id }) => id)).toEqual(['n2']);
     http.match(() => true);
   });
 
-  it('takes the notice away for a sheet, whose fields it would cover', () => {
+  it('says how much is left of the calories of the day, once there is a target', () => {
     open();
     answer();
-    clear.calls.reset();
-    flow.click('.food-row .row-button');
-    expect(clear).toHaveBeenCalledTimes(1);
-    flow.click('.quick-add');
-    expect(clear).toHaveBeenCalledTimes(2);
+    const title = () => flow.text('.flow-title .text-secondary');
+    expect(title()).toBe('Today');
+    TestBed.inject(GoalsService).load(TODAY).subscribe();
+    http.expectOne(`/api/goals/${TODAY}`).flush(fakeGoal());
+    fixture.detectChanges();
+    expect(title()).toBe('Today, 2,400 kcal left');
+    for (const [kcal, left] of [
+      [2219, '181 kcal left'],
+      [200, '19 kcal over'],
+    ] as const) {
+      plus('Oats').click();
+      http.expectOne(addUrl).flush(fakeEntry({ id: `n${kcal}`, kcal }));
+      fixture.detectChanges();
+      expect(title()).toBe(`Today, ${left}`);
+    }
   });
 
-  it('undoes an add by deleting its entry, which comes back when that fails', () => {
+  it('undoes the last add by deleting its entry, which comes back when that fails', () => {
     open();
     answer();
-    const add = () => {
-      plus('Oats').click();
-      http.expectOne(addUrl).flush(fakeEntry({ id: 'n1' }));
-      (added.calls.mostRecent().args[1] as () => void)();
-      expect(log.day()!.entries).toEqual([]);
-      return http.expectOne({ method: 'DELETE', url: '/api/log-entries/n1' });
+    for (const [name, id] of [['Bread', 'n1'], ['Oats', 'n2']]) {
+      plus(name).click();
+      http.expectOne(addUrl).flush(fakeEntry({ id }));
+      fixture.detectChanges();
+    }
+    const undo = () => {
+      flow.click('.undo-add');
+      expect(log.day()!.entries.map(({ id }) => id)).toEqual(['n1']);
+      expect(added()).toBe('1 food added 555 kcal');
+      return http.expectOne({ method: 'DELETE', url: '/api/log-entries/n2' });
     };
-    add().flush({}, SERVER_ERROR);
-    expect(log.day()!.entries.length).toBe(1);
+    undo().flush({}, SERVER_ERROR);
+    fixture.detectChanges();
+    expect(log.day()!.entries.length).toBe(2);
+    expect(added()).toBe('2 foods added 1,110 kcal');
     expect(error).toHaveBeenCalledOnceWith(saveError({ status: 500 } as never));
-    add().flush(null, NO_CONTENT);
+    undo().flush(null, NO_CONTENT);
+    flow.click('.undo-add');
+    http.expectOne({ method: 'DELETE', url: '/api/log-entries/n1' }).flush(null, NO_CONTENT);
     expect(log.day()!.entries).toEqual([]);
+    expect(flow.el('.added-bar')).toBeNull();
+    expect(plus('Oats').classList).not.toContain('added');
   });
 
   it('says so when a food could not be added, and lets it be tried again', () => {
@@ -248,36 +289,41 @@ describe('AddFlowComponent', () => {
     http.expectOne(addUrl).error(new ProgressEvent('offline'));
     fixture.detectChanges();
     expect(error).toHaveBeenCalledOnceWith(saveError({ status: 0 } as never));
-    expect(added).not.toHaveBeenCalled();
+    expect(added()).toBeUndefined();
     expect(plus('Oats').disabled).toBeFalse();
   });
 
-  it('opens the amount of a food by its row, and tells of what was added there', async () => {
+  it('opens the window of a food by its row, and counts what was added there', async () => {
     open();
     answer();
     search('bre');
-    openSheet.and.resolveTo({ role: 'confirm', data: fakeEntry({ name: 'Bread' }) });
+    openWindow.and.resolveTo({ role: 'confirm', data: fakeEntry({ name: 'Bread', kcal: 200 }) });
     flow.click('.food-row .row-button');
-    expect(openSheet).toHaveBeenCalledOnceWith(AmountSheetComponent, {
+    expect(openWindow).toHaveBeenCalledOnceWith(FoodWindowComponent, {
       label: 'Bread',
       props: { food: bread, date: TODAY, time: '08:05' },
     });
     await tick();
-    expect(added.calls.mostRecent().args[0]).toBe('Bread');
-    // Back to the recents for the next food
-    expect(names()).toEqual(['Oats', 'Bread']);
+    expect(added()).toBe('1 food added 200 kcal');
+    expect(plus('Bread').classList).toContain('added');
+    // Still what was searched for
+    expect(names()).toEqual(['Bread']);
   });
 
   it('opens a quick add for the same day and time', async () => {
     open();
     answer();
     flow.click('.quick-add');
-    expect(openSheet).toHaveBeenCalledOnceWith(QuickAddSheetComponent, {
+    expect(openWindow).toHaveBeenCalledOnceWith(FoodWindowComponent, {
       label: 'Quick add',
       props: { date: TODAY, time: '08:05' },
     });
     await tick();
-    expect(added).not.toHaveBeenCalled();
+    expect(added()).toBeUndefined();
+    openWindow.and.resolveTo({ role: 'confirm', data: fakeQuickAdd({ kcal: 350 }) });
+    flow.click('.quick-add');
+    await tick();
+    expect(added()).toBe('1 food added 350 kcal');
   });
 
   it('leaves for a new food, and shows it first on coming back, with the time as it was set', () => {
@@ -285,14 +331,47 @@ describe('AddFlowComponent', () => {
     answer();
     flow.fill({ time: '07:30' });
     flow.click('.new-food');
-    expect(dismiss).toHaveBeenCalledOnceWith('07:30', 'new-food');
+    const left = { url: '/library/foods/new', known: [bread, oats, soup], open: null, time: '07:30', tab: null, added: [] };
+    expect(dismiss).toHaveBeenCalledOnceWith(left, 'leave');
     fixture.destroy();
-    open({ known: [oats, bread], time: '07:30' });
+    open({ ...left, known: [oats, bread] });
     http.expectOne('/api/foods').flush([bread, oats, soup]);
     http.expectOne('/api/recipes').flush([]);
     fixture.detectChanges();
     expect(names()).toEqual(['Soup', 'Oats', 'Bread']);
     expect(flow.field('time')!.value).toBe('07:30');
+  });
+
+  it('leaves to change a food, and comes back to its window and to what was added', async () => {
+    open();
+    answer();
+    chip('All foods').click();
+    fixture.detectChanges();
+    plus('Oats').click();
+    http.expectOne(addUrl).flush(fakeEntry({ id: 'n1' }));
+    openWindow.and.resolveTo({ role: 'edit' });
+    flow.click('.food-row .row-button');
+    await tick();
+    const [left, role] = dismiss.calls.mostRecent().args as [LeftFlow, string];
+    expect(role).toBe('leave');
+    expect(left.url).toBe('/library/foods/f1');
+    fixture.destroy();
+    http.match(() => true);
+
+    openWindow.calls.reset();
+    openWindow.and.resolveTo({ role: 'cancel' });
+    open(left);
+    const corrected = { ...bread, name: 'Rye' };
+    http.expectOne('/api/foods').flush([oats, corrected, soup]);
+    http.expectOne('/api/recipes').flush([]);
+    fixture.detectChanges();
+    expect(openWindow).toHaveBeenCalledOnceWith(FoodWindowComponent, {
+      label: 'Rye',
+      props: { food: corrected, date: TODAY, time: '08:05' },
+    });
+    expect(chip('All foods').getAttribute('aria-checked')).toBe('true');
+    expect(added()).toBe('1 food added 555 kcal');
+    expect(plus('Oats').classList).toContain('added');
   });
 
   it('asks for the recent foods again once foods were added and it closes', () => {
@@ -367,9 +446,9 @@ describe('AddFlowComponent', () => {
         ['Products', ['Soft white bread', 'Bread rolls']],
       ]);
       const products = lastPart();
-      expect(Array.from(products.querySelectorAll('.food-usual'), (el) => el.textContent!.trim())).toEqual([
-        'Millstone · 100 g · 235 kcal',
-        '100 g · 235 kcal',
+      expect(Array.from(products.querySelectorAll('.food-usual'), plain)).toEqual([
+        'Millstone · 100 g 235 kcal',
+        '100 g 235 kcal',
       ]);
       expect(products.querySelector('.add-food')!.getAttribute('aria-label')).toBe(
         'Add Soft white bread, Millstone · 100 g',
@@ -501,22 +580,10 @@ describe('AddFlowComponent', () => {
       Object.defineProperty(flow.el('ion-content')!, 'scrollToTop', { value: scrollToTop });
       plus('Bread').click();
       http.expectOne(addUrl).flush(fakeEntry());
-      expect(added).toHaveBeenCalledTimes(1);
       expect(scrollToTop).not.toHaveBeenCalled();
     });
 
-    it('keeps a text that was typed while a food was being added', () => {
-      open();
-      answer();
-      search('b');
-      plus('Bread').click();
-      search('s');
-      http.expectOne(addUrl).flush(fakeEntry());
-      fixture.detectChanges();
-      expect(names()).toEqual(['Oats', 'Soup']);
-    });
-
-    it('starts at the top for another text, and again once a food was added', () => {
+    it('keeps its text and its place when a food is added, and starts at the top for another text', () => {
       open();
       answer();
       const scrollToTop = jasmine.createSpy('scrollToTop').and.resolveTo();
@@ -525,7 +592,21 @@ describe('AddFlowComponent', () => {
       expect(scrollToTop).toHaveBeenCalledTimes(1);
       plus('Bread').click();
       http.expectOne(addUrl).flush(fakeEntry());
-      expect(scrollToTop).toHaveBeenCalledTimes(2);
+      fixture.detectChanges();
+      expect(names()).toEqual(['Bread']);
+      expect(plus('Bread').classList).toContain('added');
+      expect(scrollToTop).toHaveBeenCalledTimes(1);
+    });
+
+    it('looks through everything, and gives way to a list that is tapped', () => {
+      open();
+      answer();
+      search('sou');
+      expect(all('.chip').some((el) => el.getAttribute('aria-checked') === 'true')).toBeFalse();
+      chip('Frequent').click();
+      fixture.detectChanges();
+      expect(names()).toEqual(['Bread', 'Oats']);
+      expect(flow.el<HTMLIonSearchbarElement>('ion-searchbar')!.value).toBe('');
     });
 
     it('stops asking when the flow closes', () => {
@@ -557,7 +638,7 @@ describe('AddFlowComponent', () => {
       search('🍞');
       jasmine.clock().tick(300);
       expect(http.match(({ url }) => url === searchUrl)).toEqual([]);
-      expect(flow.text('.no-foods')).toBe('No foods match.');
+      expect(flow.text('.no-foods')).toBe('No food or recipe with that name. Add it with Quick add or New food.');
     });
 
     it('adds 100 g of a product with one tap, as a copy in the own foods', () => {
@@ -571,8 +652,8 @@ describe('AddFlowComponent', () => {
       expect(req.request.body).toEqual({ date: TODAY, time: '08:05', foodId: 'c1', grams: 100 });
       req.flush(fakeEntry({ id: 'n1', name: copy.name }));
       fixture.detectChanges();
-      expect(added.calls.mostRecent().args[0]).toBe(copy.name);
-      expect(names()).toEqual(['Oats', 'Bread']);
+      expect(added()).toBe('1 food added 555 kcal');
+      expect(plus('Soft white').classList).toContain('added');
       chip('All foods').click();
       fixture.detectChanges();
       expect(names()).toContain(copy.name);
@@ -595,7 +676,7 @@ describe('AddFlowComponent', () => {
       plus('Soft white').click();
       (lastPart().querySelector('.row-button') as HTMLElement).click();
       const copied: Food[] = [];
-      openSheet.calls.mostRecent().args[1].props.copy().subscribe((food: Food) => copied.push(food));
+      openWindow.calls.mostRecent().args[1].props.copy().subscribe((food: Food) => copied.push(food));
       http.expectOne(copyUrl).flush(copy);
       expect(copied).toEqual([copy]);
       http.expectOne(addUrl).flush(fakeEntry());
@@ -615,8 +696,8 @@ describe('AddFlowComponent', () => {
     it('opens the amount of a product by its row, and copies it only when it is added there', () => {
       openFound();
       (lastPart().querySelector('.row-button') as HTMLElement).click();
-      const [sheet, { label, props }] = openSheet.calls.mostRecent().args;
-      expect(sheet).toBe(AmountSheetComponent);
+      const [sheet, { label, props }] = openWindow.calls.mostRecent().args;
+      expect(sheet).toBe(FoodWindowComponent);
       expect(label).toBe('Soft white bread');
       expect(props).toEqual(jasmine.objectContaining({ date: TODAY, time: '08:05' }));
       expect(props.food).toEqual({ name: 'Soft white bread', per100g: loaf.per100g, servings: [] });
@@ -646,10 +727,7 @@ describe('AddFlowComponent', () => {
     it('have a list of their own, each with one serving and its calories', () => {
       openRecipes(broth, stew);
       expect(names()).toEqual(['Broth', 'Stew']);
-      expect(all('.food-usual').map((el) => el.textContent!.trim())).toEqual([
-        'Recipe · 1 serving · 370 kcal',
-        'Recipe · 1 serving · 1,110 kcal',
-      ]);
+      expect(usual()).toEqual(['Recipe, 1 serving 370 kcal', 'Recipe, 1 serving 1,110 kcal']);
       chip('All foods').click();
       fixture.detectChanges();
       expect(names()).toEqual(['Bread', 'Oats', 'Soup']);
@@ -695,26 +773,28 @@ describe('AddFlowComponent', () => {
       expect(req.request.body).toEqual({ date: TODAY, time: '08:05', recipeId: 'r1', servingCount: 1 });
       req.flush(fakeRecipeEntry({ id: 'n1', kcal: 1110 }));
       expect(log.day()!.totals.kcal).toBe(1110);
-      expect(added.calls.mostRecent().args[0]).toBe('Stew');
+      fixture.detectChanges();
+      expect(added()).toBe('1 food added 1,110 kcal');
     });
 
     it('open their amount by their row', async () => {
       openRecipes(broth, stew);
-      openSheet.and.resolveTo({ role: 'confirm', data: fakeRecipeEntry() });
+      openWindow.and.resolveTo({ role: 'confirm', data: fakeRecipeEntry({ kcal: 1110 }) });
       all('.food-row .row-button')[1].click();
-      expect(openSheet).toHaveBeenCalledOnceWith(AmountSheetComponent, {
+      expect(openWindow).toHaveBeenCalledOnceWith(FoodWindowComponent, {
         label: 'Stew',
         props: { recipe: stew, date: TODAY, time: '08:05' },
       });
       await tick();
-      expect(added.calls.mostRecent().args[0]).toBe('Stew');
+      fixture.detectChanges();
+      expect(added()).toBe('1 food added 1,110 kcal');
     });
 
     it('open their amount instead when one serving is too much for an entry', () => {
       openRecipes(feast);
       plus('Feast').click();
       http.expectNone(recipeUrl);
-      expect(openSheet).toHaveBeenCalledTimes(1);
+      expect(openWindow).toHaveBeenCalledTimes(1);
     });
   });
 });
