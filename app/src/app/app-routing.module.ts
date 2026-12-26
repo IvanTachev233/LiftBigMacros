@@ -113,6 +113,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/more/account.page').then((m) => m.AccountPage),
   },
   {
+    path: 'more/delete-account',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/delete-account.page').then((m) => m.DeleteAccountPage),
+  },
+  {
     path: 'more/body-data',
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/more/body-data.page').then((m) => m.BodyDataPage),
@@ -136,6 +141,11 @@ export const routes: Routes = [
     path: 'more/import',
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/more/import.page').then((m) => m.ImportPage),
+  },
+  {
+    path: 'more/export',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/export.page').then((m) => m.ExportPage),
   },
   {
     path: '',

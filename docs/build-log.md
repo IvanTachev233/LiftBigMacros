@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — Export and delete the account (Hg)
+**Did:** Hg (done, API and app). More has Export, which gives the user one JSON file with everything the database holds of them: a download in a browser, the share sheet on the phone (`@capacitor/filesystem` and `@capacitor/share`, both at 8). More → Account has Delete account, which needs the address typed and leaves no row and no session. 1,334 app tests, 1,584 unit tests and 605 end-to-end tests of the API pass; lint and the build are clean. Both were done once in the Android emulator with made-up data, in the dark theme, and looked at in the light one; not on a real phone, and not on iOS.
+**Decision:** Ivan's: the design, with it the typed address in place of the password. Claude's: the file is JSON under the names of the columns; it also has the times of sessions and mailed codes; the design's line "You can import it again later" is left out, as Import reads only the other app's workbook; the phone's copy of the file stays until the next export or the end of the session, as the app that takes it reads it after the share sheet has closed (draft — Ivan to confirm)
+**Problem:** Deleting an account while a food of it is being logged makes the two wait for each other, and the database ends one of them; when that was the deletion, it failed with a 500. The label "Delete account" was white, as Ionic colours every span itself.
+**Fix:** The deletion tries again after a deadlock, with a test that fails without it. The label takes the colour of its row.
+**Learned:** A test that compares a list with all the tables there are keeps a new one from being forgotten in the export (draft — Ivan to confirm)
+**Next:** Hosting (Ha), once Google allows more projects. When the privacy text is written, it has to say how long the backups keep what was deleted (He).
+
 ## 2026-12-26 — The light theme, window by window (R7)
 **Did:** R7 (done, the app only), the last step of the redesign. A script in the browser measured the contrast of all text as it was drawn in the light theme, in every window and sheet with made-up data, and each window was looked at in light at 393 × 852. 1,309 app tests pass; lint and the build are clean. Not looked at on a phone.
 **Decision:** Ivan's: the colours. Claude's: the weekdays of a calendar have the colour of secondary text; the coming days of a habit's month have that of hints (draft — Ivan to confirm)
