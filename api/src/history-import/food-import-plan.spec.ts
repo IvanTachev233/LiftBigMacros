@@ -1,5 +1,6 @@
 // Nest loads it in the app; the DTO needs it
 import 'reflect-metadata';
+import { NUTRIENT_NAMES } from '../foods/nutrients';
 import type { ExportFood } from './custom-foods-reader';
 import {
   NO_VALUES,
@@ -16,6 +17,7 @@ const SERVING = {
   proteinG: 5,
   fatG: 2,
   carbsG: 28,
+  nutrients: {},
   weightFromIngredients: false,
 };
 
@@ -44,6 +46,7 @@ describe('planFoodImport', () => {
             proteinG: 5,
             fatG: 2,
             carbsG: 28,
+            nutrients: {},
           },
           servings: [{ name: 'slice', grams: 62.4 }],
         },
@@ -52,6 +55,14 @@ describe('planFoodImport', () => {
     ]);
     expect(alreadyThere).toEqual([]);
     expect(leftOut).toEqual([]);
+  });
+
+  it('has the nutrients typed for the same weight, a 0 included', () => {
+    const nutrients = { fibreG: 0, saltG: 1.234, vitaminDMcg: 2.5 };
+
+    const [{ food: added }] = plan([food('Corn bread', { nutrients })]).toAdd;
+
+    expect(added.nutrition).toMatchObject({ grams: 62.4, nutrients });
   });
 
   it('names a serving of several by how many the weight is for', () => {
@@ -171,6 +182,30 @@ describe('planFoodImport', () => {
       { carbsG: 1.25 },
       'The amount of carbs must be a number with at most 1 decimal place',
     ],
+    [
+      'more of a nutrient than it weighs',
+      'Soup',
+      { nutrients: { saltG: 70 } },
+      'The amount of salt (2.5 times its sodium) is 70 for 62.4 g; the most is 62.9',
+    ],
+    [
+      'more of a nutrient than of what it is a part of',
+      'Soup',
+      { nutrients: { sugarsG: 3, addedSugarsG: 4 } },
+      'The amount of added sugars is 4 for 3 g of sugars; the most is 3.5',
+    ],
+    [
+      'more mg of a nutrient than it weighs',
+      'Soup',
+      { nutrients: { ironMg: 70000 } },
+      'The amount of iron in mg is 70000 for 62.4 g; the most is 62900',
+    ],
+    [
+      'a negative nutrient',
+      'Soup',
+      { nutrients: { vitaminB12Mcg: -1 } },
+      'The amount of vitamin B12 in mcg must not be below 0',
+    ],
   ])('leaves out a food with %s, and goes on', (_, name, serving, reason) => {
     const { toAdd, leftOut } = plan([food(name, serving), food('Corn bread')]);
 
@@ -178,6 +213,15 @@ describe('planFoodImport', () => {
     expect(leftOut).toEqual([
       { name: name[0].toUpperCase() + name.slice(1), reason },
     ]);
+  });
+
+  it.each(NUTRIENT_NAMES)('has words for %s in a reason', (name) => {
+    const { leftOut } = plan([food('Soup', { nutrients: { [name]: -1 } })]);
+
+    expect(leftOut[0].reason).toMatch(
+      /^The amount of [a-z][A-Za-z0-9 .()-]+ must not be below 0$/,
+    );
+    expect(leftOut[0].reason).not.toContain(name);
   });
 
   describe('a name twice in the file', () => {

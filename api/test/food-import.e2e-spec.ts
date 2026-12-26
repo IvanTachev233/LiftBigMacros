@@ -159,6 +159,59 @@ describe('Import of own foods (e2e)', () => {
     expect(added.servings).toEqual([{ ...portion, id: ID, name: 'portion' }]);
   });
 
+  it('adds the nutrients per 100 g, salt from sodium, and none it does not know', async () => {
+    const cells = {
+      'Fiber (g)': 3,
+      'Sugars Added (g)': 0,
+      'Sodium (mg)': 240,
+      'Vitamin D (mcg)': 1.5,
+      'Iron (mg)': null,
+    };
+    // Never weighed: 2 servings of 300 g of ingredients
+    const curry = { ...STEW, ...cells, 'Food Name': 'Curry' };
+    const recipes = [
+      {
+        'Recipe Name': 'Curry',
+        'Serving Qty': 2,
+        Ingredients: 'Beans | 1 tin | 300 g',
+      },
+    ];
+
+    await send(
+      buildCustomFoods([{ ...BREAD, ...cells }, curry, STEW], { recipes }),
+    ).expect(201);
+
+    const [bread, added, stew] = await foods();
+    expect(bread.nutrition).toMatchObject({
+      grams: 60,
+      nutrients: { fibreG: 3, addedSugarsG: 0, saltG: 0.6, vitaminDMcg: 1.5 },
+    });
+    expect(bread.per100g.nutrients).toEqual({
+      fibreG: 5,
+      addedSugarsG: 0,
+      saltG: 1,
+      vitaminDMcg: 2.5,
+    });
+    expect(added.nutrition.grams).toBe(150);
+    expect(added.per100g.nutrients).toEqual({
+      fibreG: 2,
+      addedSugarsG: 0,
+      saltG: 0.4,
+      vitaminDMcg: 1,
+    });
+    expect(stew.per100g).not.toHaveProperty('nutrients');
+  });
+
+  it('adds foods from a file without columns for nutrients', async () => {
+    const columns = Object.keys(BREAD);
+
+    await send(buildCustomFoods([BREAD], { columns })).expect(201);
+
+    const [bread] = await foods();
+    expect(bread.name).toBe('Corn bread');
+    expect(bread.per100g).not.toHaveProperty('nutrients');
+  });
+
   it('adds nothing the second time', async () => {
     await importFoods(STEW, BREAD);
     const before = await foods();

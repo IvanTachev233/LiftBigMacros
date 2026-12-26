@@ -204,6 +204,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
   - a recipe becomes an own food with the values of one serving. It can be logged, but not changed by its ingredients;
   - a food without values is left out and listed, to be entered by hand. No value is guessed.
 - A recipe that was never weighed gets the weight of its ingredients, and the import says for which. (draft — Ivan to confirm)
+- A food brings those of the 51 nutrients that the export has for it. An empty cell is unknown and a 0 is 0. A file without these columns still imports. Salt is 2.5 times the export's sodium, to three decimal places, so less than 0.2 mg of sodium counts as 0. (draft — Ivan to confirm)
 - A food the user already has by that name, whatever its capitals, stays as it is, also when it was imported before and the export has changed since. A food that Macros' limits refuse is left out and listed with the reason. (draft — Ivan to confirm)
 - The import can be run again with each new export. It refreshes the weigh-ins and day totals it imported before (Q26); foods are only added.
 - It never touches a day that has entries logged in Macros, and never replaces a weigh-in entered in Macros.
