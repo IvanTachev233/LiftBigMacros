@@ -7,9 +7,10 @@ import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { Food, FoodsService, SaveFood } from '../../core/foods.service';
 import { Recipe, RecipesService } from '../../core/recipes.service';
 import { pageDriver } from '../../shared/page.testing';
+import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { NOT_FOUND, NO_CONTENT, SERVER_ERROR, logProviders } from '../log/log.testing';
-import { FoodPickerComponent } from './food-picker.component';
+import { FoodPickerComponent, PickedFoods } from './food-picker.component';
 import { OATS, foodFrom } from './food.testing';
 import { RecipeEditorPage } from './recipe-editor.page';
 import { recipeFrom, withoutFood } from './recipe.testing';
@@ -76,7 +77,7 @@ describe('RecipeEditorPage', () => {
     const all = (selector: string) =>
       Array.from<HTMLElement>((fixture.nativeElement as HTMLElement).querySelectorAll(selector));
     const words = (el: HTMLElement) => el.textContent!.replace(/\s+/g, ' ').trim();
-    const weights = () => page.inputs().filter((input) => input.label === 'Weight (g)');
+    const weights = () => page.inputs().filter((input) => input.getAttribute('name')?.startsWith('grams-'));
     const type = (input: HTMLIonInputElement, value: string) => {
       input.value = value;
       input.dispatchEvent(new CustomEvent('ionInput', { detail: { value } }));
@@ -90,15 +91,20 @@ describe('RecipeEditorPage', () => {
       lines: () => all('.ingredient-text').map(words),
       weights: () => weights().map(({ value }) => value),
       weigh: (at: number, value: string) => type(weights()[at], value),
-      /** Each row of the totals as it is on screen: "Whole recipe 552 kcal P 23.6 F 20 C 66.8" */
+      /** "184 kcal", then the grams and the share of each macro, of one serving */
+      serving: () => [words(page.el('.summary-kcal .num')!), ...all('.summary-macro').map(words)],
+      /** The headings and figures of the cards below: "Whole recipe 552 kcal 23.6 g 20 g 66.8 g" */
       totals: () =>
-        all('.totals-row').map((row) => {
-          const copy = row.cloneNode(true) as HTMLElement;
-          copy.querySelectorAll('.visually-hidden').forEach((el) => el.remove());
-          return words(copy);
-        }),
+        all('app-values-card').map((card) =>
+          [card.previousElementSibling!, ...Array.from(card.querySelectorAll('dd'))]
+            .map((el) => words(el as HTMLElement))
+            .join(' '),
+        ),
       pick: async (food: Food, grams?: string) => {
-        openPicker.and.resolveTo({ role: 'confirm', data: food });
+        openPicker.and.callFake(async (_: unknown, { props }: { props: PickedFoods }) => {
+          props.add(food);
+          return { role: 'cancel' };
+        });
         page.click('.add-ingredient');
         await page.settle();
         await page.settle();
@@ -124,17 +130,20 @@ describe('RecipeEditorPage', () => {
   describe('the totals', () => {
     it('add what each ingredient shows, and give a serving and 100 g of the cooked recipe', async () => {
       const page = await createNew();
+      expect(page.serving()).toEqual(['0', '0 gProtein–', '0 gFat–', '0 gCarbs–']);
+      expect(page.totals()).toEqual([]);
       await page.pick(oats, '80');
       expect(page.lines()).toEqual(['Oats 296 kcal']);
       await page.pick(milk, '400');
       expect(page.lines()).toEqual(['Oats 296 kcal', 'Milk 256 kcal']);
-      expect(page.totals()).toEqual(['Whole recipe 552 kcal P 23.6 F 20 C 66.8']);
+      expect(page.totals()).toEqual(['Whole recipe 552 kcal 23.6 g 20 g 66.8 g']);
+      expect(page.serving()[0]).toBe('552');
       page.fill({ servings: '3' });
-      expect(page.totals().slice(1)).toEqual(['Per serving 184 kcal P 7.9 F 6.7 C 22.3']);
+      expect(page.serving()).toEqual(['184', '7.9 gProtein17%', '6.7 gFat33%', '22.3 gCarbs48%']);
       page.fill({ cookedGrams: '450' });
-      expect(page.totals().slice(1)).toEqual([
-        'Per serving 184 kcal P 7.9 F 6.7 C 22.3',
-        'Per 100 g 123 kcal P 5.2 F 4.4 C 14.8',
+      expect(page.totals()).toEqual([
+        'Whole recipe 552 kcal 23.6 g 20 g 66.8 g',
+        'Per 100 g 123 kcal 5.2 g 4.4 g 14.8 g',
       ]);
     });
 
@@ -143,18 +152,18 @@ describe('RecipeEditorPage', () => {
       // 0.25 g of each macro is 0.3 on a day
       await page.pick(salt, '5');
       await page.pick(salt, '5');
-      expect(page.totals()).toEqual(['Whole recipe 1 kcal P 0.6 F 0.6 C 0.6']);
+      expect(page.totals()).toEqual(['Whole recipe 1 kcal 0.6 g 0.6 g 0.6 g']);
     });
 
     it('follow every change of a weight and of the list', async () => {
       const page = await edit();
       page.weigh(0, '40');
       expect(page.lines()[0]).toBe('Oats 148 kcal');
-      expect(page.totals()[0]).toBe('Whole recipe 404 kcal P 18.4 F 17.2 C 42.8');
+      expect(page.totals()[0]).toBe('Whole recipe 404 kcal 18.4 g 17.2 g 42.8 g');
       page.click('.remove-ingredient');
       await page.settle();
       expect(page.lines()).toEqual(['Milk 256 kcal']);
-      expect(page.totals()[0]).toBe('Whole recipe 256 kcal P 13.2 F 14.4 C 18.8');
+      expect(page.totals()[0]).toBe('Whole recipe 256 kcal 13.2 g 14.4 g 18.8 g');
     });
 
     it('leave out what has no right weight, servings or cooked weight yet', async () => {
@@ -162,16 +171,17 @@ describe('RecipeEditorPage', () => {
       page.weigh(1, '');
       expect(page.lines()).toEqual(['Oats 296 kcal', 'Milk']);
       page.fill({ servings: '0', cookedGrams: 'a' });
-      expect(page.totals()).toEqual(['Whole recipe 296 kcal P 10.4 F 5.6 C 48']);
+      expect(page.totals()).toEqual(['Whole recipe 296 kcal 10.4 g 5.6 g 48 g']);
+      expect(page.serving()[0]).toBe('–');
     });
 
     it('are exactly those of the API for a recipe that was only opened', async () => {
       const page = await edit();
       expect(page.totals()).toEqual([
-        'Whole recipe 552 kcal P 23.6 F 20 C 66.8',
-        'Per serving 184 kcal P 7.9 F 6.7 C 22.3',
-        'Per 100 g 123 kcal P 5.2 F 4.4 C 14.8',
+        'Whole recipe 552 kcal 23.6 g 20 g 66.8 g',
+        'Per 100 g 123 kcal 5.2 g 4.4 g 14.8 g',
       ]);
+      expect(page.serving()[0]).toBe('184');
     });
 
     it('use a food as it is now, when it was corrected since the recipes were loaded', async () => {
@@ -184,9 +194,11 @@ describe('RecipeEditorPage', () => {
       const page = await edit(withoutFood(porridge, 'f1'), [milk]);
       expect(page.lines()[0]).toBe('Oats 296 kcal');
       expect(page.totals()[0]).toContain('Whole recipe 552 kcal');
+      expect(page.el('.about-note')).toBeNull();
       page.weigh(0, '40');
       expect(page.lines()[0]).toBe('Oats About 148 kcal');
-      expect(page.totals()[0]).toBe('Whole recipe About 404 kcal P 18.4 F 17.2 C 42.8');
+      expect(page.totals()[0]).toBe('Whole recipe 404 kcal 18.4 g 17.2 g 42.8 g');
+      expect(page.text('.about-note')).toBe('About, as the food of an ingredient was deleted.');
     });
   });
 
@@ -197,7 +209,7 @@ describe('RecipeEditorPage', () => {
       expect(page.text('ion-title')).toBe('New recipe');
       page.fill({ name: ' Porridge ', servings: '3', cookedGrams: '450,5' });
       await page.pick(oats, '80');
-      expect(openPicker).toHaveBeenCalledOnceWith(FoodPickerComponent, { label: 'Add ingredient' });
+      expect(openPicker).toHaveBeenCalledOnceWith(FoodPickerComponent, jasmine.objectContaining({ label: 'Add ingredient' }));
       await page.pick(milk, '400');
       page.save();
       const req = http.expectOne({ method: 'POST', url });
@@ -214,6 +226,35 @@ describe('RecipeEditorPage', () => {
       req.flush(porridge);
       expect(outlet.pop).toHaveBeenCalledTimes(1);
       expect(TestBed.inject(RecipesService).recipes()).toEqual([porridge]);
+    });
+
+    it('can be saved once it has a name, an ingredient and servings, of which it starts with 1', async () => {
+      const page = await createNew();
+      const off = () => page.el<HTMLIonButtonElement>('ion-footer .btn-primary')!.disabled;
+      expect(page.field('servings')!.value).toBe('1');
+      expect(page.text('.no-ingredients')).toBe('Add the foods that go in, with their weights.');
+      page.fill({ name: 'Porridge' });
+      expect(off()).toBeTrue();
+      await page.pick(oats);
+      expect(off()).toBeFalse();
+      page.fill({ servings: '' });
+      expect(off()).toBeTrue();
+      expect(page.el('.delete-item')).toBeNull();
+    });
+
+    it('takes several foods from one visit to the picker, each with its usual weight, and gives one back', async () => {
+      const page = await createNew();
+      openPicker.and.callFake(async (_: unknown, { props }: { props: PickedFoods }) => {
+        props.add(oats);
+        props.takeBack(props.add(salt));
+        props.add(milk);
+        expect(props.isFull()).toBeFalse();
+        return { role: 'cancel' };
+      });
+      page.click('.add-ingredient');
+      await page.settle();
+      expect(page.lines()).toEqual(['Oats 168 kcal', 'Milk 64 kcal']);
+      expect(page.weights()).toEqual(['45.5', '100']);
     });
 
     it('needs no cooked weight', async () => {
@@ -238,7 +279,8 @@ describe('RecipeEditorPage', () => {
       http.expectOne('/api/foods').flush(foodFrom('f9', plain('Honey', 300, 0, 0, 80)));
       page.fixture.componentInstance.ionViewDidEnter();
       await page.settle();
-      expect(page.lines()).toEqual(['Oats 296 kcal', 'Honey']);
+      expect(page.lines()).toEqual(['Oats 296 kcal', 'Honey 300 kcal']);
+      expect(page.weights()).toEqual(['80', '100']);
       expect(page.field('name')!.value).toBe('Porridge');
       // Only once
       page.fixture.componentInstance.ionViewDidEnter();
@@ -280,6 +322,29 @@ describe('RecipeEditorPage', () => {
       ]);
       req.flush(porridge);
       expect(outlet.pop).toHaveBeenCalledTimes(1);
+    });
+
+    it('is deleted from its own page, with Undo on the page before it', async () => {
+      const softDelete = spyOn(TestBed.inject(UndoToastService), 'softDelete').and.resolveTo('deleted');
+      const page = await edit();
+      expect(page.text('.delete-item')).toBe('Delete recipe');
+      page.click('.delete-item');
+      expect(TestBed.inject(RecipesService).recipes()).toEqual([]);
+      expect(outlet.pop).toHaveBeenCalledTimes(1);
+      page.fixture.destroy();
+      await Promise.resolve();
+      expect(softDelete.calls.mostRecent().args[0].title).toBe('Porridge deleted');
+    });
+
+    it('keeps a food whose delete can still be undone', async () => {
+      loadFoods();
+      loadRecipes(porridge);
+      TestBed.inject(FoodsService).hide('f2');
+      const page = await create('r1');
+      page.save();
+      const req = put();
+      expect(req.request.body.ingredients[1]).toEqual({ foodId: 'f2', grams: 400 });
+      req.flush(porridge);
     });
 
     it('also when the food was deleted here after the recipes were loaded', async () => {
@@ -362,7 +427,7 @@ describe('RecipeEditorPage', () => {
         const page = await edit();
         page.fill({ [name]: value });
         expect(page.errors()).toEqual([]);
-        page.save();
+        page.submit();
         expect(page.errors()).toEqual([message]);
         // Ionic, when an earlier spec has loaded it, moves the attribute to the input inside
         const field = page.field(name)!;
@@ -381,7 +446,8 @@ describe('RecipeEditorPage', () => {
     it('ask for at least one food', async () => {
       const page = await createNew();
       page.fill({ name: 'Porridge', servings: '3' });
-      page.save();
+      // Enter, as the button is off
+      page.submit();
       expect(page.errors()).toEqual(['Add at least one food.']);
       await page.pick(oats, '80');
       expect(page.errors()).toEqual([]);

@@ -8,7 +8,7 @@ import { ACTIVITY_LEVELS, BodyDataForm, Problems, SEXES, formOf, readForm } from
 
 const FIELDS: (keyof BodyData)[] = ['sex', 'yearOfBirth', 'heightCm', 'activityLevel'];
 
-/** The four fields of body data, for the setup screen and for changing it in Profile */
+/** The four fields of body data, for the setup screen and for changing it in More */
 @Component({
   selector: 'app-body-data-fields',
   templateUrl: './body-data-fields.component.html',
@@ -21,9 +21,8 @@ const FIELDS: (keyof BodyData)[] = ['sex', 'yearOfBirth', 'heightCm', 'activityL
 
     // As the label of an input
     .field-label {
-      color: var(--text-soft);
-      font-size: 13px;
-      font-weight: 500;
+      color: var(--text);
+      font-size: var(--fs-caption);
     }
 
     p.text-secondary {
@@ -51,6 +50,9 @@ export class BodyDataFieldsComponent implements OnInit {
   protected readonly means = computed(
     () => ACTIVITY_LEVELS.find(({ value }) => value === this.form().activityLevel)?.means ?? '',
   );
+
+  /** Whether all four can be saved as they are */
+  readonly valid = computed(() => !!readForm(this.form()).data);
 
   /** The fields that were left or tried to save, whose problems are shown */
   private left = signal<ReadonlySet<keyof BodyData>>(new Set());

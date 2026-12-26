@@ -1,11 +1,11 @@
-// Tab bar per the handoff; Ionic adds the bottom safe area to the padding
+// Ionic adds the bottom safe area to the padding
 ion-tab-bar {
   --background: var(--tabbar-bg);
   --border: 1px solid var(--line);
-  --color: var(--text-3);
+  --color: var(--text-2);
   --color-selected: var(--accent-text);
   height: 56px;
-  padding-top: 4px;
+  padding-top: 0;
   // Ionic puts the bar right after the page; this puts it under the notice
   order: 1;
 }
@@ -17,7 +17,7 @@ ion-tab-bar {
   margin: 0;
   background: var(--surface-2);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--fs-caption);
   line-height: 1.4;
   text-align: center;
 
@@ -28,22 +28,23 @@ ion-tab-bar {
 }
 
 ion-tab-button {
-  --padding-top: 6px;
-  --padding-bottom: 4px;
-  min-height: 44px;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  min-height: 48px;
 
   // Replaces Ionic's md margins, which overflow the button and shrink both
   ion-icon {
     flex-shrink: 0;
     margin: 0;
-    font-size: 24px;
+    font-size: 25px;
   }
 
   ion-label {
     flex-shrink: 0;
-    margin: 4px 0 0;
+    margin: 3px 0 0;
     font-size: 11px;
     font-weight: 500;
     line-height: 14px;
+    letter-spacing: 0.02em;
   }
 }

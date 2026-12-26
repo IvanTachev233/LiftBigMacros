@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import {
   ChartConfiguration,
   LineController,
@@ -21,55 +21,26 @@ export interface WeightDay {
 }
 
 /** With more weigh-ins than this their dots run into each other, and the line alone shows them (draft — Ivan to confirm) */
-const MAX_DOTS = 40;
-const DOT_RADIUS = 3;
+export const MAX_DOTS = 40;
+const DOT_RADIUS = 3.5;
 /** Left free above and below the weights, or a steady weight would look wild (draft — Ivan to confirm) */
 const ROOM_KG = 0.5;
 
-/** Trend weight as the strong line over a thin line of scale weight, with a legend */
+const scaleOf = (days: readonly WeightDay[]) =>
+  days.map(({ scaleKg }) => scaleKg).filter((kg): kg is number => kg !== null);
+
+/** Trend weight as the strong line over a thin line of scale weight, or scale weight alone with a dot for each weigh-in */
 @Component({
   selector: 'app-weight-chart',
   template: `
     <div class="chart">
       <canvas baseChart type="line" role="img" [attr.aria-label]="label()" [data]="config().data" [options]="config().options"></canvas>
     </div>
-    <ul class="legend">
-      <li><span class="key trend" aria-hidden="true"></span>Trend weight</li>
-      <li><span class="key scale" aria-hidden="true"></span>Scale weight</li>
-    </ul>
   `,
   styles: `
-    :host {
-      display: block;
-    }
-
     .chart {
       position: relative;
-      height: 240px;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px 20px;
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-      font-size: 13px;
-      color: var(--text-2);
-    }
-
-    .key {
-      display: inline-block;
-      width: 18px;
-      margin-inline-end: 8px;
-      border-top: 1.5px solid var(--text-3);
-      vertical-align: middle;
-
-      &.trend {
-        border-top: 3px solid var(--text);
-      }
+      height: 202px;
     }
   `,
   standalone: true,
@@ -83,9 +54,15 @@ export class WeightChartComponent {
   readonly days = input.required<WeightDay[]>();
   readonly from = input.required<string>();
   readonly to = input.required<string>();
+  readonly scaleOnly = input(false, { transform: booleanAttribute });
 
   protected readonly label = computed(() => {
     const days = this.days();
+    if (this.scaleOnly()) {
+      const kg = scaleOf(days);
+      const ends = kg.length ? ` From ${weightText(kg[0])} to ${weightText(kg[kg.length - 1])} kg.` : '';
+      return `Scale weight, ${shortDate(this.from())} to ${shortDate(this.to())}.${ends}`;
+    }
     const [first, last] = [days[0], days[days.length - 1]].map(({ trendKg }) => weightText(trendKg));
     return `Scale weight and trend weight, ${shortDate(this.from())} to ${shortDate(this.to())}. Trend ${first} to ${last} kg.`;
   });
@@ -97,28 +74,35 @@ export class WeightChartComponent {
     const { text, muted } = colours;
 
     const days = this.days();
-    const scale = days.map(({ scaleKg }) => scaleKg).filter((kg): kg is number => kg !== null);
-    const weights = [...scale, ...days.map(({ trendKg }) => trendKg)];
-    const dots = scale.length <= MAX_DOTS;
+    const alone = this.scaleOnly();
+    const scale = scaleOf(days);
+    const weights = alone ? scale : [...scale, ...days.map(({ trendKg }) => trendKg)];
+    // The trend's own page has them on a page of their own
+    const dots = alone && scale.length <= MAX_DOTS;
 
     return {
       data: {
         // The first is drawn on top. Both have every day, so that a touch finds the two of one day together
         datasets: [
-          {
-            label: 'Trend',
-            data: days.map(({ date, trendKg }) => ({ x: at(date), y: trendKg })),
-            borderColor: text,
-            backgroundColor: text,
-            borderWidth: 3,
-            pointRadius: 0,
-          },
+          ...(alone
+            ? []
+            : [
+                {
+                  label: 'Trend',
+                  data: days.map(({ date, trendKg }) => ({ x: at(date), y: trendKg })),
+                  borderColor: text,
+                  backgroundColor: text,
+                  borderWidth: 3.25,
+                  pointRadius: 0,
+                },
+              ]),
           {
             label: 'Scale',
             data: days.map(({ date, scaleKg }) => ({ x: at(date), y: scaleKg as number })),
             borderColor: muted,
-            backgroundColor: muted,
-            borderWidth: 1.5,
+            backgroundColor: alone ? text : muted,
+            pointBorderWidth: 0,
+            borderWidth: alone ? 2 : 1.5,
             pointRadius: dots ? DOT_RADIUS : 0,
             // Whole at the edges too, where today's is
             clip: DOT_RADIUS + 1,

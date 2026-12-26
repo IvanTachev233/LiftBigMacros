@@ -1,0 +1,12 @@
+.email {
+  // Close under the title
+  margin: calc(4px - var(--gap-section)) 0 0;
+  font-size: var(--fs-note);
+  line-height: calc(20 / 14);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+section .eyebrow {
+  margin: 24px 0 8px;
+}

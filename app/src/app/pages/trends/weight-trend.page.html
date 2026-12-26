@@ -1,0 +1,24 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">Weight trend</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  <app-load-state [error]="error()" [loading]="loading()" what="your weight" (retry)="load()" />
+  @if (chart(); as chart) {
+    <app-chart-figures [figures]="chart.figures" [dates]="chart.period" />
+    <app-weight-chart [days]="chart.days" [from]="chart.from" [to]="chart.to" />
+    <app-range-segment [(range)]="range" />
+    <app-chart-legend [items]="legend" />
+    @if (chart.changes.length) {
+      <app-detail-rows heading="Changes" [rows]="chart.changes" />
+    }
+  } @else if (!loading()) {
+    <!-- (wording: draft — Ivan to confirm) -->
+    <p class="empty-note text-secondary">Your trend starts with your first weigh-in.</p>
+  }
+</ion-content>

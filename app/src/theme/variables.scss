@@ -66,11 +66,11 @@
 
   @include ion-color(primary, map.get($t, accent), $on-accent);
   @include ion-color(secondary, map.get($t, success), $on-accent);
-  @include ion-color(tertiary, map.get($t, pr-text), $on-accent);
+  @include ion-color(tertiary, map.get($t, warning-text), $on-accent);
   @include ion-color(success, map.get($t, success), $on-accent);
-  @include ion-color(warning, map.get($t, pr-text), $on-accent);
+  @include ion-color(warning, map.get($t, warning-text), $on-accent);
   @include ion-color(danger, map.get($t, danger-text), $on-accent);
-  @include ion-color(medium, map.get($t, text-3), $on-accent);
+  @include ion-color(medium, map.get($t, mid), $on-accent);
   // Ionic's convention: "dark" contrasts with the background, "light" sits near it
   @include ion-color(dark, $text, $on-accent);
   @include ion-color(light, map.get($t, surface-2), $on-accent);
@@ -97,7 +97,7 @@
   --ion-toolbar-border-color: var(--line);
   --ion-tab-bar-background: var(--tabbar-bg);
   --ion-tab-bar-border-color: var(--line);
-  --ion-tab-bar-color: var(--text-3);
+  --ion-tab-bar-color: var(--text-2);
   --ion-tab-bar-color-selected: var(--accent-text);
   --ion-font-family: var(--font-ui);
 }

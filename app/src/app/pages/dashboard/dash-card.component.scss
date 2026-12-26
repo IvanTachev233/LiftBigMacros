@@ -1,0 +1,93 @@
+:host {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: 164px;
+  padding: 13px 13px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.card-title,
+p {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.card-title {
+  overflow: hidden;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+}
+
+p {
+  font-size: var(--fs-axis);
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+app-card-chart {
+  margin-top: 9px;
+}
+
+// Only the drawing: its figures stay readable
+:host(.editing) {
+  --chart-opacity: 0.6;
+}
+
+.foot {
+  position: absolute;
+  inset: auto 9px 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+
+  &.empty {
+    align-items: flex-end;
+  }
+
+  ion-icon {
+    flex: none;
+    font-size: 15px;
+    color: var(--text-2);
+  }
+}
+
+.figure {
+  font-size: var(--fs-caption);
+
+  .num {
+    font-size: var(--fs-num-card);
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .before {
+    font-size: var(--fs-axis);
+    color: inherit;
+  }
+}
+
+.no-data,
+.hint {
+  display: block;
+}
+
+.no-data {
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--text-2);
+}
+
+.open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}

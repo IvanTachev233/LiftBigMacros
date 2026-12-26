@@ -10,7 +10,7 @@ import {
 import { IonicModule } from '@ionic/angular';
 
 /**
- * Header of a tab root screen: a compact 44px bar with the centred title and,
+ * Header of a tab root screen: a compact 48px bar with the centred title and,
  * when the page has filters, a second toolbar pinned under it holding the
  * projected controls. The title fades in once the page's large title
  * (LargeTitleComponent) scrolls under the header: Ionic does this on iOS, the
@@ -48,14 +48,20 @@ export class TabHeaderComponent implements AfterViewInit {
   /** Shows the projected controls in a pinned toolbar */
   readonly filters = input(false);
 
+  private gone = false;
+
   protected readonly scrolled = signal(false);
   protected readonly collapsed = signal(false);
 
   async ngAfterViewInit() {
-    const page = this.host.nativeElement.closest('.ion-page');
+    this.destroyRef.onDestroy(() => (this.gone = true));
+    // Not the closest .ion-page: a tab that is just being opened isn't one yet,
+    // and the next one up holds the content of every tab
+    const page = this.host.nativeElement.parentElement;
     const content = page?.querySelector('ion-content') as HTMLIonContentElement | null | undefined;
     const scrollEl = await content?.getScrollElement?.().catch(() => null);
-    if (!scrollEl) return;
+    // The page can be gone by the time Ionic answers
+    if (!scrollEl || this.gone) return;
     const header = this.host.nativeElement.querySelector('ion-header');
     const largeTitle = page?.querySelector('app-large-title ion-title');
     const update = () => {
@@ -68,7 +74,13 @@ export class TabHeaderComponent implements AfterViewInit {
       );
     };
     scrollEl.addEventListener('scroll', update, { passive: true });
-    this.destroyRef.onDestroy(() => scrollEl.removeEventListener('scroll', update));
+    // The parts get their sizes only once Ionic has drawn them
+    const resized = new ResizeObserver(update);
+    for (const part of [header, largeTitle]) if (part) resized.observe(part);
+    this.destroyRef.onDestroy(() => {
+      scrollEl.removeEventListener('scroll', update);
+      resized.disconnect();
+    });
     update();
   }
 }

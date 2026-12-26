@@ -17,9 +17,9 @@ export interface MadeCopy extends LogCopy {
 export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 || status === 400;
 
 /**
- * Copies entries or a day to today or tomorrow with one tap, or to every date
- * picked in the calendar. Confirms with the copy; closes as 'gone' when there
- * is nothing left to copy.
+ * Copies entries or a day to every date picked in the calendar, where today
+ * and tomorrow also have a button. Confirms with the copy; closes as 'gone'
+ * when there is nothing left to copy.
  */
 @Component({
   selector: 'app-copy-sheet',
@@ -34,7 +34,13 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
     >
       <div class="shortcuts">
         @for (date of shortcuts; track date) {
-          <ion-button class="btn-secondary" [disabled]="saving()" (click)="copyTo([date])">
+          <ion-button
+            class="btn-secondary"
+            [class.chosen]="picked().includes(date)"
+            [attr.aria-pressed]="picked().includes(date)"
+            [disabled]="saving()"
+            (click)="toggle(date)"
+          >
             <span class="shortcut">
               <span>{{ dayTitle(date, today) }}</span>&ngsp;
               <span class="shortcut-date">{{ weekdayDate(date) }}</span>
@@ -51,6 +57,8 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
           [firstDayOfWeek]="1"
           [min]="firstDate"
           [max]="lastDate"
+          [value]="picked()"
+          [isDateEnabled]="isDateEnabled"
           (ionChange)="pick($any($event))"
         ></ion-datetime>
       </div>
@@ -66,7 +74,6 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
 
       ion-button {
         flex: 1;
-        height: 52px;
       }
     }
 
@@ -77,8 +84,20 @@ export const nothingToCopy = ({ status }: HttpErrorResponse) => status === 404 |
     }
 
     .shortcut-date {
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
+    }
+
+    .chosen {
+      --background: var(--text);
+      --background-activated: var(--text);
+      --background-hover: var(--text);
+      --border-color: var(--text);
+      --color: var(--bg);
+
+      .shortcut-date {
+        color: inherit;
+      }
     }
 
     .days {
@@ -106,6 +125,9 @@ export class CopySheetComponent extends LogSheet implements OnInit {
   protected readonly lastDate = LAST_DATE;
   protected readonly dayTitle = dayTitle;
   protected readonly weekdayDate = weekdayDate;
+  /** Any but the day that is copied */
+  protected isDateEnabled = (date: string) => date.slice(0, 10) !== this.from;
+  private from: string | null = null;
   // Once: the buttons go to the dates they show, also past midnight
   protected readonly today = localDay();
   protected shortcuts = [this.today, addDays(this.today, 1)];
@@ -118,9 +140,9 @@ export class CopySheetComponent extends LogSheet implements OnInit {
   });
 
   ngOnInit() {
-    // A day copied onto itself is rarely meant; the calendar still takes it (draft — Ivan to confirm)
-    const { source } = this;
-    if ('fromDate' in source) this.shortcuts = this.shortcuts.filter((date) => date !== source.fromDate);
+    if (!('fromDate' in this.source)) return;
+    this.from = this.source.fromDate;
+    this.shortcuts = this.shortcuts.filter((date) => date !== this.from);
   }
 
   protected pick({ detail }: CustomEvent<{ value?: string | string[] | null }>) {
@@ -128,8 +150,14 @@ export class CopySheetComponent extends LogSheet implements OnInit {
     this.picked.set((Array.isArray(value) ? value : [value]).map((date) => date.slice(0, 10)));
   }
 
+  protected toggle(date: string) {
+    this.picked.update((picked) =>
+      picked.includes(date) ? picked.filter((other) => other !== date) : [...picked, date].sort(),
+    );
+  }
+
   protected copyTo(dates: string[]) {
-    if (this.saving()) return;
+    if (this.saving() || !dates.length) return;
     this.save(
       this.log.copy(this.source, dates).pipe(
         map((copy): MadeCopy => ({ ...copy, dates })),

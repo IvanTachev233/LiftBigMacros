@@ -56,7 +56,7 @@ export class LoginPage {
     this.submitting = true;
     this.error = '';
     this.authService.login(email, this.password).subscribe({
-      next: () => this.authService.openLog(),
+      next: () => this.authService.openDashboard(),
       error: (err: HttpErrorResponse) => {
         this.submitting = false;
         // Right password, email not confirmed yet: a new code was mailed

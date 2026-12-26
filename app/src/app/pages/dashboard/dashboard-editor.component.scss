@@ -1,0 +1,145 @@
+h1 {
+  margin: 0;
+  padding-top: 15px;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: calc(34 / 28);
+}
+
+.how {
+  margin: 6px 0 0;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+section {
+  margin-top: 14px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  margin-inline: -14px -12px;
+
+  h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--fs-heading);
+    font-weight: 600;
+  }
+}
+
+button {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 24px;
+}
+
+.handle {
+  cursor: grab;
+  // The finger drags it, and doesn't scroll the page
+  touch-action: none;
+}
+
+.menu {
+  color: var(--text-2);
+}
+
+.remove {
+  color: var(--danger-text);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.slot {
+  height: 164px;
+}
+
+.card-buttons {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.gap,
+.group-row.gap {
+  box-sizing: border-box;
+  border: 2px dashed var(--text-2);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.no-cards {
+  display: grid;
+  place-items: center;
+  height: 64px;
+  margin: 0;
+  border: 1px dashed var(--mid);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+}
+
+.rows {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+
+  ion-icon {
+    font-size: 24px;
+  }
+}
+
+.group-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.reset {
+  margin-top: 24px;
+}
+
+.floating {
+  position: absolute;
+  z-index: 20;
+  box-shadow:
+    0 0 0 1.5px var(--text),
+    0 18px 40px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transform: rotate(-2deg) scale(1.03);
+
+  &.group-row {
+    inset-inline: 14px;
+    background: var(--surface-2);
+    transform: rotate(-1deg);
+  }
+}
+
+ion-footer ion-button {
+  flex: 1;
+}

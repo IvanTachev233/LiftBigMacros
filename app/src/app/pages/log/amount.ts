@@ -31,25 +31,31 @@ export interface AmountUnit {
   id: string;
   /** On its chip */
   label: string;
-  /** Of the field for the amount */
-  field: string;
+  /** Beside the number in the field for the amount */
+  short: (amount: number | null) => string;
   limits: Limits;
   /** The weight of one; null for a serving of a recipe that wasn't weighed */
   grams: number | null;
 }
 
-export const GRAMS_UNIT: AmountUnit = { id: 'grams', label: 'Grams', field: 'Amount (g)', limits: GRAMS, grams: 1 };
+export const GRAMS_UNIT: AmountUnit = {
+  id: 'grams',
+  label: 'Grams',
+  short: () => 'g',
+  limits: GRAMS,
+  grams: 1,
+};
 
 function servingUnit(serving: { id: string; name: string; grams: number }): AmountUnit {
   const label = `${serving.name} (${shown(serving.grams)} g)`;
-  return { id: serving.id, label, field: `Number of ${label}`, limits: SERVINGS, grams: serving.grams };
+  return { id: serving.id, label, short: () => label, limits: SERVINGS, grams: serving.grams };
 }
 
 /** What an amount is worked out from: a food, or a product, which has no servings */
 export type Measured = Pick<Food, 'name' | 'per100g' | 'servings'>;
 
 export function foodUnits(food: Measured): AmountUnit[] {
-  return [...food.servings.map(servingUnit), GRAMS_UNIT];
+  return [GRAMS_UNIT, ...food.servings.map(servingUnit)];
 }
 
 /**
@@ -57,7 +63,7 @@ export function foodUnits(food: Measured): AmountUnit[] {
  * as the API doesn't tell the amount logged last (draft — Ivan to confirm)
  */
 export function usualAmount(food: Measured) {
-  const unit = foodUnits(food)[0];
+  const [, unit = GRAMS_UNIT] = foodUnits(food);
   const amount = unit === GRAMS_UNIT ? 100 : 1;
   const grams = weightOf(unit, amount)!;
   const serving = food.servings[0];
@@ -69,16 +75,17 @@ export function usualAmount(food: Measured) {
   };
 }
 
+const servingsOf = ({ servings, cookedGrams }: Pick<Recipe, 'servings' | 'cookedGrams'>): AmountUnit => ({
+  id: 'servings',
+  label: 'Servings',
+  short: (count) => (count === 1 ? 'serving' : 'servings'),
+  limits: SERVINGS,
+  grams: cookedGrams === null ? null : cookedGrams / servings,
+});
+
 /** Grams only when it has a cooked weight */
-export function recipeUnits({ servings, cookedGrams }: Pick<Recipe, 'servings' | 'cookedGrams'>): AmountUnit[] {
-  const servingsUnit: AmountUnit = {
-    id: 'servings',
-    label: 'Servings',
-    field: 'Servings',
-    limits: SERVINGS,
-    grams: cookedGrams === null ? null : cookedGrams / servings,
-  };
-  return cookedGrams === null ? [servingsUnit] : [servingsUnit, GRAMS_UNIT];
+export function recipeUnits(recipe: Pick<Recipe, 'servings' | 'cookedGrams'>): AmountUnit[] {
+  return recipe.cookedGrams === null ? [servingsOf(recipe)] : [GRAMS_UNIT, servingsOf(recipe)];
 }
 
 /** A share of the whole recipe, as the API works it out: its values per serving and per 100 g are rounded */
@@ -88,20 +95,25 @@ export function recipeValues({ totals, servings, cookedGrams }: Recipe, unit: Am
 
 /** One tap adds one serving (draft — Ivan to confirm). `refused` when that is more than an entry can hold */
 export function usualRecipeAmount(recipe: Recipe) {
-  const [unit] = recipeUnits(recipe);
+  const unit = servingsOf(recipe);
   const values = recipeValues(recipe, unit, 1);
   const refused = typeof readAmount(unit, '1') === 'string' || !!tooMuch(values);
-  return { amount: 1, text: `Recipe · ${recipeServingsText(1)}`, kcal: values.kcal, refused };
+  return { amount: 1, text: `Recipe, ${recipeServingsText(1)}`, kcal: values.kcal, refused };
 }
 
-/** The units an entry can be changed in: its own first, and what it has of it now */
-export function entryAmount(entry: LogEntry): { units: AmountUnit[]; amount: number } {
+/** The units an entry can be changed in, its own among them, and what it has of it now */
+export function entryAmount(entry: LogEntry): { units: AmountUnit[]; unit: AmountUnit; amount: number } {
   const { serving, recipe, grams } = entry;
-  if (serving) return { units: [servingUnit({ id: 'serving', ...serving })], amount: serving.count };
-  if (!recipe) return { units: [GRAMS_UNIT], amount: grams! };
+  if (serving) {
+    const unit = servingUnit({ id: 'serving', ...serving });
+    return { units: [unit], unit, amount: serving.count };
+  }
+  if (!recipe) return { units: [GRAMS_UNIT], unit: GRAMS_UNIT, amount: grams! };
   const units = recipeUnits(recipe);
   const { servingCount } = recipe;
-  return servingCount === null ? { units: units.reverse(), amount: grams! } : { units, amount: servingCount };
+  return servingCount === null
+    ? { units, unit: GRAMS_UNIT, amount: grams! }
+    : { units, unit: units[units.length - 1], amount: servingCount };
 }
 
 /** Rounded as the API does */

@@ -8,7 +8,7 @@ import { FoodLogService, LoggedDay } from '../../core/food-log.service';
 import { PREFERENCES, PreferencesLike } from '../../core/native';
 import { pageDriver } from '../../shared/page.testing';
 import { LogPage } from './log.page';
-import { fakeDay, fakeEntry, logProviders, NO_CONTENT, SERVER_ERROR } from './log.testing';
+import { fakeDay, fakeEntry, goalRequests, logProviders, NO_CONTENT, SERVER_ERROR } from './log.testing';
 
 describe('The last loaded day, kept on the phone', () => {
   const TODAY = '2026-12-25';
@@ -68,6 +68,8 @@ describe('The last loaded day, kept on the phone', () => {
   afterEach(() => {
     jasmine.clock().uninstall();
     clearStoredSession();
+    // Asked for with every day
+    goalRequests(http);
     http.verify();
   });
 
@@ -186,6 +188,7 @@ describe('The last loaded day, kept on the phone', () => {
       await open('u1', storage);
       await noConnection();
       expect(failure()).toContain("This couldn't be loaded.");
+      goalRequests(http);
       http.verify();
     }
     expect(onPhone.size).toBe(0);

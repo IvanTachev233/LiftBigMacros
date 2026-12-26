@@ -11,7 +11,7 @@ import { Food } from '../../core/foods.service';
 import { Recipe, SaveRecipe } from '../../core/recipes.service';
 import { BAR, OATS, foodFrom } from '../library/food.testing';
 import { recipeFrom } from '../library/recipe.testing';
-import { fakeDay, fakeRecipeEntry } from './log.testing';
+import { fakeDay, NO_GOAL, fakeRecipeEntry } from './log.testing';
 
 @Component({ template: '<ion-app><ion-router-outlet></ion-router-outlet></ion-app>', imports: [IonicModule] })
 class HostComponent {}
@@ -52,6 +52,7 @@ describe('A new recipe', () => {
       const { url: to, method, body } = req.request;
       if (req.cancelled) continue;
       if (method === 'POST') req.flush(post(to, body) as object);
+      else if (to.startsWith('/api/goals/')) req.flush(NO_GOAL);
       else if (to.startsWith('/api/days/')) req.flush(fakeDay([], { date: to.slice('/api/days/'.length) }));
       else if (to === '/api/foods') req.flush(own);
       else if (to === '/api/recipes') req.flush(recipes);
@@ -104,8 +105,8 @@ describe('A new recipe', () => {
   it('is made in Library, with a food made on the way, and is in the add flow at once', async () => {
     await until('Library', () => names('app-library').length);
     el('app-library ion-segment')!.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'recipes' } }));
-    await until('the recipes', () => el('app-library .empty-note'));
-    el('app-library app-large-title ion-button')!.click();
+    await until('the recipes', () => el('app-library .empty-state'));
+    el('app-library .empty-state .new-item')!.click();
     await until('the editor', () => el('app-recipe-editor .add-ingredient'));
     expect(url()).toBe('/library/recipes/new');
     type('app-recipe-editor ion-input[name="name"]', 'Muesli');
@@ -114,6 +115,7 @@ describe('A new recipe', () => {
     el('app-recipe-editor .add-ingredient')!.click();
     await until('the foods to pick from', () => names('app-food-picker').length);
     el('app-food-picker .row-button')!.click();
+    el('app-food-picker .done')!.click();
     await until('the first ingredient', () => el('app-recipe-editor ion-input[name="grams-0"]') && !el('ion-modal'));
     type('app-recipe-editor ion-input[name="grams-0"]', '100');
 

@@ -6,10 +6,11 @@ import { AuthService } from './auth.service';
 import { isUnreachable } from './connection.service';
 import { LastDayService } from './last-day.service';
 import { localDay } from './local-date';
+import { NutrientName, WithNutrients } from './nutrients';
 import { PartialValues, Values, sumOf } from './nutrition';
 
 /** An entry as the API answers it */
-export interface LogEntry extends PartialValues {
+export interface LogEntry extends PartialValues, WithNutrients {
   id: string;
   date: string;
   /** HH:MM */
@@ -22,6 +23,8 @@ export interface LogEntry extends PartialValues {
   recipeId: string | null;
   /** The recipe as it was when it was logged; servingCount is null when it was weighed */
   recipe: { servings: number; cookedGrams: number | null; servingCount: number | null } | null;
+  /** Of a recipe: the nutrients that are "at least" */
+  incompleteNutrients?: NutrientName[];
 }
 
 export interface LoggedDay {
@@ -199,8 +202,8 @@ export class FoodLogService {
     );
   }
 
-  markPartlyLogged(partlyLogged: boolean): Observable<unknown> {
-    const date = this.date();
+  /** The shown day, or another */
+  markPartlyLogged(partlyLogged: boolean, date = this.date()): Observable<unknown> {
     return this.request(this.http.put(`${this.dayUrl(date)}/partly-logged`, { partlyLogged }), (log) =>
       change(log, { date, make: (day) => ({ ...day, partlyLogged }) }),
     );

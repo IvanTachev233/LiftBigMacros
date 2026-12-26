@@ -90,9 +90,10 @@ describe('Weekly check-in (e2e)', () => {
   const hadGoal = async (goal: Partial<typeof LOSE> = {}, owner = user) => {
     const saved = { ...LOSE, ...goal };
     await dataSource.query(
-      `INSERT INTO "goal" ("userId", "startsOn", "kind", "targetWeightKg",
-         "speedKgPerWeek", "macroStyle", "proteinGPerKg", "fatPercent")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO "goal" ("userId", "startsOn", "since", "kind",
+         "targetWeightKg", "speedKgPerWeek", "macroStyle", "proteinGPerKg",
+         "fatPercent")
+       VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8)`,
       [
         owner.id,
         LONG_AGO,
@@ -262,7 +263,7 @@ describe('Weekly check-in (e2e)', () => {
     });
 
     it('accepting writes the targets from that day on', async () => {
-      const goal = { startsOn: LONG_AGO, ...LOSE };
+      const goal = { startsOn: LONG_AGO, since: LONG_AGO, ...LOSE };
       const now = {
         goal,
         targets: { startsOn: TODAY, ...LOSE_TARGETS },
@@ -474,8 +475,9 @@ describe('Weekly check-in (e2e)', () => {
     });
     const maintain = {
       startsOn: TODAY,
+      since: TODAY,
       kind: 'MAINTAIN',
-      targetWeightKg: null,
+      targetWeightKg: 80,
       speedKgPerWeek: null,
       ...own,
     };
@@ -498,7 +500,7 @@ describe('Weekly check-in (e2e)', () => {
     await accept(TO_MAINTAIN).expect(200);
 
     expect(await goalOn(TODAY)).toMatchObject({
-      goal: { startsOn: TODAY, kind: 'MAINTAIN', targetWeightKg: null },
+      goal: { startsOn: TODAY, kind: 'MAINTAIN', targetWeightKg: 80 },
       targets: { startsOn: TODAY, kcal: 2750 },
     });
     expect(await rowsOf('goal')).toHaveLength(2);

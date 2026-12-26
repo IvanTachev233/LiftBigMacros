@@ -53,7 +53,7 @@ export class VerifyEmailPage implements OnInit, OnDestroy {
     this.start();
     this.authService.verifyEmail(this.email, this.code()).subscribe({
       next: async () => {
-        await this.authService.openLog();
+        await this.authService.openDashboard();
         const toast = await this.toastController.create({
           message: 'Welcome to LiftBig Macros!',
           duration: 3000,

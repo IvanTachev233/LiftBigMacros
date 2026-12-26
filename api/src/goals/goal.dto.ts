@@ -1,4 +1,4 @@
-import { IsEnum, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, ValidateIf } from 'class-validator';
 import { IsCalendarDate, IsTodaySomewhere } from '../common/calendar-date';
 import { IsBetween } from '../common/is-between';
 import { IsDecimal } from '../common/is-decimal';
@@ -30,6 +30,14 @@ const IfWeightChanges = () =>
   ValidateIf(
     ({ kind }: SaveGoalDto) => kind === GoalKind.GAIN || kind === GoalKind.LOSE,
   );
+// The weight to stay at can be left out when maintaining
+const IfTargetWeight = () =>
+  ValidateIf(
+    ({ kind, targetWeightKg }: SaveGoalDto) =>
+      kind === GoalKind.GAIN ||
+      kind === GoalKind.LOSE ||
+      (kind === GoalKind.MAINTAIN && (targetWeightKg ?? null) !== null),
+  );
 const IfCustom = () =>
   ValidateIf(({ macroStyle }: SaveGoalDto) => macroStyle === MacroStyle.CUSTOM);
 
@@ -41,7 +49,7 @@ export class SaveGoalDto {
   @IsEnum(GoalKind, { message: 'A goal is to gain, lose or maintain weight' })
   kind!: GoalKind;
 
-  @IfWeightChanges()
+  @IfTargetWeight()
   @IsDecimal(
     KG_PLACES,
     'A target weight is a number with at most one decimal place',
@@ -86,4 +94,12 @@ export class SaveGoalDto {
   @IsDecimal(0, 'Fat is a whole percentage of calories')
   @IsBetween(0, 100, 'Fat is between 0 and 100% of calories')
   fatPercent?: number | null;
+
+  /**
+   * Changes the goal that holds, which goes on, in place of setting a new one.
+   * One of another kind is always new (draft — Ivan to confirm).
+   */
+  @IsOptional()
+  @IsBoolean({ message: 'Whether a goal is edited is true or false' })
+  edited?: boolean;
 }

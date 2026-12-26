@@ -1,0 +1,109 @@
+.calendar {
+  margin-top: 4px;
+  padding: 6px 12px 16px;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--fs-button);
+    font-weight: 600;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 20px;
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekdays,
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  justify-items: center;
+}
+
+.weekdays span {
+  margin: 4px 0 8px;
+  font-size: var(--fs-axis);
+  color: var(--text-2);
+}
+
+.month li {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: var(--fs-note);
+
+  span {
+    color: inherit;
+  }
+
+  &.later {
+    color: var(--placeholder);
+  }
+}
+
+.done,
+.half,
+.missed {
+  box-sizing: border-box;
+  border: 1.5px solid var(--text);
+}
+
+.done {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.half {
+  background: linear-gradient(135deg, transparent 50%, var(--chip-line) 50%);
+}
+
+.missed {
+  border-color: var(--chip-line);
+}
+
+.marks {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 14px;
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  span {
+    width: 15px;
+    height: 15px;
+    border-radius: 5px;
+  }
+}

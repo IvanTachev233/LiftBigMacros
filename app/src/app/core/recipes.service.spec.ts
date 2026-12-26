@@ -99,6 +99,16 @@ describe('RecipesService', () => {
     });
   }
 
+  it('hides a recipe until Undo, also when the list is loaded again', () => {
+    load(curry, stew);
+    recipes.hide('1');
+    expect(recipes.recipes()).toEqual([stew]);
+    load(curry, stew);
+    expect(recipes.recipes()).toEqual([stew]);
+    recipes.restore('1');
+    expect(recipes.recipes()).toEqual([curry, stew]);
+  });
+
   it('does not lose a save or a delete to an older answer', () => {
     send(recipes.load());
     const list = http.expectOne({ method: 'GET', url });

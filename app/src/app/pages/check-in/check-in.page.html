@@ -1,0 +1,98 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      @if (step() === 1) {
+        <ion-back-button defaultHref="/dashboard" text="" aria-label="Back"></ion-back-button>
+      } @else {
+        <ion-button class="icon-button previous" fill="clear" color="dark" aria-label="Back" (click)="previous()">
+          <ion-icon name="back" slot="icon-only" aria-hidden="true"></ion-icon>
+        </ion-button>
+      }
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">Weekly check-in</ion-title>
+  </ion-toolbar>
+  @if (checkIn()) {
+    <div class="steps" aria-hidden="true"><span [style.width.%]="(step() / lastStep) * 100"></span></div>
+  }
+</ion-header>
+
+@if (ready() && checkIn(); as checkIn) {
+  <ion-content class="screen-pushed">
+    <section
+      class="step"
+      tabindex="-1"
+      role="group"
+      [attr.aria-label]="'Step ' + step() + ' of ' + lastStep"
+      [attr.inert]="saving() ? '' : null"
+    >
+      @switch (step()) {
+        @case (1) {
+          <app-week-step
+            [checkIn]="checkIn"
+            [intake]="nutrition.intake()!"
+            [marking]="marking()"
+            (mark)="mark($event.date, $event.partlyLogged)"
+          />
+        }
+        @case (2) {
+          <app-progress-step [checkIn]="checkIn" [weekAgoKcal]="weekAgoKcal()" />
+        }
+        @case (3) {
+          <app-targets-step
+            [checkIn]="checkIn"
+            [dayGoal]="dayGoal()"
+            [goal]="goal()"
+            [trend]="weighIns.trend()!"
+            [burnedMoreKcal]="burnedMoreKcal()"
+          />
+        }
+      }
+    </section>
+  </ion-content>
+
+  <ion-footer class="action-bar stacked ion-no-border">
+    @if (failed()) {
+      <p class="field-error" role="alert">{{ failed() }}</p>
+    }
+    @if (step() < lastStep) {
+      <ion-button class="btn-primary next" expand="block" [disabled]="!!marking()" (click)="next()">Next</ion-button>
+    } @else if (checkIn.suggestion; as suggestion) {
+      <ion-button class="btn-primary accept" expand="block" [disabled]="saving()" (click)="accept(checkIn, suggestion)">
+        @if (saving()) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        {{ reached() ? 'Maintain my weight' : unchanged() ? 'Done' : 'Accept' }}
+      </ion-button>
+      @if (!unchanged()) {
+        <ion-button
+          class="btn-secondary keep"
+          expand="block"
+          [disabled]="saving()"
+          (click)="decline(checkIn, { newGoal: reached() })"
+        >
+          {{ reached() ? 'Choose another goal' : 'Keep current targets' }}
+        </ion-button>
+      }
+    } @else {
+      <ion-button class="btn-primary finish" expand="block" [disabled]="saving()" (click)="decline(checkIn)">
+        @if (saving()) {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        Done
+      </ion-button>
+    }
+  </ion-footer>
+} @else {
+  <ion-content class="screen-pushed">
+    @if (!error() && checkIns.waiting() === null) {
+      <!-- (wording: draft — Ivan to confirm) -->
+      <div class="empty-state none-waits">
+        <ion-icon name="calendar-check" aria-hidden="true"></ion-icon>
+        <h2>No check-in is waiting</h2>
+        <p>The next one comes on {{ nextDay() }}, when this week is over.</p>
+      </div>
+    } @else {
+      <app-load-state [error]="error()" [loading]="true" what="your check-in" (retry)="load()" />
+    }
+  </ion-content>
+}

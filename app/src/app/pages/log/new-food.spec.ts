@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { Food } from '../../core/foods.service';
 import { BAR, OATS, foodFrom } from '../library/food.testing';
-import { fakeDay } from './log.testing';
+import { fakeDay, NO_GOAL } from './log.testing';
 
 @Component({ template: '<ion-app><ion-router-outlet></ion-router-outlet></ion-app>', imports: [IonicModule] })
 class HostComponent {}
@@ -31,7 +31,8 @@ describe('A new food from the add flow', () => {
       if (method === 'POST') {
         own = [foodFrom('new', body), ...own];
         req.flush(own[0]);
-      } else if (url.startsWith('/api/days/')) req.flush(fakeDay([], { date: url.slice('/api/days/'.length) }));
+      } else if (url.startsWith('/api/goals/')) req.flush(NO_GOAL);
+      else if (url.startsWith('/api/days/')) req.flush(fakeDay([], { date: url.slice('/api/days/'.length) }));
       else req.flush(url === '/api/foods' ? own : [own[own.length - 1]]);
     }
   };
@@ -117,8 +118,8 @@ describe('A new food from the add flow', () => {
 
   it('stays away when the user went elsewhere', async () => {
     await openEditor();
-    await TestBed.inject(Router).navigateByUrl('/trends');
-    await until('Trends', () => el('app-trends'));
+    await TestBed.inject(Router).navigateByUrl('/nutrition');
+    await until('Nutrition', () => el('app-nutrition'));
     await TestBed.inject(Router).navigateByUrl('/log');
     await until('the Log tab', () => !el('app-log')!.classList.contains('ion-page-hidden'));
     await new Promise((resolve) => setTimeout(resolve, 100));

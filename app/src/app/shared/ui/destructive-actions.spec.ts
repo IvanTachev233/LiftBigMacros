@@ -40,7 +40,7 @@ describe('SwipeDeleteRowComponent', () => {
     expect(option.classList).toContain('swipe-delete');
     expect(option.expandable).toBeTrue();
     expect(option.getAttribute('aria-label')).toBe('Delete Oats');
-    expect(option.querySelector('ion-icon')!.getAttribute('name')).toBe('trash-outline');
+    expect(option.querySelector('ion-icon')).toBeNull();
     expect(option.textContent!.trim()).toBe('Delete');
     expect(el('ion-item-options')!.getAttribute('side')).toBe('end');
   });

@@ -226,18 +226,17 @@ function reached(
   { kind, targetWeightKg }: CheckInGoal,
   trendWeightKg: number,
 ): boolean {
-  if (targetWeightKg === null) return false;
+  if (kind === GoalKind.MAINTAIN || targetWeightKg === null) return false;
   const shownKg = roundTo(trendWeightKg, KG_PLACES);
   return kind === GoalKind.GAIN
     ? shownKg >= targetWeightKg
     : shownKg <= targetWeightKg;
 }
 
-/** The same goal without a change of weight; the macro style stays */
+/** The same goal without a change of weight; the target weight and the macro style stay */
 export const maintaining = <Goal extends CheckInGoal>(goal: Goal): Goal => ({
   ...goal,
   kind: GoalKind.MAINTAIN,
-  targetWeightKg: null,
   speedKgPerWeek: null,
 });
 

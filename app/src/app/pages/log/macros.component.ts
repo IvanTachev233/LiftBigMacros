@@ -26,7 +26,7 @@ import { shown } from './amount';
     }
 
     span {
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
     }
   `,

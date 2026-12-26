@@ -334,6 +334,16 @@ describe('checkInOf', () => {
       expect(at(kind, targetWeightKg).suggestion).toMatchObject({ kind });
     });
 
+    it('proposes no change of goal while maintaining at a target weight', () => {
+      const goals = [
+        { ...LOSE, kind: GoalKind.MAINTAIN, speedKgPerWeek: null },
+      ];
+      expect(checkInOf(facts({ goals })).suggestion).toMatchObject({
+        kind: GoalKind.MAINTAIN,
+        targets: { kcal: 2750 },
+      });
+    });
+
     it('goes by the trend weight as it is shown', () => {
       const rows = estimates(() => ({ trendWeightKg: 75.04 }));
       expect(checkInOf(facts({ estimates: rows })).suggestion).toMatchObject({

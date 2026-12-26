@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { IonicModule } from '@ionic/angular';
 import { defineCustomElements } from '@ionic/core/loader';
 import { LargeTitleComponent } from './large-title.component';
@@ -117,6 +118,23 @@ describe('TabHeaderComponent and LargeTitleComponent', () => {
     scrollEl.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
     expect(header().classList).not.toContain('is-collapsed');
+  });
+
+  it('follows its own page also before Ionic has made it one, inside the page of the tabs', async () => {
+    createWithScroller();
+    const page = el().querySelector('.ion-page')!;
+    page.classList.remove('ion-page');
+    // The page around the tabs, in which another tab comes first
+    const tabs = document.createElement('div');
+    tabs.className = 'ion-page';
+    const other = document.createElement('ion-content');
+    const askOther = jasmine.createSpy('getScrollElement').and.resolveTo(document.createElement('div'));
+    Object.defineProperty(other, 'getScrollElement', { value: askOther });
+    el().replaceChildren(tabs);
+    tabs.append(other, page);
+    const header = fixture.debugElement.query(By.directive(TabHeaderComponent)).componentInstance as TabHeaderComponent;
+    await header.ngAfterViewInit();
+    expect(askOther).not.toHaveBeenCalled();
   });
 
   // Spec § LB-37: Ionic pads the first toolbar of every ion-header for the

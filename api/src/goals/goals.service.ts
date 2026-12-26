@@ -7,7 +7,7 @@ import {
   ExpenditureService,
   MissingForEstimate,
 } from '../expenditure-series/expenditure.service';
-import type { CalendarDate } from '../expenditure/day';
+import { addDays, type CalendarDate } from '../expenditure/day';
 import type { Sex } from '../expenditure/starting-expenditure';
 import { DailyTarget } from './daily-target.entity';
 import type { SaveGoalDto } from './goal.dto';
@@ -32,6 +32,12 @@ export interface DayGoalView {
   targets: TargetsView | null;
 }
 
+/** A goal from the day it was set, with the figures it has now or had last */
+export interface SetGoalView extends Omit<GoalView, 'startsOn'> {
+  /** The day before the next was set; `null` for the one that holds */
+  endsOn: string | null;
+}
+
 export interface NewGoalView {
   goal: GoalView;
   targets: TargetsView;
@@ -46,6 +52,20 @@ export class GoalsService {
     private readonly dataSource: DataSource,
     private readonly expenditure: ExpenditureService,
   ) {}
+
+  /** Every goal the user has set, the newest first; an edited one comes once */
+  async all(userId: string): Promise<SetGoalView[]> {
+    const goals = await this.dataSource.manager.find(Goal, {
+      where: { userId },
+      order: { startsOn: 'DESC' },
+    });
+    // The newest row of each
+    const set = goals.filter((goal, i) => goal.since !== goals[i - 1]?.since);
+    return set.map((goal, i) => ({
+      ...setGoalView(goal),
+      endsOn: i === 0 ? null : addDays(set[i - 1].since, -1),
+    }));
+  }
 
   /** The goal and the targets of a day: the last to start by then */
   async on(userId: string, date: CalendarDate): Promise<DayGoalView> {
@@ -71,6 +91,7 @@ export class GoalsService {
     dto: SaveGoalDto,
   ): Promise<NewGoalView> {
     const goal = toGoal(date, dto);
+    goal.since = await sinceOf(this.dataSource.manager, userId, date, dto);
     const basis = await this.basisOn(userId, date);
     const targets = targetsFor(goal, basis);
     // Not a cap on the speed: there is no such target
@@ -103,6 +124,8 @@ export class GoalsService {
     const acceptedLines = view.warnings.map(({ line }) => line);
     await this.dataSource.transaction(async (manager) => {
       await lockGoals(manager, userId);
+      // Another goal may have been saved since
+      view.goal.since = await sinceOf(manager, userId, date, dto);
       await manager.upsert(Goal, { userId, ...view.goal, acceptedLines }, [
         'userId',
         'startsOn',
@@ -155,6 +178,21 @@ export async function lockGoals(
   });
 }
 
+/** The day a goal was set: today, or when it changes the one that holds, that one's */
+async function sinceOf(
+  manager: EntityManager,
+  userId: string,
+  date: CalendarDate,
+  { kind, edited }: SaveGoalDto,
+): Promise<CalendarDate> {
+  if (!edited) return date;
+  const held = await manager.findOne(Goal, {
+    where: { userId, startsOn: LessThanOrEqual(date) },
+    order: { startsOn: 'DESC' },
+  });
+  return held?.kind === kind ? held.since : date;
+}
+
 // (draft — Ivan to confirm)
 const MISSING_MESSAGE: Record<MissingForEstimate, string> = {
   [MissingForEstimate.BODY_DATA]: 'Targets need your body data first',
@@ -175,8 +213,9 @@ function toGoal(startsOn: CalendarDate, dto: SaveGoalDto): GoalView {
   const custom = dto.macroStyle === MacroStyle.CUSTOM;
   return {
     startsOn,
+    since: startsOn,
     kind: dto.kind,
-    targetWeightKg: maintains ? null : (dto.targetWeightKg ?? null),
+    targetWeightKg: dto.targetWeightKg ?? null,
     speedKgPerWeek: maintains ? null : (dto.speedKgPerWeek ?? null),
     macroStyle: dto.macroStyle,
     proteinGPerKg: custom ? (dto.proteinGPerKg ?? null) : null,
@@ -184,16 +223,21 @@ function toGoal(startsOn: CalendarDate, dto: SaveGoalDto): GoalView {
   };
 }
 
-const goalView = ({
-  startsOn,
+const goalView = (goal: Goal): GoalView => ({
+  startsOn: goal.startsOn,
+  ...setGoalView(goal),
+});
+
+const setGoalView = ({
+  since,
   kind,
   targetWeightKg,
   speedKgPerWeek,
   macroStyle,
   proteinGPerKg,
   fatPercent,
-}: Goal): GoalView => ({
-  startsOn,
+}: Goal): Omit<GoalView, 'startsOn'> => ({
+  since,
   kind,
   targetWeightKg,
   speedKgPerWeek,

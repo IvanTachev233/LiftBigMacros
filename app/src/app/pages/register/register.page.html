@@ -73,11 +73,22 @@
           labelPlacement="stacked"
           name="confirmPassword"
           autocomplete="new-password"
-          [type]="showPassword ? 'text' : 'password'"
+          [type]="showConfirm ? 'text' : 'password'"
           [(ngModel)]="form.confirmPassword"
           placeholder="Repeat your password"
           required
-        ></ion-input>
+        >
+          <button
+            slot="end"
+            type="button"
+            class="password-toggle"
+            [attr.aria-pressed]="showConfirm"
+            [attr.aria-label]="(showConfirm ? 'Hide' : 'Show') + ' repeated password'"
+            (click)="showConfirm = !showConfirm"
+          >
+            <ion-icon [name]="showConfirm ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+          </button>
+        </ion-input>
 
         @if (passwordProblem || error) {
           <p class="field-error" role="alert">{{ passwordProblem || error }}</p>

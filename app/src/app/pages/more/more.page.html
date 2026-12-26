@@ -1,0 +1,21 @@
+<app-tab-header title="More" />
+
+<ion-content class="screen-tab" [fullscreen]="true">
+  <app-large-title title="More" />
+  <p class="email">{{ user()?.email }}</p>
+
+  @for (group of groups; track group.name) {
+    <section [attr.aria-label]="group.name">
+      <h2 class="eyebrow">{{ group.name }}</h2>
+      <div class="settings-group">
+        @for (row of group.rows; track row.link) {
+          <a class="setting-row" [routerLink]="row.link" [state]="row.state">
+            <ion-icon [name]="row.icon" aria-hidden="true"></ion-icon>
+            <span class="setting-label">{{ row.label }}</span>
+            <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</ion-content>

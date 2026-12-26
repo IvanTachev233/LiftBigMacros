@@ -9,27 +9,32 @@ export const STATE_NAMES: Record<EstimateState, string> = {
   CONFIDENT: 'Confident',
 };
 
-/** What each state means for the user; the numbers are those of docs/spec.md, "Expenditure" */
+/** What each state means for the user (Ivan's design, 2026-12-26) */
 export const STATE_MEANINGS: Record<EstimateState, string> = {
-  ON_PAUSE:
-    'The estimate waits for more data. It moves again with food logged on at least 4 of the last 7 days and 2 weigh-ins in the last 14.',
-  UPDATING: 'The estimate moves with what you log, and its range is still wide.',
-  CONFIDENT: 'The range is narrow enough to set calories by.',
+  ON_PAUSE: 'Too little was logged this week. The figure stays as it is until you log again.',
+  UPDATING: 'New logs are changing the estimate. It settles after about a week of logging.',
+  CONFIDENT: 'There is enough food and weight logged to trust this figure.',
 };
 
 /** What the estimate can't start without, short enough for a card */
 export const MISSING_SHORT: Record<MissingForEstimate, string> = {
-  WEIGH_IN: 'Starts with your first weigh-in',
-  BODY_DATA: 'Needs your body data, in Profile',
+  WEIGH_IN: 'Add a weigh-in',
+  BODY_DATA: 'Needs your body data',
 };
 
 export const MISSING_LONG: Record<MissingForEstimate, string> = {
   WEIGH_IN: 'The estimate starts with your first weigh-in.',
-  BODY_DATA: 'The estimate needs your body data. Enter it in Profile.',
+  BODY_DATA: 'The estimate needs your body data. Enter it in More.',
 };
 
 /** "2,560": whole numbers, as calories are everywhere */
 export const kcalText = (kcal: number) => formatNumber(kcal, 'en-US', '1.0-0');
+
+/** "+180", "−202" or "0" */
+export function signedKcal(kcal: number): string {
+  const whole = Math.round(kcal);
+  return whole === 0 ? '0' : `${whole < 0 ? '−' : '+'}${kcalText(Math.abs(whole))}`;
+}
 
 /** "2,350 – 2,790" */
 export const rangeText = ({ lowKcal, highKcal }: ExpenditureDay) => `${kcalText(lowKcal)} – ${kcalText(highKcal)}`;

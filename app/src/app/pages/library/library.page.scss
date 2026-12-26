@@ -5,44 +5,65 @@ ion-button[slot='end'].btn-text {
   margin-inline-end: -16px;
 }
 
-.search-field,
+.search-field {
+  margin: 12px 0;
+}
+
 .load-error {
   margin-bottom: 16px;
 }
 
 .food-list {
   overflow: hidden;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
 .food-row {
   --background: var(--surface);
-  --padding-start: 16px;
-  --inner-padding-end: 16px;
-  --min-height: 62px;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+  --min-height: 66px;
 }
 
 .food-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
   padding: 10px 0;
 }
 
 .food-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: calc(20 / 15);
   overflow-wrap: anywhere;
 }
 
 .food-values {
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 9px;
+  font-size: var(--fs-caption);
   color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  // global.scss gives every span the colour of text
+  > span {
+    color: inherit;
+  }
 
   .num {
-    font-size: 16px;
+    font-size: var(--fs-body);
     font-weight: 600;
+    color: var(--text);
   }
+}
+
+.empty-note {
+  margin: 32px 0 0;
+  text-align: center;
 }

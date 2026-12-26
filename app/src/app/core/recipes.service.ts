@@ -4,6 +4,7 @@ import { EMPTY, Observable, catchError, filter, of, tap, throwError } from 'rxjs
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { byName } from './foods.service';
+import { NutrientName, WithNutrients } from './nutrients';
 import { Values } from './nutrition';
 
 /** A food of a recipe with its weight, and what that comes to */
@@ -25,10 +26,12 @@ export interface Recipe {
   cookedGrams: number | null;
   ingredients: Ingredient[];
   /** Of the whole recipe. An amount is worked out from these */
-  totals: Values;
+  totals: Values & WithNutrients;
   /** These two are rounded, so only for showing */
-  perServing: Values;
-  per100g: Values | null;
+  perServing: Values & WithNutrients;
+  per100g: (Values & WithNutrients) | null;
+  /** Those an ingredient has no value for, so that their sums are "at least" */
+  incompleteNutrients?: NutrientName[];
 }
 
 /** A food, or an ingredient the recipe already has, for one whose food is gone */
@@ -50,6 +53,8 @@ interface Change {
 
 interface UserRecipes {
   loaded: WritableSignal<Recipe[] | null>;
+  /** Deleted, but with Undo still offered */
+  hidden: WritableSignal<ReadonlySet<string>>;
   /** Every change so far, for answers to requests older than it */
   changes: Change[];
 }
@@ -71,10 +76,13 @@ export class RecipesService {
   /** New and empty for each user */
   private own = computed<UserRecipes>(() => {
     this.userId();
-    return { loaded: signal(null), changes: [] };
+    return { loaded: signal(null), hidden: signal(new Set()), changes: [] };
   });
 
-  readonly recipes = computed(() => this.own().loaded());
+  readonly recipes = computed(() => {
+    const { loaded, hidden } = this.own();
+    return loaded()?.filter(({ id }) => !hidden().has(id)) ?? null;
+  });
 
   load(): Observable<unknown> {
     return this.request(this.http.get<Recipe[]>(this.url), (own, recipes, changes) =>
@@ -88,6 +96,15 @@ export class RecipesService {
       ? this.http.put<Recipe>(`${this.url}/${id}`, recipe)
       : this.http.post<Recipe>(this.url, recipe);
     return this.request(saved, (own, answer) => change(own, { id: answer.id, recipe: answer }));
+  }
+
+  /** Takes it off the list until it is deleted, or put back by Undo */
+  hide(id: string) {
+    this.own().hidden.update((hidden) => new Set(hidden).add(id));
+  }
+
+  restore(id: string) {
+    this.own().hidden.update((hidden) => new Set([...hidden].filter((other) => other !== id)));
   }
 
   delete(id: string): Observable<unknown> {

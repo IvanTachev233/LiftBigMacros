@@ -7,23 +7,23 @@
       }
     </div>
     <button type="button" class="sheet-close" aria-label="Close" (click)="close()">
-      <span class="close-circle">
-        <ion-icon name="close" aria-hidden="true"></ion-icon>
-      </span>
+      <ion-icon name="close" aria-hidden="true"></ion-icon>
     </button>
   </header>
 
   <ng-content />
 
-  <ion-button
-    class="btn-primary"
-    expand="block"
-    [disabled]="primaryDisabled()"
-    (click)="primary.emit()"
-  >
-    @if (saving()) {
-      <ion-spinner name="crescent" slot="start"></ion-spinner>
-    }
-    {{ primaryLabel() }}
-  </ion-button>
+  @if (primaryLabel()) {
+    <ion-button
+      class="btn-primary"
+      expand="block"
+      [disabled]="primaryDisabled()"
+      (click)="primary.emit()"
+    >
+      @if (saving()) {
+        <ion-spinner name="crescent" slot="start"></ion-spinner>
+      }
+      {{ primaryLabel() }}
+    </ion-button>
+  }
 </div>

@@ -1,0 +1,49 @@
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/dashboard" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">{{ food ? 'Food logging' : 'Weigh-ins' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  <app-load-state [error]="error()" [loading]="loading()" what="your days" (retry)="load()" />
+  @if (view(); as view) {
+    <app-chart-figures [figures]="view.figures" [dates]="view.week" />
+
+    <section class="surface-card calendar" [attr.aria-label]="view.month">
+      <header>
+        <button type="button" class="previous" aria-label="Previous month" [disabled]="!view.hasPrevious" (click)="move(-1)">
+          <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+        </button>
+        <h2 aria-live="polite">{{ view.month }}</h2>
+        <button type="button" class="next" aria-label="Next month" [disabled]="!view.hasNext" (click)="move(1)">
+          <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
+      </header>
+      <div class="weekdays" aria-hidden="true">
+        @for (weekday of weekdays; track $index) {
+          <span>{{ weekday }}</span>
+        }
+      </div>
+      <ul class="month">
+        @for (day of view.days; track day.date) {
+          <li [class]="day.look" [style.grid-column-start]="$first ? view.lead + 1 : null">
+            <span aria-hidden="true">{{ day.day }}</span>
+            <span class="visually-hidden">{{ day.label }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <ul class="marks">
+      <li><span class="done" aria-hidden="true"></span>Logged</li>
+      @if (food) {
+        <li><span class="half" aria-hidden="true"></span>Partly logged</li>
+      }
+      <li><span class="missed" aria-hidden="true"></span>Not logged</li>
+    </ul>
+    <app-detail-rows heading="Details" [rows]="view.rows" />
+  }
+</ion-content>

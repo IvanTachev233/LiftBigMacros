@@ -1,19 +1,52 @@
-// Shared component styles from the design handoff (Foundations). Loaded by
+// Shared component styles, by the design handover (ADR 0009). Loaded by
 // global.scss after Ionic's CSS and before the utility classes. Buttons,
-// fields, chips and cards are opt-in classes; ion-segment and ion-card are
-// styled everywhere.
+// fields, chips and cards are opt-in classes; ion-segment is styled everywhere.
 
 /* ---------------------------------------------------------------------------
  * Type scale
  * ------------------------------------------------------------------------- */
 
+// Figures of equal width, also where a `font` shorthand has reset them
 .num {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
+// A figure in front of its unit
+.with-unit {
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+  color: var(--text-2);
+
+  .num {
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.swatch,
+.macro-split span {
+  &.protein {
+    background: var(--macro-protein);
+  }
+
+  &.fat {
+    background: var(--macro-fat);
+  }
+
+  &.carbs {
+    background: var(--macro-carbs);
+  }
+}
+
 .title-screen,
-.title-detail,
 .title-card,
 .heading-section {
   margin: 0;
@@ -21,47 +54,37 @@
   color: var(--text);
 }
 
-// Tab root screens
+// Tab pages
 .title-screen {
-  font-size: var(--fs-title-screen);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-// Pushed screens
-.title-detail {
-  font-size: var(--fs-title-detail);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-.title-card {
-  font-size: var(--fs-title-card);
-  line-height: 1.2;
+  font-size: var(--fs-title);
+  line-height: calc(34 / 28);
   letter-spacing: -0.01em;
 }
 
-.heading-section {
-  font-size: 17px;
-  line-height: 1.3;
+// Sheets and setup steps
+.title-card {
+  font-size: var(--fs-question);
+  line-height: calc(28 / 22);
 }
 
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
+.heading-section {
+  font-size: var(--fs-heading);
+  line-height: calc(22 / 17);
+}
 
-  &.accent {
-    color: var(--accent-text);
-  }
+// The heading of a group of rows, as in More
+.eyebrow {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: calc(18 / 13);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
 }
 
 .text-secondary {
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: var(--fs-caption);
+  line-height: calc(18 / 13);
   color: var(--text-2);
 }
 
@@ -73,14 +96,15 @@ ion-button:is(.btn-primary, .btn-secondary, .btn-text) {
   --box-shadow: none;
   --padding-start: 16px;
   --padding-end: 16px;
+  --border-radius: var(--radius-md);
+  height: auto;
   margin: 0;
-  min-height: var(--tap);
   font-family: var(--font-ui);
   letter-spacing: 0;
   text-transform: none;
 
   &.ion-focused {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 }
@@ -91,23 +115,27 @@ ion-button.btn-primary {
   --background-activated: var(--ion-color-primary-shade);
   --background-hover: var(--ion-color-primary-tint);
   --color: var(--on-accent);
-  --border-radius: var(--radius-md);
-  height: 52px;
-  font-size: 16px;
+  min-height: 52px;
+  font-size: var(--fs-button);
   font-weight: 600;
+
+  // In a colour of its own instead of faded
+  &.button-disabled {
+    --background: var(--accent-off);
+    opacity: 1;
+  }
 }
 
 ion-button.btn-secondary {
   --background: var(--surface-2);
-  --background-activated: var(--line-strong);
-  --background-hover: var(--line-strong);
+  --background-activated: var(--track);
+  --background-hover: var(--track);
   --color: var(--text);
-  --border-radius: 12px;
   --border-width: 1px;
   --border-style: solid;
-  --border-color: var(--line-stronger);
-  height: 44px;
-  font-size: 14px;
+  --border-color: var(--field-line);
+  min-height: 52px;
+  font-size: var(--fs-body);
   font-weight: 500;
 }
 
@@ -115,10 +143,10 @@ ion-button.btn-text {
   --background: transparent;
   --background-activated: var(--surface-2);
   --background-hover: var(--surface-2);
-  --color: var(--accent-text);
-  --border-radius: 12px;
-  height: 44px;
-  font-size: 14px;
+  // Not orange: that is for the main action
+  --color: var(--text);
+  min-height: var(--tap);
+  font-size: var(--fs-body);
   font-weight: 500;
 
   &.muted {
@@ -135,50 +163,42 @@ ion-button.btn-text {
  * ------------------------------------------------------------------------- */
 
 ion-segment {
-  --background: var(--segment-track);
+  --background: var(--surface);
   padding: 3px;
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 ion-segment-button {
-  --background-checked: var(--segment-checked);
-  --border-radius: 9px;
+  --background-checked: var(--track);
+  --border-radius: 11px;
   --border-width: 0;
   --indicator-color: transparent;
   --indicator-box-shadow: none;
-  --color: var(--text-3);
+  --color: var(--text-2);
   --color-checked: var(--text);
   --padding-start: 8px;
   --padding-end: 8px;
-  // 38 + the track's 3px padding = a 44px touch target
-  min-height: 38px;
+  position: relative;
+  min-height: 42px;
   margin: 0;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 11px;
+  font-size: var(--fs-note);
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
 
-  &.segment-button-checked {
-    box-shadow: var(--segment-shadow);
+  // 48px touch target around the 42px button
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
   }
 
   // md mode adds 12px above and below the label
   ion-label {
     margin-top: 0;
     margin-bottom: 0;
-  }
-}
-
-// The handoff's light --text-3 is 4.1:1 on the track and 4.4:1 on the page;
-// --text-2 reaches 4.5
-:root[data-theme='light'] {
-  ion-segment-button {
-    --color: var(--text-2);
-  }
-
-  .eyebrow:not(.accent) {
-    color: var(--text-2);
   }
 }
 
@@ -193,7 +213,7 @@ ion-segment-button {
   overflow-x: auto;
   scrollbar-width: none;
   // Room for the chips' enlarged touch area
-  padding: 4px 0;
+  padding: 5px 0;
 }
 
 // Chips that wrap onto more lines instead of scrolling, e.g. in a sheet
@@ -217,21 +237,21 @@ app-chip-group.compact {
 .chip {
   position: relative;
   flex-shrink: 0;
-  height: 36px;
+  min-height: 38px;
   padding: 0 16px;
-  border: 1px solid var(--line-stronger);
+  border: 1px solid var(--chip-line);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-soft);
-  font: 500 14px/1 var(--font-ui);
+  color: var(--text);
+  font: 500 var(--fs-note) / calc(20 / 14) var(--font-ui);
   white-space: nowrap;
   cursor: pointer;
 
-  // 44px touch target around the 36px pill
+  // 48px touch target around the 38px pill
   &::before {
     content: '';
     position: absolute;
-    inset: -5px 0;
+    inset: -6px -1px;
   }
 
   &[aria-checked='true'],
@@ -242,7 +262,7 @@ app-chip-group.compact {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
   }
 }
@@ -260,7 +280,7 @@ ion-input.input-field {
   --highlight-height: 0;
   --border-width: 0;
   min-height: 0;
-  font-size: 16px;
+  font-size: var(--fs-button);
 
   .input-wrapper {
     align-items: stretch;
@@ -268,72 +288,154 @@ ion-input.input-field {
 
   .label-text-wrapper {
     max-width: none;
-    margin-bottom: 8px;
-    transform: none;
-    color: var(--text-soft);
-    font-size: 13px;
-    font-weight: 500;
+    margin-bottom: 6px;
+    // Ionic shrinks the label to 75% and colours it when the field is wrong,
+    // with selectors of more classes than this one
+    transform: none !important;
+    color: var(--text) !important;
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    line-height: calc(18 / 13);
   }
 
   .native-wrapper {
     box-sizing: border-box;
-    height: 52px;
+    min-height: 52px;
     padding: 0 16px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--field-line);
     border-radius: var(--radius-md);
     background: var(--surface-input);
   }
 
+  // The number in the middle, with room at its start for the unit at its end
+  &.centred .native-wrapper {
+    min-height: 56px;
+    padding-inline-start: 40px;
+  }
+
   &.has-focus {
-    // Ionic colours a focused label with the accent fill (2.9:1 in light) using
-    // a five-class selector
+    // Ionic colours a focused label with the accent, using a five-class selector
     .label-text-wrapper {
-      color: var(--text-soft) !important;
+      color: var(--text) !important;
     }
 
-    // 1.5px accent ring
+    // A 1.5px ring (draft — Ivan to confirm)
     .native-wrapper {
-      border-color: var(--accent);
-      box-shadow: inset 0 0 0 0.5px var(--accent);
+      border-color: var(--text);
+      box-shadow: inset 0 0 0 0.5px var(--text);
     }
+  }
+
+  // A field for a number
+  &.num .native-wrapper {
+    font-weight: 600;
+  }
+
+  // One beside its name in a row
+  &.narrow .native-wrapper {
+    min-height: 48px;
+    padding: 0 12px;
+  }
+}
+
+// The × that takes a row out of a list of fields; its icon ends near the margin
+.remove-row {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  margin-inline-end: -14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+// A unit or a name inside a field, beside what is typed
+.field-side {
+  margin: 0;
+  font-size: var(--fs-note);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+// The amount of the food window while it is typed: a tall field, then the units
+// in a row that scrolls from edge to edge
+.amount-bar.typing {
+  ion-input.amount-field .native-wrapper {
+    min-height: 64px;
+  }
+
+  app-chip-group.units .chip-row {
+    padding-inline: var(--gutter);
   }
 }
 
 // Why a field's value is refused, under the field: <p class="field-error" role="alert">
 .field-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-caption);
+  line-height: calc(18 / 13);
   color: var(--danger-text);
 }
 
-// Search:<ion-searchbar class="search-field">, a 44px filled field
+// Search: <ion-searchbar class="search-field">
 ion-searchbar.search-field {
   --background: var(--surface-2);
   --color: var(--text);
   --placeholder-color: var(--placeholder);
-  --icon-color: var(--text-3);
-  --border-radius: 12px;
+  --placeholder-opacity: 1;
+  --icon-color: var(--text-2);
+  --border-radius: var(--radius-md);
   --box-shadow: none;
-  height: 44px;
+  height: 52px;
   padding: 0;
+
+  .searchbar-input-container {
+    height: 100%;
+  }
+
+  .searchbar-input {
+    height: 100%;
+    padding-inline-start: 46px;
+    border: 1px solid var(--field-line);
+    font-size: var(--fs-body);
+  }
+
+  .searchbar-search-icon {
+    top: calc(50% - 10px);
+    width: 20px;
+    height: 20px;
+  }
+}
+
+// Calendars: Ionic's grey for the letters of the weekdays is below 4.5:1 in light
+// (Android's, then the iPhone's)
+ion-datetime {
+  --ion-text-color-step-500: var(--text-2);
+  --ion-text-color-step-700: var(--text-2);
 }
 
 /* ---------------------------------------------------------------------------
- * Round checkbox: <ion-checkbox class="round-check">, accent fill when checked
+ * Round checkbox: <ion-checkbox class="round-check">, filled with the text
+ * colour when checked
  * ------------------------------------------------------------------------- */
 
 ion-checkbox.round-check {
   --size: 26px;
   --border-radius: 50%;
   --border-width: 1.5px;
-  --border-color: var(--line-control);
+  --border-color: var(--chip-line);
   --checkbox-background: transparent;
-  --checkbox-background-checked: var(--accent);
-  --border-color-checked: var(--accent);
-  --checkmark-color: var(--on-accent);
+  --checkbox-background-checked: var(--text);
+  --border-color-checked: var(--text);
+  --checkmark-color: var(--bg);
   margin-inline-end: 14px;
 
-  // A 14px tick in the 26px circle, as in the handoff
+  // A 14px tick in the 26px circle, as in the handover
   &::part(mark) {
     transform: scale(0.55);
     transform-origin: center;
@@ -349,14 +451,6 @@ ion-checkbox.round-check {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--card-shadow);
-}
-
-// Dark: separated by colour and the line; light: the line plus a soft shadow
-ion-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--card-shadow);
 }
 
 /* ---------------------------------------------------------------------------
@@ -364,7 +458,13 @@ ion-card {
  * ------------------------------------------------------------------------- */
 
 .list-divided > :not(:last-child) {
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--line);
+}
+
+// Pressed rows, in place of Material's ripple (rippleEffect in app.module.ts)
+ion-item {
+  --background-activated: var(--surface-2);
+  --background-activated-opacity: 1;
 }
 
 /* ---------------------------------------------------------------------------
@@ -394,12 +494,17 @@ ion-modal textarea {
 
 ion-modal.bottom-sheet {
   --height: auto;
-  --border-radius: var(--radius-sheet);
+  --border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   --background: var(--surface);
-  --backdrop-opacity: 0.62;
+  // --dim has the opacity in it
+  --backdrop-opacity: 1;
+
+  &::part(backdrop) {
+    background: var(--dim);
+  }
 
   &::part(content) {
-    border-top: 1px solid var(--line-strong);
+    border-top: 1px solid var(--line);
   }
 
   // The grabber
@@ -408,7 +513,7 @@ ion-modal.bottom-sheet {
     width: 40px;
     height: 5px;
     border-radius: 3px;
-    background: var(--line-control);
+    background: var(--grabber);
   }
 }
 
@@ -431,12 +536,11 @@ ion-action-sheet.overflow-menu {
 }
 
 /* ---------------------------------------------------------------------------
- * Destructive actions: swipe Delete (SwipeDeleteRowComponent), confirm sheet
- * (ConfirmSheetService) and undo toast (UndoToastService)
+ * Destructive actions: swipe Delete (SwipeDeleteRowComponent) and the message
+ * with Undo (UndoToastService, NoticeService)
  * ------------------------------------------------------------------------- */
 
-// The row slides 92px over an inset tinted button; the area around it shows
-// what is behind the row
+// The row slides 92px over the button
 ion-item-options:has(.swipe-delete) {
   border-width: 0;
   background: transparent;
@@ -444,141 +548,38 @@ ion-item-options:has(.swipe-delete) {
 
 ion-item-option.swipe-delete {
   --background: transparent;
-  --color: var(--danger-text);
+  --color: var(--on-danger);
   min-width: 92px;
-  padding: 8px 0 8px 8px;
 
   &::part(native) {
-    border-radius: 14px;
-    background: var(--danger-tint);
-    color: var(--danger-text);
+    background: var(--danger-text);
+    color: var(--on-danger);
   }
 }
 
 .swipe-delete-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  color: var(--danger-text);
-  font: 600 12px var(--font-ui);
-  text-transform: none;
-
-  ion-icon {
-    font-size: 20px;
-  }
-}
-
-.confirm-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 33px 20px calc(24px + var(--ion-safe-area-bottom, 0px));
-}
-
-.confirm-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.danger-circle {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--danger-tint);
-  color: var(--danger-text);
-  font-size: 22px;
-}
-
-.confirm-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.confirm-message {
-  margin: 6px 0 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--text-2);
-}
-
-.confirm-summary {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--bg);
-}
-
-.confirm-summary-row {
-  padding: 0 14px;
-}
-
-.confirm-warning {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--pr-text);
-
-  ion-icon {
-    flex-shrink: 0;
-    font-size: 16px;
-  }
-}
-
-.confirm-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  button {
-    width: 100%;
-    border: 0;
-    border-radius: 14px;
-    cursor: pointer;
-  }
-}
-
-.confirm-btn {
-  height: 52px;
-  background: var(--danger);
   color: var(--on-danger);
-  font: 600 16px var(--font-ui);
+  font: 600 var(--fs-note) var(--font-ui);
+  text-transform: none;
 }
 
-.cancel-btn {
-  height: 48px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: 500 15px var(--font-ui);
-}
-
-// Dark in both themes like the resume bar, so its text keeps the live-bar
-// colours and Undo the accent (light --accent-text is under 4.5:1 on it)
 ion-toast.undo-toast {
-  --background: var(--toast-bg);
-  --color: var(--live-bar-text);
-  --border-radius: 14px;
-  --box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --start: 12px;
-  --end: 12px;
+  --background: var(--surface-2);
+  --color: var(--text);
+  --border-radius: var(--radius-md);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--field-line);
+  --box-shadow: none;
+  --start: var(--gutter);
+  --end: var(--gutter);
 
-  // The 3px countdown along the bottom, emptying over UNDO_MS (5 s)
+  // The 2px countdown along the bottom, emptying over UNDO_MS (5 s)
   // Rounded too, so the bar is clipped by the corners
   &::part(container) {
-    padding: 0 4px 3px;
-    border-radius: 14px;
-    background:
-      linear-gradient(var(--accent), var(--accent)) left bottom / 100% 3px no-repeat,
-      linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) left bottom / 100% 3px no-repeat;
+    padding: 0 4px 2px;
+    border-radius: 13px;
+    background: linear-gradient(var(--mid), var(--mid)) left bottom / 100% 2px no-repeat;
     animation: undo-countdown 5s linear forwards;
   }
 
@@ -586,29 +587,191 @@ ion-toast.undo-toast {
     margin-inline-start: 12px;
     margin-inline-end: 0;
     font-size: 18px;
-    color: var(--live-bar-text-2);
+    color: var(--text-2);
   }
 
   &::part(header) {
-    font: 600 14px var(--font-ui);
-    color: var(--live-bar-text);
+    font: 500 var(--fs-note) var(--font-ui);
+    color: var(--text);
   }
 
   &::part(message) {
-    font-size: 12px;
-    color: var(--live-bar-text-2);
+    font-size: var(--fs-caption);
+    color: var(--text-2);
   }
 
   &::part(button) {
-    min-height: 44px;
-    color: var(--accent);
-    font: 600 15px var(--font-ui);
+    min-height: var(--tap);
+    color: var(--text);
+    font: 600 var(--fs-note) var(--font-ui);
     text-transform: none;
   }
 }
 
 @keyframes undo-countdown {
   to {
-    background-size: 0 3px, 100% 3px;
+    background-size: 0 2px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * An empty page: an icon, a heading, a line and one button
+ * ------------------------------------------------------------------------- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 72px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 36px;
+    color: var(--text-2);
+  }
+
+  h2 {
+    margin: 16px 0 6px;
+    font-size: var(--fs-question);
+    font-weight: 600;
+    line-height: calc(28 / 22);
+  }
+
+  p {
+    max-width: 280px;
+    margin: 0 0 24px;
+    font-size: var(--fs-body);
+    line-height: calc(22 / 15);
+    color: var(--text-2);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * One of a few choices: a card with a <span class="ring">, either a radio
+ * itself or, with more inside, around one
+ * ------------------------------------------------------------------------- */
+
+.choice {
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+
+  &[aria-checked='true'],
+  &.chosen {
+    border-color: var(--text);
+  }
+}
+
+.ring {
+  flex: none;
+  box-sizing: border-box;
+  width: 23px;
+  height: 23px;
+  margin-inline-start: auto;
+  border: 2px solid var(--mid);
+  border-radius: 50%;
+
+  [aria-checked='true'] &,
+  .chosen & {
+    border-color: var(--text);
+    background: radial-gradient(var(--text) 6px, transparent 6.5px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * The rows of More and its pages: .settings-group > .setting-row, with an icon,
+ * a .setting-label, and a .setting-value or a .chevron
+ * ------------------------------------------------------------------------- */
+
+.settings-group {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 var(--fs-body) / calc(20 / 15) var(--font-ui);
+  text-align: start;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+
+  &.stacked {
+    flex-direction: column;
+    align-items: stretch;
+    padding-block: 16px;
+  }
+
+  ion-icon {
+    flex: none;
+    font-size: 22px;
+  }
+
+  ion-icon.chevron {
+    font-size: 17px;
+    color: var(--text-2);
+  }
+
+  .setting-label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setting-value {
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+}
+
+a.setting-row {
+  text-decoration: none;
+}
+
+button.setting-row {
+  cursor: pointer;
+}
+
+:is(a, button).setting-row:active {
+  background: var(--surface-2);
+}
+
+/* ---------------------------------------------------------------------------
+ * A switch (ion-toggle)
+ * ------------------------------------------------------------------------- */
+
+ion-toggle.switch {
+  --track-background: var(--grabber);
+  --track-background-checked: var(--text);
+  --handle-background: var(--switch-handle);
+  --handle-background-checked: var(--bg);
+  --handle-width: 22px;
+  --handle-height: 22px;
+  --handle-max-height: none;
+  --handle-spacing: 3px;
+  --handle-border-radius: 11px;
+  --handle-box-shadow: none;
+  --border-radius: 14px;
+
+  &::part(track) {
+    width: 48px;
+    height: 28px;
+    // Material's is thinner than its handle, which then stands out of it
+    overflow: hidden;
   }
 }

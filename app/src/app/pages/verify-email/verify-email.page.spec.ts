@@ -76,7 +76,7 @@ describe('VerifyEmailPage', () => {
     expect(navigate).toHaveBeenCalledOnceWith(['/login'], { replaceUrl: true });
   });
 
-  it('sends a pasted code as 6 digits; the right one stores the session and opens Log', async () => {
+  it('sends a pasted code as 6 digits; the right one stores the session and opens the Dashboard', async () => {
     open();
     page.fill({ code: '123 456' });
     const req = http.expectOne(verifyUrl);
@@ -88,7 +88,7 @@ describe('VerifyEmailPage', () => {
     expect(localStorage.getItem('refresh_token')).toBe('r1');
     expect(TestBed.inject(AuthService).hasSession()).toBeTrue();
     expect(TestBed.inject(PendingEmail).get()).toBeNull();
-    expect(navigateByUrl).toHaveBeenCalledOnceWith('/log', { replaceUrl: true });
+    expect(navigateByUrl).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
     expect(toast).toHaveBeenCalledOnceWith(jasmine.objectContaining({ message: 'Welcome to LiftBig Macros!' }));
   });
 

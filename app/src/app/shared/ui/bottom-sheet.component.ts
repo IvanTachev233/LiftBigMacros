@@ -5,7 +5,7 @@ import { close } from 'ionicons/icons';
 
 /**
  * Layout of a sheet opened with BottomSheetService: title, helper line,
- * close ✕, the sheet's own content, and one primary button. The grabber is
+ * close ✕, the sheet's own content, and one primary button at most. The grabber is
  * the modal's handle.
  */
 @Component({
@@ -20,7 +20,8 @@ export class BottomSheetComponent {
 
   readonly title = input.required<string>();
   readonly helper = input<string>();
-  readonly primaryLabel = input.required<string>();
+  /** Without one there is no button, as where each tap is saved by itself */
+  readonly primaryLabel = input<string>();
   readonly primaryDisabled = input(false);
   readonly saving = input(false);
   readonly primary = output<void>();

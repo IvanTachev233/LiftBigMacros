@@ -4,24 +4,104 @@
   gap: 18px;
 }
 
-.value-fields,
-.serving-fields {
+.value-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
 }
 
 .serving-fields {
+  display: grid;
   flex: 1;
-  grid-template-columns: 3fr 2fr;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 10px;
+}
+
+.basis {
+  margin: -6px 0 -2px;
+}
+
+// A name with a narrow field beside it
+.side-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--fs-note);
+
+  > span {
+    flex: 1;
+  }
+
+  ion-input {
+    flex: none;
+    width: 124px;
+  }
+}
+
+.basis .field-error,
+.nutrients .field-error {
+  margin: 0 0 6px;
+  text-align: end;
+}
+
+.nutrients {
+  padding: 0;
+
+  .side-field {
+    min-height: 60px;
+  }
+
+  h3 {
+    margin: 18px 0 4px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    line-height: calc(20 / 15);
+  }
+
+  p.text-secondary {
+    margin: 12px 0 0;
+  }
+}
+
+#nutrients {
+  padding: 0 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.more-nutrients {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 500 var(--fs-body) / calc(20 / 15) var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--text-2);
+  }
+
+  &[aria-expanded='true'] ion-icon {
+    transform: rotate(180deg);
+  }
+}
+
+.more-title {
+  flex: 1;
 }
 
 .servings {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 8px;
 
   h2,
   p {
@@ -31,23 +111,16 @@
 
 .serving-row {
   display: flex;
-  gap: 4px;
   width: 100%;
 }
 
 // Level with the fields, which have a label above them
-.remove-serving {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 28px -10px 0 0;
-  border: 0;
-  background: none;
-  color: var(--text-2);
-  font-size: 22px;
-  cursor: pointer;
+.serving-row .remove-row {
+  margin-top: 26px;
+}
+
+.delete-item {
+  align-self: center;
 }
 
 ion-footer .field-error {

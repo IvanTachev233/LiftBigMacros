@@ -98,6 +98,7 @@ export class CheckInsService {
             ...maintaining(goal),
             id: undefined,
             startsOn: today,
+            since: today,
             acceptedLines,
           },
           ['userId', 'startsOn'],

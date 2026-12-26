@@ -67,7 +67,6 @@ describe('ExpenditurePage', () => {
         .map((_, i) => ({
           shape: (line.pointStyle as string[])[i],
           fill: (line.pointBackgroundColor as string[])[i],
-          outline: (line.pointBorderColor as string[])[i],
           radius: (line.pointRadius as number[])[i],
         })),
     };
@@ -106,20 +105,21 @@ describe('ExpenditurePage', () => {
   });
 
   describe('the markers', () => {
-    it('are a square on pause, a circle without colour while updating and a coloured one when confident', () => {
+    it('are an open square on pause, an open circle while updating and a filled one when confident', () => {
       open(fakeEstimates(STATES));
       const [paused, updating, confident] = chart().markers;
-      const [accent, page_, neutral] = ['--accent-text', '--bg', '--text-2'].map(token);
-      expect(paused).toEqual(jasmine.objectContaining({ shape: 'rect', fill: neutral, outline: neutral }));
-      expect(updating).toEqual(jasmine.objectContaining({ shape: 'circle', fill: page_, outline: neutral }));
-      expect(confident).toEqual(jasmine.objectContaining({ shape: 'circle', fill: accent, outline: accent }));
+      const [accent, page_] = ['--accent-text', '--bg'].map(token);
+      expect(paused).toEqual(jasmine.objectContaining({ shape: 'rect', fill: page_ }));
+      expect(updating).toEqual(jasmine.objectContaining({ shape: 'circle', fill: page_ }));
+      expect(confident).toEqual(jasmine.objectContaining({ shape: 'circle', fill: accent }));
+      expect(chart().line.pointBorderColor as unknown).toBe(accent);
       expect(chart().markers.every(({ radius }) => radius > 0)).toBeTrue();
     });
 
-    it('are on every day of a month', () => {
+    it('are on every day of a week', () => {
       open(fakeEstimates(Array(200).fill('CONFIDENT')));
-      choose('1M');
-      expect(chart().markers.length).toBe(31);
+      choose('1W');
+      expect(chart().markers.length).toBe(7);
       expect(chart().markers.every(({ radius }) => radius > 0)).toBeTrue();
     });
 
@@ -129,17 +129,17 @@ describe('ExpenditurePage', () => {
         .markers.map(({ radius }, i) => (radius > 0 ? i : -1))
         .filter((i) => i >= 0);
       expect(chart().markers.length).toBe(92);
-      expect(marked.length).toBeLessThanOrEqual(31);
+      expect(marked.length).toBeLessThanOrEqual(14);
       expect(marked[marked.length - 1]).toBe(91);
       expect(new Set(marked.slice(1).map((i, at) => i - marked[at])).size).toBe(1);
     });
 
     it('are explained next to the chart', () => {
       open(fakeEstimates(STATES));
-      expect(texts('.legend li')).toEqual(['On pause', 'Updating', 'Confident', 'Range']);
-      expect(page.el('.legend .marker.on-pause')).toBeTruthy();
-      expect(page.el('.legend .marker.updating')).toBeTruthy();
-      expect(page.el('.legend .marker.confident')).toBeTruthy();
+      expect(texts('.legend li')).toEqual(['Range', 'Confident', 'Updating', 'On pause']);
+      expect(page.el('.legend .on-pause')).toBeTruthy();
+      expect(page.el('.legend .updating')).toBeTruthy();
+      expect(page.el('.legend .confident')).toBeTruthy();
     });
   });
 
@@ -158,16 +158,17 @@ describe('ExpenditurePage', () => {
         const { datasets } = config().data;
         expect(chart().band.fill).toBe('+1');
         expect(datasets[datasets.indexOf(chart().band) + 1].label).toBe('Low');
-        expect(texts('.figure')).toEqual(['Expenditure 2,510 kcal', 'Range 2,210 – 2,810 kcal']);
+        expect(texts('.figure')).toEqual(['Average 2,505 kcal', 'Change +10 kcal']);
+        expect(page.text('.state .with-unit')).toBe('2,510 kcal now');
+        expect(page.text('.state-range')).toBe('Range 2,210 – 2,810 kcal');
         expect(page.text('.state-name')).toBe(name);
         expect(page.text('.state-meaning')).toBeTruthy();
       });
     }
 
-    it('says what an estimate on pause waits for', () => {
+    it('says what an estimate on pause stays at until there are logs again', () => {
       open(fakeEstimates(['ON_PAUSE']));
-      expect(page.text('.state-meaning')).toContain('4 of the last 7 days');
-      expect(page.text('.state-meaning')).toContain('2 weigh-ins');
+      expect(page.text('.state-meaning')).toContain('stays as it is until you log again');
     });
 
     it('fits on the scale', () => {
@@ -201,20 +202,23 @@ describe('ExpenditurePage', () => {
     expect(page.text('.period')).toBe('19 Dec 2026 – 25 Dec 2026');
   });
 
-  it('draws the line and the band in the accent of each theme, and follows a change', () => {
+  it('draws the line in the accent and the band in the colour of the range of each theme, and follows a change', () => {
     open(fakeEstimates(STATES));
     const lines: string[] = [];
     withThemes((theme) => {
       const accent = token('--accent-text');
       expect(chart().line.borderColor).withContext(theme).toBe(accent);
-      // The same colour, seen through
-      expect(chart().band.backgroundColor).withContext(theme).toMatch(new RegExp(`^${accent}[0-9a-f]{2}$`));
+      expect(chart().band.backgroundColor).withContext(theme).toBe(token('--expenditure-range'));
       expect(contrast(accent, token('--bg'))).withContext(theme).toBeGreaterThanOrEqual(3);
-      expect(contrast(token('--text-2'), token('--bg'))).withContext(theme).toBeGreaterThanOrEqual(3);
       expect(chart().markers[2].fill).withContext(theme).toBe(accent);
       lines.push(chart().line.borderColor as string);
     });
     expect(lines[0]).not.toBe(lines[1]);
+  });
+
+  it('lists the changes over the last days, as far back as there are estimates', () => {
+    open(fakeEstimates(Array(9).fill('CONFIDENT')));
+    expect(texts('.detail-row')).toEqual(['Last 3 days +30 kcal', 'Last 7 days +70 kcal']);
   });
 
   it('gives the figures of a touched day, with its range and state', () => {
@@ -244,13 +248,13 @@ describe('ExpenditurePage', () => {
     http.expectOne({ method: 'PUT', url: `/api/weigh-ins/${TODAY}` }).flush(saved);
     answer(fakeEstimates(['ON_PAUSE', 'UPDATING']));
     expect(chart().estimate).toEqual([2500, 2510]);
-    expect(texts('.figure')[0]).toBe('Expenditure 2,510 kcal');
+    expect(page.text('.state .with-unit')).toBe('2,510 kcal now');
     expect(page.text('.state-name')).toBe('Updating');
   });
 
   for (const [missing, text] of [
     ['WEIGH_IN', 'The estimate starts with your first weigh-in.'],
-    ['BODY_DATA', 'The estimate needs your body data. Enter it in Profile.'],
+    ['BODY_DATA', 'The estimate needs your body data. Enter it in More.'],
   ] as const) {
     it(`says what is missing, without a chart: ${missing}`, () => {
       enter();

@@ -1,11 +1,9 @@
 import { Component, DestroyRef, ElementRef, ViewChild, inject, input, output } from '@angular/core';
 import { IonicModule, IonItemSliding } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { trashOutline } from 'ionicons/icons';
 
 /**
- * A list row that swipes left to reveal an inset Delete button (design
- * handoff § Destructive actions). Project the row's ion-item. A full swipe
+ * A list row that swipes left to reveal a Delete button (design
+ * handover § Destructive actions). Project the row's ion-item. A full swipe
  * acts as tapping Delete; Ionic keeps one row open at a time, and a tap
  * anywhere else closes it (a tap on the open row closes it without opening
  * the row).
@@ -23,10 +21,7 @@ import { trashOutline } from 'ionicons/icons';
             [attr.aria-label]="label()"
             (click)="choose()"
           >
-            <span class="swipe-delete-inner">
-              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
-              {{ text() }}
-            </span>
+            <span class="swipe-delete-inner">{{ text() }}</span>
           </ion-item-option>
         </ion-item-options>
       }
@@ -41,7 +36,7 @@ export class SwipeDeleteRowComponent {
 
   /** Accessible name of the button, e.g. "Delete Day 1" */
   readonly label = input.required<string>();
-  /** Visible word under the icon */
+  /** Visible word */
   readonly text = input('Delete');
   readonly disabled = input(false);
   /** Tapped Delete or swiped fully; the row slides closed as well */
@@ -77,7 +72,6 @@ export class SwipeDeleteRowComponent {
   };
 
   constructor() {
-    addIcons({ trashOutline });
     inject(DestroyRef).onDestroy(() => this.stopWatching());
   }
 

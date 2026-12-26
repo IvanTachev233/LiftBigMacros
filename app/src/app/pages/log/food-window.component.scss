@@ -1,0 +1,152 @@
+ion-header {
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+
+  &.is-scrolled {
+    border-bottom-color: var(--line);
+  }
+}
+
+.window-summary {
+  padding: 6px var(--gutter) 14px;
+}
+
+ion-content {
+  --padding-start: var(--gutter);
+  --padding-end: var(--gutter);
+  --padding-bottom: 24px;
+}
+
+.entry-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.delete-entry {
+  --color: var(--danger-text);
+}
+
+.quick-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+  margin-top: 14px;
+}
+
+.quick-name,
+.quick-note {
+  grid-column: 1 / -1;
+}
+
+.quick-note {
+  margin: -4px 0 0;
+}
+
+app-impact {
+  display: block;
+  margin-top: 16px;
+}
+
+.heading-section {
+  margin: 26px 0 10px;
+}
+
+.window-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.ingredients {
+  padding: 0 16px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+
+    + li {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  .ingredient-name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-body);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    .text-secondary {
+      display: block;
+      font-weight: 400;
+    }
+  }
+
+  .num {
+    font-size: var(--fs-num-row);
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+// At rest the amount and the button are side by side; while typing each has the whole width
+.amount-bar {
+  flex-wrap: wrap;
+
+  .amount {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .amount-field {
+    font-size: 20px;
+  }
+
+  .unit {
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .field-error {
+    order: 1;
+    flex: 1 0 100%;
+    margin: 0;
+  }
+
+  ion-button {
+    flex: 0 0 128px;
+  }
+
+  &.typing {
+    padding-bottom: 12px;
+    background: var(--surface);
+
+    .amount,
+    ion-button {
+      flex: 1 0 100%;
+    }
+
+    ion-button {
+      order: 3;
+    }
+
+    .amount-field {
+      font-size: 28px;
+    }
+
+    .units {
+      order: 2;
+      flex: 1 0 100%;
+      min-width: 0;
+      margin: -5px calc(-1 * var(--gutter));
+    }
+  }
+}

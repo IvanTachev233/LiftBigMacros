@@ -34,13 +34,14 @@ export class SetupPage {
   /** Whether what is on the page is the signed-in user's */
   protected readonly sameUser = computed(() => this.userId() === this.openedBy);
 
+  protected readonly valid = computed(() => !!this.fields()?.valid());
   protected readonly saving = signal(false);
   protected readonly error = signal('');
 
   constructor() {
     // Someone else signed in, in another tab. Signing out opens Login itself
     effect(() => {
-      if (this.userId() && !this.sameUser()) void this.navController.navigateRoot('/log');
+      if (this.userId() && !this.sameUser()) void this.navController.navigateRoot('/dashboard');
     });
   }
 
@@ -51,7 +52,7 @@ export class SetupPage {
     this.saving.set(true);
     this.error.set('');
     this.bodyData.save(data).subscribe({
-      next: () => void this.authService.openLog(),
+      next: () => void this.authService.openDashboard(),
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         this.error.set(saveError(err));

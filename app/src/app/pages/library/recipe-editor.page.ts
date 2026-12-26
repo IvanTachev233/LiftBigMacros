@@ -10,15 +10,18 @@ import { Food, FoodsService } from '../../core/foods.service';
 import { RecipesService } from '../../core/recipes.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { shownKcal } from '../log/amount';
-import { MacrosComponent } from '../log/macros.component';
+import { SummaryComponent } from '../log/summary.component';
+import { ValuesCardComponent } from '../log/values-card.component';
 import { Editor } from './editor';
-import { FoodPickerComponent } from './food-picker.component';
+import { FoodPickerComponent, PickedFoods } from './food-picker.component';
 import {
   FoodsById,
   IngredientFields,
   MAX_INGREDIENTS,
   RecipeForm,
   addIngredient,
+  isFull,
+  isStarted,
   newRecipeForm,
   readRecipe,
   recipeFormOf,
@@ -31,7 +34,7 @@ import {
   templateUrl: './recipe-editor.page.html',
   styleUrls: ['./recipe-editor.page.scss'],
   standalone: true,
-  imports: [IonicModule, FormsModule, NgTemplateOutlet, MacrosComponent],
+  imports: [IonicModule, FormsModule, NgTemplateOutlet, SummaryComponent, ValuesCardComponent],
 })
 export class RecipeEditorPage extends Editor<RecipeForm> {
   private foods = inject(FoodsService);
@@ -40,8 +43,11 @@ export class RecipeEditorPage extends Editor<RecipeForm> {
 
   readonly maxIngredients = MAX_INGREDIENTS;
   readonly shownKcal = shownKcal;
+  readonly isFull = isFull;
+  readonly isStarted = isStarted;
 
-  private foodsById = computed<FoodsById>(() => new Map(this.foods.foods()?.map((food) => [food.id, food])));
+  /** Those too whose delete can still be undone: until then the recipe keeps them */
+  private foodsById = computed<FoodsById>(() => new Map(this.foods.foodsWithHidden()?.map((food) => [food.id, food])));
   /** The foods there were when the form of a new one was opened from here */
   private foodsBefore: FoodsById | null = null;
 
@@ -74,9 +80,14 @@ export class RecipeEditorPage extends Editor<RecipeForm> {
     return { ...read, problems: this.shown(read.problems) };
   }
 
-  async chooseFood(form: RecipeForm) {
-    const { role, data } = await this.fullModal.open<Food>(FoodPickerComponent, { label: 'Add ingredient' });
-    if (data) this.add(form, data);
+  /** Adds one food after another; each is on the page at once, however the picker is closed */
+  async chooseFoods(form: RecipeForm) {
+    const props = {
+      add: (food: Food) => addIngredient(form, food).id,
+      takeBack: (id: number) => (form.ingredients = form.ingredients.filter((other) => other.id !== id)),
+      isFull: () => isFull(form),
+    } satisfies PickedFoods;
+    const { role } = await this.fullModal.open(FoodPickerComponent, { label: 'Add ingredient', props });
     if (role !== 'new-food') return;
     this.foodsBefore = this.foods.foods() && this.foodsById();
     void this.navController.navigateForward('/library/foods/new');
@@ -100,6 +111,10 @@ export class RecipeEditorPage extends Editor<RecipeForm> {
     form.ingredients = form.ingredients.filter((other) => other !== ingredient);
     // Its button had the focus
     this.host.nativeElement.querySelector<HTMLElement>('#ingredients-heading')?.focus();
+  }
+
+  delete() {
+    this.deleteAndLeave('recipes', this.savedRecipe(this.id));
   }
 
   save() {

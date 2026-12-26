@@ -1,0 +1,169 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/more" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">Import</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  <!-- The device's own chooser, which the button at the bottom opens -->
+  <input #picker type="file" hidden [accept]="accept" (change)="choose(picker)" />
+  @if (!file()) {
+    <div class="empty-state intro">
+      <ion-icon name="import-box" aria-hidden="true"></ion-icon>
+      <h2>Bring your data in</h2>
+      <p>
+        Choose the full export of your other app: the workbook with a sheet for each series, not the quick export. You
+        can import again with a newer one.
+      </p>
+    </div>
+  }
+  <div role="status">
+    @if (file(); as file) {
+      <p class="chosen text-secondary">Chosen: <span class="file-name">{{ file.name }}</span></p>
+    }
+  </div>
+
+  @if (file()) {
+    <section aria-labelledby="history-heading">
+      <h2 class="heading-section" id="history-heading">History</h2>
+      <p class="text-secondary">
+        Your weigh-ins, and the calories and macros of each day. A weigh-in you entered here and a day with food logged
+        here stay as they are.
+      </p>
+      @if (question(); as days) {
+        <div class="question surface-card" role="alert">
+          <p>
+            The export doesn't say for {{ days | number: '1.0-0' : 'en-US' }} {{ days === 1 ? 'day' : 'days' }} whether all
+            food was logged. How should {{ days === 1 ? 'it' : 'they' }} count?
+          </p>
+          <p class="text-secondary">Partly logged days are left out of your expenditure. Nothing is saved yet.</p>
+          <div class="answers">
+            <ion-button class="fully-logged btn-secondary" (click)="importHistory('FULLY_LOGGED')">Fully logged</ion-button>
+            <ion-button class="partly-logged btn-secondary" (click)="importHistory('PARTLY_LOGGED')">Partly logged</ion-button>
+          </div>
+        </div>
+      } @else {
+        <ion-button
+          class="import-history btn-secondary"
+          expand="block"
+          [disabled]="!!busy()"
+          (click)="importHistory()"
+        >
+          @if (busy() === 'history') {
+            <ion-spinner name="crescent" slot="start"></ion-spinner>
+          }
+          Import history
+        </ion-button>
+      }
+      @if (error()?.part === 'history') {
+        <p class="history-error field-error" role="alert">{{ error()?.text }}</p>
+      }
+      <div role="status">
+        @if (history()) {
+          <div class="history-result result">
+            <table>
+              <thead>
+                <tr>
+                  <td></td>&ngsp;
+                  <th scope="col">Weigh-ins</th>&ngsp;
+                  <th scope="col">Days of food</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of historyRows(); track row.label) {
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>&ngsp;
+                    <td class="num">{{ row.weighIns | number: '1.0-0' : 'en-US' }}</td>&ngsp;
+                    <td class="num">{{ row.days | number: '1.0-0' : 'en-US' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (historyLeftOut().length) {
+              <h3>Left out</h3>
+              <ul class="left-out list-divided">
+                @for (row of historyLeftOut(); track $index) {
+                  <li>
+                    <span>{{ row.name }}</span>&ngsp;
+                    <span class="text-secondary">{{ row.reason }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="foods-heading">
+      <h2 class="heading-section" id="foods-heading">Foods and recipes</h2>
+      <p class="text-secondary">
+        Your own foods, and each recipe as one food with the values of a serving. A food you already have by that name
+        stays as it is.
+      </p>
+      <ion-button class="import-foods btn-secondary" expand="block" [disabled]="!!busy()" (click)="importFoods()">
+        @if (busy() === 'foods') {
+          <ion-spinner name="crescent" slot="start"></ion-spinner>
+        }
+        Import foods
+      </ion-button>
+      @if (error()?.part === 'foods') {
+        <p class="foods-error field-error" role="alert">{{ error()?.text }}</p>
+      }
+      <div role="status">
+        @if (foods(); as foods) {
+          <div class="foods-result result">
+            <p class="foods-counts">
+              {{ foods.added.length | number: '1.0-0' : 'en-US' }} added,
+              {{ foods.alreadyThere.length | number: '1.0-0' : 'en-US' }} already there,
+              {{ foods.leftOut.length | number: '1.0-0' : 'en-US' }} left out
+            </p>
+            @if (foods.weightFromIngredients.length) {
+              <h3>Check the weight</h3>
+              <p class="text-secondary">
+                These recipes were never weighed, so a serving has the weight of its ingredients before cooking. You can
+                correct it in Library.
+              </p>
+              <ul class="unweighed list-divided">
+                @for (name of foods.weightFromIngredients; track $index) {
+                  <li>{{ name }}</li>
+                }
+              </ul>
+            }
+            @if (foods.leftOut.length) {
+              <h3>Left out, to enter by hand</h3>
+              <ul class="left-out list-divided">
+                @for (food of foods.leftOut; track $index) {
+                  <li>
+                    <span>{{ food.name }}</span>&ngsp;
+                    <span class="text-secondary">{{ food.reason }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</ion-content>
+
+<ion-footer class="action-bar stacked ion-no-border">
+  @if (fileError()) {
+    <p class="file-error field-error" role="alert">{{ fileError() }}</p>
+  }
+  <ion-button
+    class="choose-file"
+    [class.btn-primary]="!file()"
+    [class.btn-secondary]="file()"
+    expand="block"
+    [disabled]="!!busy()"
+    (click)="picker.click()"
+  >
+    {{ file() ? 'Choose another file' : 'Choose file' }}
+  </ion-button>
+</ion-footer>

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { ModalController } from '@ionic/angular';
 import { LoginPage } from '../app/pages/login/login.page';
-import { ProfilePage } from '../app/pages/profile/profile.page';
+import { MorePage } from '../app/pages/more/more.page';
 import { TabsPage } from '../app/pages/tabs/tabs.page';
 import { contrast } from './colour.testing';
 
@@ -12,7 +12,8 @@ function styleRules(): CSSStyleRule[] {
   const found: CSSStyleRule[] = [];
   const visit = (rules: CSSRuleList) =>
     Array.from(rules).forEach((rule) => {
-      if (rule instanceof CSSStyleRule) found.push(rule);
+      // Not those of Ionic's own elements, which are there once another test has drawn one
+      if (rule instanceof CSSStyleRule && !rule.selectorText.includes('.sc-ion-')) found.push(rule);
       if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules);
     });
   Array.from(document.styleSheets).forEach((sheet) => visit(sheet.cssRules));
@@ -20,13 +21,13 @@ function styleRules(): CSSStyleRule[] {
 }
 
 /**
- * Pairs below the spec's 4.5:1 that wait for Ivan's decision, as measured.
- * LiftBig's light placeholder is copied unchanged and misses there too. A new
- * value fails the test: then update or remove the exception.
+ * Pairs below the spec's 4.5:1 that wait for Ivan's decision, as measured. A
+ * new value fails the test: then update or remove the exception.
  */
 const AWAITING_DECISION = {
   dark: [],
-  light: [{ text: '--placeholder', on: '--surface-input', ratio: 4.43 }],
+  // The search field
+  light: [{ text: '--placeholder', on: '--surface-2', ratio: 4.25 }],
 };
 
 describe('Theme', () => {
@@ -41,15 +42,27 @@ describe('Theme', () => {
   // Pages with styles of their own, so those are on the page too
   beforeEach(() => {
     TestBed.configureTestingModule({
-      // Profile asks for the controller, which only IonicModule.forRoot() provides
+      // More asks for the controller, which only IonicModule.forRoot() provides
       providers: [provideHttpClient(), provideRouter([]), { provide: ModalController, useValue: {} }],
     });
-    pages = [TabsPage, ProfilePage, LoginPage].map((page) => TestBed.createComponent<unknown>(page));
+    pages = [TabsPage, MorePage, LoginPage].map((page) => TestBed.createComponent<unknown>(page));
   });
 
   afterEach(() => {
     root.removeAttribute('data-theme');
     root.classList.remove('ion-palette-dark');
+  });
+
+  it('gives the weekdays of a calendar the colour of secondary text', () => {
+    const calendar = document.body.appendChild(document.createElement('ion-datetime'));
+    for (const theme of ['dark', 'light'] as const) {
+      use(theme);
+      // Which of Ionic's greys it is differs between Android and the iPhone
+      for (const grey of ['--ion-text-color-step-500', '--ion-text-color-step-700']) {
+        expect(getComputedStyle(calendar).getPropertyValue(grey).trim()).toBe(token('--text-2'));
+      }
+    }
+    calendar.remove();
   });
 
   it('is dark by default and light with data-theme="light"', () => {
@@ -83,23 +96,29 @@ describe('Theme', () => {
       expect(tokens.filter((name) => token(name) === '')).toEqual([]);
     });
 
-    it(`${theme}: text on the tabs and account screens has a contrast of at least 4.5:1, bar the known exceptions`, () => {
+    it(`${theme}: text has a contrast of at least 4.5:1 on all it lies on, bar the known exceptions`, () => {
       use(theme);
       const pairs: [text: string, on: string][] = [
-        ['--text', '--bg'],
-        ['--text', '--surface'],
-        ['--text', '--surface-input'],
+        ...['--bg', '--surface', '--surface-2', '--surface-input', '--track'].map((on): [string, string] => ['--text', on]),
+        ...['--bg', '--surface', '--surface-2'].map((on): [string, string] => ['--text-2', on]),
         ['--placeholder', '--surface-input'],
-        ['--text-soft', '--bg'],
-        ['--text-2', '--bg'],
+        ['--placeholder', '--surface-2'],
+        // The coming days of a habit's month
+        ['--placeholder', '--surface'],
         ['--accent-text', '--bg'],
+        ['--accent-text', '--surface'],
         ['--danger-text', '--bg'],
         ['--danger-text', '--surface'],
+        ['--warning-text', '--bg'],
         ['--on-accent', '--accent'],
+        // Swipe to delete
+        ['--on-danger', '--danger-text'],
+        // Selected chips
+        ['--bg', '--text'],
         // "Password reset" on Login
         ['--success-text', '--success-tint'],
         // Tab bar: the other tabs, the open tab
-        ['--text-3', '--tabbar-bg'],
+        ['--text-2', '--tabbar-bg'],
         ['--accent-text', '--tabbar-bg'],
       ];
       const low = pairs

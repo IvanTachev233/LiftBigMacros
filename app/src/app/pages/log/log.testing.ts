@@ -1,11 +1,12 @@
 import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LogEntry, LoggedDay } from '../../core/food-log.service';
 import { Food, Product, Serving } from '../../core/foods.service';
+import { DayGoal } from '../../core/goals.service';
 import { sumOf } from '../../core/nutrition';
 
 // Ionic's ModalController needs what forRoot() provides
@@ -19,6 +20,29 @@ export const logProviders = [
 export const NO_CONTENT = { status: 204, statusText: 'No Content' };
 export const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 export const SERVER_ERROR = { status: 500, statusText: 'Internal Server Error' };
+
+export const NO_GOAL: DayGoal = { goal: null, targets: null };
+
+/** 2,400 kcal, 175 g protein, 65 g fat and 280 g carbs */
+export const fakeGoal = (): DayGoal => ({
+  goal: {
+    startsOn: '2026-12-01',
+    since: '2026-12-01',
+    kind: 'LOSE',
+    targetWeightKg: 70,
+    speedKgPerWeek: 0.25,
+    macroStyle: 'HIGH_PROTEIN',
+    proteinGPerKg: null,
+    fatPercent: null,
+  },
+  targets: { startsOn: '2026-12-01', kcal: 2400, proteinG: 175, fatG: 65, carbsG: 280 },
+});
+
+/** Every request for a goal so far. The page also asks for the check-in, which no test but its own answers */
+export const goalRequests = (http: HttpTestingController) => {
+  http.match(({ url }) => url.startsWith('/api/check-ins/'));
+  return http.match(({ url }) => url.startsWith('/api/goals/'));
+};
 
 /** An entry as the API answers it: 150 g of a made-up food unless told otherwise */
 export function fakeEntry(entry: Partial<LogEntry> = {}): LogEntry {

@@ -167,6 +167,22 @@ describe('FoodsService', () => {
     expect(foods.frequent()).toEqual([]);
   });
 
+  it('hides a food from every list and a search until Undo, but not from the recipes that have it', () => {
+    load(apple, bread);
+    loadRecent([bread, apple], [bread]);
+    foods.hide('2');
+    expect([foods.foods(), foods.recent(), foods.frequent()]).toEqual([[apple], [apple], []]);
+    expect(foods.foodsWithHidden()).toEqual([apple, bread]);
+    let found: unknown;
+    foods.search('br').subscribe((result) => (found = result));
+    http.expectOne(({ url: asked }) => asked === '/api/food-search').flush({ recent: [bread], own: [bread, apple], products: [] });
+    expect(found).toEqual({ recent: [], own: [apple], products: [] });
+    load(apple, bread);
+    expect(foods.foods()).toEqual([apple]);
+    foods.restore('2');
+    expect([foods.foods(), foods.recent(), foods.frequent()]).toEqual([[apple, bread], [bread, apple], [bread]]);
+  });
+
   it('counts a food that is already gone as deleted', () => {
     load(apple, bread);
     send(foods.delete('2'));

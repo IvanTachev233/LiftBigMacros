@@ -52,7 +52,7 @@ import { MacrosComponent } from './macros.component';
       --background: var(--bg);
       --padding-start: 0;
       --inner-padding-end: 0;
-      --min-height: 56px;
+      --min-height: 0;
     }
 
     // The entry as wide as the row allows, and wrapping: Ionic keeps a label on one line
@@ -73,21 +73,22 @@ import { MacrosComponent } from './macros.component';
       gap: 2px 12px;
       align-items: baseline;
       width: 100%;
-      padding: 8px 0;
+      padding: 11px 0;
     }
 
     .entry-name {
-      font-size: 15px;
+      font-size: var(--fs-body);
       font-weight: 500;
+      line-height: calc(20 / 15);
       overflow-wrap: anywhere;
     }
 
     .entry-kcal {
-      font-size: 12px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
 
       .num {
-        font-size: 19px;
+        font-size: var(--fs-num-row);
         font-weight: 600;
       }
     }
@@ -101,7 +102,7 @@ import { MacrosComponent } from './macros.component';
     }
 
     .entry-amount {
-      font-size: 13px;
+      font-size: var(--fs-caption);
       color: var(--text-2);
       overflow-wrap: anywhere;
     }

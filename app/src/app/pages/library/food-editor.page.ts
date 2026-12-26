@@ -3,18 +3,23 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { closeOutline } from 'ionicons/icons';
+import { chevronDown, closeOutline } from 'ionicons/icons';
 import { Observable } from 'rxjs';
 import { FoodsService } from '../../core/foods.service';
+import { NUTRIENTS, NUTRIENT_GROUPS } from '../../core/nutrients';
 import { Editor, nameOf } from './editor';
 import {
   FoodForm,
   MAX_SERVINGS,
   ServingFields,
   VALUE_FIELDS,
+  dropServing,
+  filledIn,
   formOf,
   isFull,
+  isStarted,
   newForm,
+  nutrientField,
   readForm,
   setPerServing,
 } from './food-form';
@@ -34,13 +39,22 @@ export class FoodEditorPage extends Editor<FoodForm> {
   readonly valueFields = VALUE_FIELDS;
   readonly maxServings = MAX_SERVINGS;
   readonly isFull = isFull;
+  readonly isStarted = isStarted;
+  readonly filledIn = filledIn;
+  readonly nutrientField = nutrientField;
+  readonly nutrientGroups = NUTRIENT_GROUPS.map((name) => ({
+    name,
+    nutrients: NUTRIENTS.filter(({ group }) => group === name),
+  }));
+  /** Whether the part with the nutrients is open */
+  moreOpen = false;
 
   /** While the weight is being typed the values can't be checked against it */
   private weighing = false;
 
   constructor() {
     super();
-    addIcons({ closeOutline });
+    addIcons({ chevronDown, closeOutline });
     this.open(newForm());
   }
 
@@ -65,13 +79,13 @@ export class FoodEditorPage extends Editor<FoodForm> {
   }
 
   removeServing(form: FoodForm, serving: ServingFields) {
-    form.servings = form.servings.filter((other) => other !== serving);
+    dropServing(form, serving);
     // Its button had the focus
     this.host.nativeElement.querySelector<HTMLElement>('#servings-heading')?.focus();
   }
 
   enter(form: FoodForm, event: Event) {
-    this.weighing = nameOf(event) === `serving-grams-${form.basis.id}`;
+    this.weighing = !!form.basis && nameOf(event) === `serving-grams-${form.basis.id}`;
   }
 
   override leave(event: Event) {
@@ -81,8 +95,28 @@ export class FoodEditorPage extends Editor<FoodForm> {
 
   problems(form: FoodForm): Problems {
     const problems = this.shown(readForm(form).problems);
-    if (this.weighing) VALUE_FIELDS.forEach(({ key }) => delete problems[key]);
+    if (this.weighing) {
+      for (const { key } of VALUE_FIELDS) delete problems[key];
+      for (const { name } of NUTRIENTS) delete problems[nutrientField(name)];
+    }
     return problems;
+  }
+
+  /** Opens the nutrients when one of them is wrong, so that its message is seen */
+  protected override refuse(problems: Problems): boolean {
+    this.moreOpen ||= NUTRIENTS.some(({ name }) => nutrientField(name) in problems);
+    return super.refuse(problems);
+  }
+
+  protected override focusFirst(fields: string[]) {
+    const isThere = this.host.nativeElement.querySelector(`ion-input[name="${fields[0]}"]`);
+    if (isThere) super.focusFirst(fields);
+    // Once the nutrients are on the page
+    else setTimeout(() => super.focusFirst(fields));
+  }
+
+  delete() {
+    this.deleteAndLeave('foods', this.foods.foods()?.find(({ id }) => id === this.id));
   }
 
   save() {

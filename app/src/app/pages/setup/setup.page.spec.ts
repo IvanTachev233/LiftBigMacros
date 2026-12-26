@@ -13,7 +13,7 @@ import { SetupPage } from './setup.page';
 describe('SetupPage', () => {
   let http: HttpTestingController;
   let auth: AuthService;
-  let openLog: jasmine.Spy;
+  let openDashboard: jasmine.Spy;
   let page: ReturnType<typeof pageDriver> & {
     choose: (label: string) => void;
     leave: (name: string) => void;
@@ -30,7 +30,7 @@ describe('SetupPage', () => {
     http = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
     auth.setSession(fakeToken(), 'r1');
-    openLog = spyOn(auth, 'openLog').and.resolveTo(true);
+    openDashboard = spyOn(auth, 'openDashboard').and.resolveTo(true);
     const fixture = TestBed.createComponent(SetupPage);
     const driver = pageDriver(fixture);
     const all = (selector: string) =>
@@ -67,6 +67,7 @@ describe('SetupPage', () => {
   });
 
   const save = () => page.click('ion-footer .btn-primary');
+  const saveIsOff = () => page.el<HTMLIonButtonElement>('ion-footer .btn-primary')!.disabled;
   const nothingSent = () => http.expectNone(BODY_DATA_URL);
 
   it('asks for sex, year of birth, height and activity level, with nothing chosen yet', () => {
@@ -85,20 +86,21 @@ describe('SetupPage', () => {
     expect(page.text('.disclaimer')).toContain('not medical advice');
   });
 
-  it('saves the four together, once, and opens Log', () => {
+  it('saves the four together, once, and opens the Dashboard', () => {
     page.fillAll();
     save();
     const req = expectBodyData(http, 'PUT');
     expect(req.request.body).toEqual(BODY_DATA);
     expect(page.el('form')!.hasAttribute('inert')).toBeTrue();
     page.submit();
-    expect(openLog).not.toHaveBeenCalled();
+    expect(openDashboard).not.toHaveBeenCalled();
     req.flush(BODY_DATA);
-    expect(openLog).toHaveBeenCalledTimes(1);
+    expect(openDashboard).toHaveBeenCalledTimes(1);
   });
 
-  it('sends nothing while something is missing, and says what', () => {
-    save();
+  it('can only be saved with all four, and Enter says what is missing', () => {
+    expect(saveIsOff()).toBeTrue();
+    page.submit();
     nothingSent();
     expect(page.errors()).toEqual([
       'Choose one of the two.',
@@ -108,12 +110,13 @@ describe('SetupPage', () => {
     ]);
     page.fillAll();
     expect(page.errors()).toEqual([]);
+    expect(saveIsOff()).toBeFalse();
   });
 
   it('puts the focus on the first field that is wrong', () => {
     page.choose('Male');
     page.fill({ yearOfBirth: '1986' });
-    save();
+    page.submit();
     expect(focused).toEqual(['heightCm']);
   });
 
@@ -135,7 +138,8 @@ describe('SetupPage', () => {
       expect(page.errors()).toEqual([]);
       page.leave(field);
       expect(page.errors()).toEqual([message]);
-      save();
+      expect(saveIsOff()).toBeTrue();
+      page.submit();
       nothingSent();
     });
   }
@@ -160,10 +164,10 @@ describe('SetupPage', () => {
     expect(page.text('ion-footer [role="alert"]')).toBe(saveError({ status: 0 } as never));
     expect(page.field('heightCm')!.value).toBe('165,5');
     expect(page.el('form')!.hasAttribute('inert')).toBeFalse();
-    expect(openLog).not.toHaveBeenCalled();
+    expect(openDashboard).not.toHaveBeenCalled();
     save();
     expectBodyData(http, 'PUT').flush(BODY_DATA);
-    expect(openLog).toHaveBeenCalledTimes(1);
+    expect(openDashboard).toHaveBeenCalledTimes(1);
   });
 
   it('can be left by signing out', () => {
@@ -178,6 +182,6 @@ describe('SetupPage', () => {
     auth.setSession(fakeToken({ id: 'u2', email: 'sam@example.com' }), 'r2');
     page.fill({});
     expect(page.el('form')).toBeNull();
-    expect(navigateRoot).toHaveBeenCalledOnceWith('/log');
+    expect(navigateRoot).toHaveBeenCalledOnceWith('/dashboard');
   });
 });

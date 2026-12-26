@@ -11,7 +11,7 @@ import { RegistrationService } from '../../core/registration.service';
 
 const EMPTY_FORM = { email: '', password: '', confirmPassword: '' };
 
-// Create account: email and password twice (one show toggle); then Check your
+// Create account: email and password twice; then Check your
 // email. While registration is closed the page says so instead
 @Component({
   selector: 'app-register',
@@ -33,6 +33,7 @@ export class RegisterPage {
 
   form = { ...EMPTY_FORM };
   showPassword = false;
+  showConfirm = false;
   submitting = false;
   error = '';
 
@@ -68,6 +69,7 @@ export class RegisterPage {
   private clearForm() {
     this.form = { ...EMPTY_FORM };
     this.showPassword = false;
+    this.showConfirm = false;
   }
 
   get formValid(): boolean {
@@ -79,7 +81,7 @@ export class RegisterPage {
   get passwordProblem(): string {
     const { password, confirmPassword } = this.form;
     if (isPasswordTooLong(password)) return 'That password is too long. Use a shorter one.';
-    return confirmPassword && password !== confirmPassword ? 'Passwords do not match.' : '';
+    return confirmPassword && password !== confirmPassword ? 'The passwords are not the same.' : '';
   }
 
   register() {

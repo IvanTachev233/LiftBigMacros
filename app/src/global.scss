@@ -39,10 +39,16 @@
 @import "@ionic/angular/css/palettes/dark.class.css";
 /* @import "@ionic/angular/css/palettes/dark.system.css"; */
 
-/* Geist and Barlow Condensed, shipped in assets/fonts (after the imports,
-   which must come first) */
-@include meta.load-css("theme/fonts");
 @include meta.load-css("theme/macro-colours");
+
+/* Figures of equal width everywhere, and the size of text without one of its own */
+html {
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  font-size: var(--fs-body);
+}
 
 /* Global Typography Fixes */
 /* This ensures that raw HTML elements correctly switch to white on dark mode and black on light mode */
@@ -61,16 +67,16 @@ span {
  * Shared component styles
  * ------------------------------------------------------------------------- */
 
-/* Ionic draws the primary colour as text here; orange text uses --accent-text,
-   which is darker in light mode */
-ion-button:not([color]):is([fill="clear"], [fill="outline"]) {
-  --color: var(--accent-text);
+/* Ionic would draw them in the primary colour, and orange is only for the main
+   action, the active tab, the chosen day and expenditure */
+ion-button:where(:not([color]):is([fill="clear"], [fill="outline"])) {
+  --color: var(--text);
 }
 
 /* Log in, Create account, Check your email and Reset password */
 .auth-content {
-  --padding-start: 24px;
-  --padding-end: 24px;
+  --padding-start: var(--gutter);
+  --padding-end: var(--gutter);
 }
 
 .auth-page {
@@ -92,21 +98,24 @@ ion-button:not([color]):is([fill="clear"], [fill="outline"]) {
   gap: 10px;
 }
 
+// A picture; its left edge lies 3px inside it
 .wordmark {
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 0.9;
-  text-transform: uppercase;
+  margin-left: -3px;
   color: var(--text);
 
+  svg {
+    display: block;
+    fill: currentColor;
+  }
+
   .wordmark-dot {
-    color: var(--accent-text);
+    fill: var(--accent);
   }
 }
 
 .auth-tagline {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-body);
   color: var(--text-2);
 }
 
@@ -129,33 +138,23 @@ ion-button:not([color]):is([fill="clear"], [fill="outline"]) {
   margin: -10px 0 0;
 }
 
-.auth-form .field-error {
-  font-size: 13px;
-  color: var(--danger-text);
-}
-
 // Mailed 6-digit codes (app-code-field)
 ion-input.code-input .native-input {
-  font-family: var(--font-num);
-  font-size: 26px;
+  font-size: var(--fs-num-card);
+  font-weight: 600;
   letter-spacing: 0.35em;
 }
 
-// A field for a number: only the number is condensed, not its label
-ion-input.num .label-text-wrapper {
-  font-family: var(--font-ui);
-}
-
-// 44px target inside the password field
+// 48px target inside the password field
 .password-toggle {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-inline-end: -12px;
   border: 0;
   background: transparent;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 20px;
   cursor: pointer;
 
@@ -164,7 +163,7 @@ ion-input.num .label-text-wrapper {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--text);
     border-radius: 10px;
   }
 }
@@ -198,30 +197,30 @@ ion-button.resend-button.button-disabled {
   margin: auto 0 0;
   padding-top: 32px;
   text-align: center;
-  font-size: 15px;
+  font-size: var(--fs-body);
   color: var(--text-2);
 
   a {
     padding-bottom: 1px;
-    border-bottom: 1.5px solid var(--accent);
+    border-bottom: 1.5px solid currentColor;
     color: var(--text);
     font-weight: 600;
     text-decoration: none;
     position: relative;
 
-    // A 44px target around the line of text
+    // A 48px target around the line of text
     &::after {
       content: '';
       position: absolute;
-      inset: -14px 0;
+      inset: -15px 0;
     }
   }
 }
 
 /* Fix dark mode text in overlays (alerts, action sheets, popovers) */
 ion-alert {
-  --ion-text-color: var(--text-main);
-  --ion-background-color: var(--bg-surface);
+  --ion-text-color: var(--text);
+  --ion-background-color: var(--surface);
 
   .alert-radio-label,
   .alert-checkbox-label {
@@ -234,7 +233,7 @@ ion-alert {
   }
 }
 
-/* Buttons, segments, chips, fields, cards, type scale (design handoff) */
+/* Buttons, segments, chips, fields, cards, type scale (design handover) */
 @include meta.load-css("theme/components");
 
 /* Screen padding, pushed-screen toolbars, row buttons, focus rings */
@@ -320,7 +319,7 @@ ion-alert {
 }
 
 .text-muted {
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
 /* Misc */

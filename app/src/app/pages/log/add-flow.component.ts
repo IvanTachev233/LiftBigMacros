@@ -1,30 +1,43 @@
-import { Component, OnDestroy, OnInit, Type, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonicModule } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { add } from 'ionicons/icons';
 import { EMPTY, Observable, Subject, catchError, finalize, forkJoin, shareReplay, switchMap, timer } from 'rxjs';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
 import { Food, FoodSearch, FoodsService, Product } from '../../core/foods.service';
+import { GoalsService } from '../../core/goals.service';
 import { localDay } from '../../core/local-date';
 import { Recipe, RecipesService } from '../../core/recipes.service';
 import { loadError, saveError } from '../../core/save-error';
 import { FoodDataCreditComponent } from '../../shared/food-data-credit.component';
-import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { ChipGroupComponent } from '../../shared/ui/chip-group.component';
+import { FullModalService } from '../../shared/ui/full-modal.service';
 import { NoticeService } from '../../shared/ui/notice.service';
-import { GRAMS_UNIT, Measured, entryName, shownKcal, usualAmount, usualRecipeAmount } from './amount';
-import { AmountSheetComponent } from './amount-sheet.component';
+import { GRAMS_UNIT, Measured, shownKcal, usualAmount, usualRecipeAmount } from './amount';
+import { AddedBarComponent } from './added-bar.component';
 import { dayTitle, timeNow } from './days';
+import { FoodRow, FoodRowsComponent, countOf } from './food-rows.component';
+import { FoodWindowComponent } from './food-window.component';
 import { LogSheet } from './log-sheet';
-import { QuickAddSheetComponent } from './quick-add-sheet.component';
 
-/** What the flow was closed with to make a new food, for opening it again */
-export interface ReturnWithFood {
-  /** The user's foods before it, so that the new one can come first */
+/** One that was added while the flow is open */
+interface Added {
+  entry: LogEntry;
+  /** Of its row; null for a quick add */
+  row: string | null;
+}
+
+/** What the flow was closed with to edit or make a food or a recipe, for opening it again */
+export interface LeftFlow {
+  /** The editor's page */
+  url: string;
+  /** The user's foods before a new one, so that it can come first; null when none is made */
   known: Food[] | null;
   time: string;
+  tab: string | null;
+  added: Added[];
+  /** The id of the food or recipe whose window was open */
+  open: string | null;
 }
 
 /** How long the typing rests before the API is asked (draft — Ivan to confirm) */
@@ -33,45 +46,35 @@ const SEARCH_DELAY_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
 const MAX_SEARCH_LENGTH = 100;
 
-/** A food, a recipe or a product in the list */
-interface Row {
-  id: string;
-  name: string;
-  /** What one tap adds, and its calories */
-  usual: string;
-  kcal: string;
-  addUsual: () => void;
-  openAmount: () => void;
-}
-
 /** Rows that come from the same place, which the results of a search say above them */
 interface Part {
   source: string | null;
-  rows: Row[];
+  rows: FoodRow[];
   /** They are products of Open Food Facts */
   credited?: boolean;
 }
 
 /**
- * Adds foods, recipes and products to the shown day, one after another: it stays open until it is
- * closed. Closes as 'new-food', with the time that was set, for the page to
- * open the form of a new food.
+ * Adds foods, recipes and products to the shown day, one after another: it
+ * stays open until it is closed. Closes as 'leave' for the page to open an
+ * editor, and to open the flow again with what it had when it left.
  */
 @Component({
   selector: 'app-add-flow',
   templateUrl: './add-flow.component.html',
   styleUrls: ['./add-flow.component.scss'],
   standalone: true,
-  imports: [IonicModule, ChipGroupComponent, FoodDataCreditComponent],
+  imports: [IonicModule, AddedBarComponent, ChipGroupComponent, FoodDataCreditComponent, FoodRowsComponent],
 })
 export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   private log = inject(FoodLogService);
   private foods = inject(FoodsService);
   private recipes = inject(RecipesService);
-  private bottomSheet = inject(BottomSheetService);
+  private fullModal = inject(FullModalService);
+  private goals = inject(GoalsService);
   private notices = inject(NoticeService);
 
-  returning: ReturnWithFood | null = null;
+  returning: LeftFlow | null = null;
 
   protected readonly tabs = [
     { value: 'recent', label: 'Recent' },
@@ -80,6 +83,13 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     { value: 'recipes', label: 'Recipes' },
   ];
   protected readonly dayTitle = computed(() => dayTitle(this.log.date(), localDay()));
+  /** The calories to the day's target; null without one */
+  protected readonly left = computed(() => {
+    const [day, goal] = [this.log.day(), this.goals.on(this.log.date())];
+    if (!day || !goal?.targets) return null;
+    const left = Math.round(goal.targets.kcal) - Math.round(day.totals.kcal);
+    return { kcal: shownKcal(Math.abs(left)), over: left < 0 };
+  });
   /** Stays as set for the next foods */
   protected readonly time = signal(timeNow());
   protected readonly maxSearchLength = MAX_SEARCH_LENGTH;
@@ -92,8 +102,14 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   /** The own foods made of products while it is open, by barcode, so that none is copied twice */
   private copies = new Map<string, Observable<Food>>();
   protected readonly loadFailed = signal('');
-  /** What has a request running, which can't be added again until it ends */
+  /** What has a request running */
   protected readonly adding = signal<ReadonlySet<string>>(new Set());
+  /** In the order they were added, for the count on each plus and for Undo */
+  protected readonly added = signal<Added[]>([]);
+  protected readonly counts = computed(() => countOf(this.added().map(({ row }) => row)));
+  protected readonly addedKcal = computed(() =>
+    shownKcal(this.added().reduce((sum, { entry }) => sum + entry.kcal, 0)),
+  );
   private addedAny = false;
   private closed = false;
 
@@ -117,13 +133,12 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   });
   /** (wording: draft — Ivan to confirm) */
   protected readonly noRows = computed(() => {
-    if (this.query().trim()) return 'No foods match.';
+    if (this.query().trim()) return 'No food or recipe with that name. Add it with Quick add or New food.';
     return this.tab() === 'recipes' ? 'No recipes yet. Make one in Library.' : 'No foods yet.';
   });
 
   constructor() {
     super();
-    addIcons({ add });
     this.texts
       .pipe(
         switchMap(({ text, wait }) => (text ? this.search(text, wait) : EMPTY)),
@@ -136,14 +151,19 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    if (this.returning) this.time.set(this.returning.time);
+    const { returning } = this;
+    if (returning) {
+      this.time.set(returning.time);
+      this.chosenTab.set(returning.tab);
+      // Without those deleted on the day meanwhile
+      const left = new Set(this.log.day()?.entries.map(({ id }) => id));
+      this.added.set(returning.added.filter(({ entry }) => left.has(entry.id)));
+    }
     this.load();
   }
 
   ngOnDestroy() {
     this.closed = true;
-    // It would cover the buttons of the day, where the entry can be deleted (draft — Ivan to confirm)
-    this.notices.clear();
     // Not after each add, which would move the rows under the user's thumb
     if (this.addedAny) this.refreshRecent();
   }
@@ -152,11 +172,16 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     this.loadFailed.set('');
     // The recents of the last time are right, and asking again could move the rows
     const recent = this.foods.recent() ? [] : [this.foods.loadRecent()];
-    forkJoin([this.foods.load(), this.recipes.load(), ...recent]).subscribe({ error: (err: HttpErrorResponse) => this.loadFailed.set(loadError(err)) });
+    forkJoin([this.foods.load(), this.recipes.load(), ...recent]).subscribe({
+      next: () => this.openAgain(),
+      error: (err: HttpErrorResponse) => this.loadFailed.set(loadError(err)),
+    });
   }
 
+  /** Its list in place of what was searched for */
   protected chooseTab(tab: string | null) {
     this.chosenTab.set(tab);
+    this.type('');
   }
 
   /** Also asks the API, once the typing rests, about a text that is long enough for it */
@@ -225,7 +250,7 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     ];
   }
 
-  private foodRow(food: Food): Row {
+  private foodRow(food: Food): FoodRow {
     const { unit, amount, text, kcal } = usualAmount(food);
     const usual = unit === GRAMS_UNIT ? { grams: amount } : { servingId: unit.id, servingCount: amount };
     return {
@@ -234,11 +259,11 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
       usual: text,
       kcal: shownKcal(kcal),
       addUsual: () => this.add(food.id, () => this.log.addFood({ ...this.when(), foodId: food.id, ...usual })),
-      openAmount: () => void this.openAmount(food.name, { food }),
+      open: () => void this.openWindow(food.id, food.name, { food }, `/library/foods/${food.id}`),
     };
   }
 
-  private productRow(product: Product): Row {
+  private productRow(product: Product): FoodRow {
     const { barcode, name, brand, per100g } = product;
     const food: Measured = { name, per100g, servings: [] };
     const { amount, text, kcal } = usualAmount(food);
@@ -254,7 +279,7 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
           copy().pipe(switchMap(({ id }) => this.log.addFood({ ...when, foodId: id, grams: amount }))),
         );
       },
-      openAmount: () => void this.openAmount(name, { food, copy }),
+      open: () => void this.openWindow(barcode, name, { food, copy }),
     };
   }
 
@@ -265,51 +290,62 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     return copy;
   }
 
-  private recipeRow(recipe: Recipe): Row {
+  private recipeRow(recipe: Recipe): FoodRow {
     const { id, name } = recipe;
     const { amount, text, kcal, refused } = usualRecipeAmount(recipe);
-    const openAmount = () => void this.openAmount(name, { recipe });
+    const open = () => void this.openWindow(id, name, { recipe }, `/library/recipes/${id}`);
     const addUsual = () =>
       this.add(id, () => this.log.addRecipe({ ...this.when(), recipeId: id, servingCount: amount }));
-    // The sheet says why, and takes less (draft — Ivan to confirm)
-    return { id, name, usual: text, kcal: shownKcal(kcal), addUsual: refused ? openAmount : addUsual, openAmount };
+    // The window says why, and takes less (draft — Ivan to confirm)
+    return { id, name, usual: text, kcal: shownKcal(kcal), addUsual: refused ? open : addUsual, open };
   }
 
   private add(id: string, request: () => Observable<LogEntry>) {
     if (!this.time() || this.adding().has(id)) return;
     this.adding.update((adding) => new Set(adding).add(id));
-    const query = this.query();
     request()
       .pipe(finalize(() => this.adding.update((adding) => new Set([...adding].filter((other) => other !== id)))))
       .subscribe({
-        next: (entry) => this.added(entry, query),
+        next: (entry) => this.keep(entry, id),
         error: (err: HttpErrorResponse) => this.notices.error(saveError(err)),
       });
   }
 
-  private async openAmount(name: string, of: { food: Food } | { recipe: Recipe } | { food: Measured; copy: () => Observable<Food> }) {
+  /** `editor` is the page for changing the food or recipe itself; a product has none */
+  private async openWindow(row: string | null, label: string, of: Record<string, unknown>, editor?: string) {
     if (!this.time()) return;
-    await this.openSheet(AmountSheetComponent, name, { ...of, ...this.when() });
+    const props = { ...of, ...this.when() };
+    const { role, data } = await this.fullModal.open<LogEntry>(FoodWindowComponent, { label, props });
+    if (role === 'edit' && editor) this.leave(editor, { open: row });
+    else if (data) this.keep(data, row);
   }
 
-  protected async openQuickAdd() {
-    if (!this.time()) return;
-    await this.openSheet(QuickAddSheetComponent, 'Quick add', this.when());
+  protected openQuickAdd() {
+    void this.openWindow(null, 'Quick add', {});
   }
 
   protected newFood() {
-    this.close('new-food', this.time());
+    this.leave('/library/foods/new', { known: this.foods.foods() });
   }
 
   protected done() {
     this.close('cancel');
   }
 
-  private async openSheet(sheet: Type<unknown>, label: string, props: Record<string, unknown>) {
-    // It would cover the fields of the sheet
-    this.notices.clear();
-    const { data } = await this.bottomSheet.open<LogEntry>(sheet, { label, props });
-    if (data) this.added(data);
+  private leave(url: string, left: Partial<LeftFlow>) {
+    const now = { time: this.time(), tab: this.chosenTab(), added: this.added() };
+    this.close('leave', { url, known: null, open: null, ...now, ...left } satisfies LeftFlow);
+  }
+
+  /** The window that was left for its editor, now with what was saved there */
+  private openAgain() {
+    const open = this.returning?.open;
+    if (!open || this.closed) return;
+    this.returning = { ...this.returning!, open: null };
+    const food = this.foods.foods()?.find(({ id }) => id === open);
+    const recipe = this.recipes.recipes()?.find(({ id }) => id === open);
+    const row = food ? this.foodRow(food) : recipe && this.recipeRow(recipe);
+    row?.open();
   }
 
   private when() {
@@ -326,28 +362,31 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     return listed && [...(own ?? []).filter(({ id }) => !known.has(id)), ...listed];
   }
 
-  private added(entry: LogEntry, query = this.query()) {
+  private keep(entry: LogEntry, row: string | null) {
     // The answer can come after the flow has closed, on the day then
     if (this.closed) {
       this.refreshRecent();
       return;
     }
     this.addedAny = true;
-    // Back to the list for the next food, unless its name is being typed already (draft — Ivan to confirm)
-    if (this.query() === query) this.type('');
-    const footer = this.host.nativeElement.querySelector<HTMLElement>('ion-footer');
-    void this.notices.added(entryName(entry), () => this.undo(entry), footer ?? undefined);
+    this.added.update((added) => [...added, { entry, row }]);
   }
 
   private refreshRecent() {
     if (this.sameUser()) this.foods.loadRecent().subscribe({ error: () => undefined });
   }
 
-  private undo({ id }: LogEntry) {
+  /** Takes back the one added last */
+  protected undo() {
+    const last = this.added()[this.added().length - 1] as Added | undefined;
+    if (!last) return;
+    const { id } = last.entry;
+    this.added.update((added) => added.slice(0, -1));
     this.log.hide(id);
     this.log.delete(id).subscribe({
       error: (err: HttpErrorResponse) => {
         this.log.restore(id);
+        this.added.update((added) => [...added, last]);
         void this.notices.error(saveError(err));
       },
     });

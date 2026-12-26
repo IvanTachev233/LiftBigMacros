@@ -1,23 +1,28 @@
 <!-- (wording: draft — Ivan to confirm) -->
-<app-tab-header title="Library" [filters]="true">
+<app-tab-header title="Library" />
+
+<ion-content class="screen-tab" [fullscreen]="true">
+  <app-large-title title="Library">
+    @if (items()?.length) {
+      <ion-button slot="end" class="btn-text new-item" fill="clear" [routerLink]="['/library', kind(), 'new']">
+        New {{ one() }}
+      </ion-button>
+    }
+  </app-large-title>
+
   <ion-segment aria-label="What is shown" [value]="kind()" (ionChange)="show($any($event).detail.value)">
     <ion-segment-button value="foods"><ion-label>Foods</ion-label></ion-segment-button>
     <ion-segment-button value="recipes"><ion-label>Recipes</ion-label></ion-segment-button>
   </ion-segment>
-</app-tab-header>
-
-<ion-content class="screen-tab" [fullscreen]="true">
-  <app-large-title title="Library">
-    <ion-button
-      slot="end"
-      class="btn-text"
-      [class.new-food]="kind() === 'foods'"
-      fill="clear"
-      [routerLink]="['/library', kind(), 'new']"
-    >
-      New {{ one() }}
-    </ion-button>
-  </app-large-title>
+  <ion-searchbar
+    class="search-field"
+    [placeholder]="'Search ' + kind()"
+    [attr.aria-label]="'Search ' + kind()"
+    showClearButton="focus"
+    [debounce]="0"
+    [value]="query()"
+    (ionInput)="query.set($any($event).detail.value ?? '')"
+  ></ion-searchbar>
 
   @if (error()) {
     <div class="load-error" role="alert">
@@ -27,16 +32,7 @@
   }
 
   @if (items(); as items) {
-    @if (items.length) {
-      <ion-searchbar
-        class="search-field"
-        [placeholder]="'Search ' + kind()"
-        [attr.aria-label]="'Search ' + kind()"
-        showClearButton="focus"
-        [debounce]="0"
-        [value]="query()"
-        (ionInput)="query.set($any($event).detail.value ?? '')"
-      ></ion-searchbar>
+    @if (rows().length) {
       <div class="food-list list-divided">
         @for (row of rows(); track row.id) {
           <app-swipe-delete-row [label]="'Delete ' + row.name" (delete)="delete(row.item)">
@@ -44,23 +40,30 @@
               <span class="food-text">
                 <span class="food-name">{{ row.name }}</span>
                 <span class="food-values" aria-hidden="true">
-                  <span class="num">{{ row.kcal }}</span> kcal · P <span class="num">{{ row.proteinG }}</span> F
-                  <span class="num">{{ row.fatG }}</span> C <span class="num">{{ row.carbsG }}</span> per {{ row.per }}
+                  <span><span class="num">{{ row.kcal }}</span> kcal</span>&ngsp;
+                  <span>P {{ row.proteinG }}</span>&ngsp;
+                  <span>F {{ row.fatG }}</span>&ngsp;
+                  <span>C {{ row.carbsG }}</span>&ngsp;
+                  <span>{{ row.per }}</span>
                 </span>
                 <span class="visually-hidden">
                   {{ row.kcal }} kcal, {{ row.proteinG }} g protein, {{ row.fatG }} g fat and {{ row.carbsG }} g carbs
-                  per {{ row.per }}
+                  {{ row.per }}
                 </span>
               </span>
             </ion-item>
           </app-swipe-delete-row>
         }
       </div>
-      @if (!rows().length) {
-        <p class="empty-note text-secondary" role="status">No {{ kind() }} match “{{ query().trim() }}”.</p>
-      }
+    } @else if (items.length) {
+      <p class="empty-note text-secondary" role="status">No {{ one() }} with that name.</p>
     } @else {
-      <p class="empty-note text-secondary">No {{ kind() }} yet. Tap New {{ one() }} to add your first.</p>
+      <div class="empty-state">
+        <ion-icon name="library-tab" aria-hidden="true"></ion-icon>
+        <h2>No {{ kind() }} yet</h2>
+        <p>{{ whenEmpty() }}</p>
+        <ion-button class="btn-primary new-item" [routerLink]="['/library', kind(), 'new']">New {{ one() }}</ion-button>
+      </div>
     }
   } @else if (!error()) {
     <ion-spinner

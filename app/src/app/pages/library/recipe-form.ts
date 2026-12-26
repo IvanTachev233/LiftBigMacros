@@ -1,8 +1,9 @@
 import { Food } from '../../core/foods.service';
-import { Values, sumOf, valuesForGrams, valuesOfPart } from '../../core/nutrition';
+import { Values, roundTo, sumOf, valuesForGrams, valuesOfPart } from '../../core/nutrition';
 import { Ingredient, Recipe, SaveIngredient, SaveRecipe } from '../../core/recipes.service';
 import { MAX_NAME_LENGTH } from './food-form';
-import { Problems, readFields } from './typed-fields';
+import { usualAmount, weightOf } from '../log/amount';
+import { Problems, TYPED_PLACES, readFields } from './typed-fields';
 
 // The limits of the API's recipe.dto.ts. Change both together.
 export const MAX_INGREDIENTS = 100;
@@ -35,7 +36,7 @@ export type FoodsById = ReadonlyMap<string | null, Food>;
 
 export const newRecipeForm = (): RecipeForm => ({
   name: '',
-  servings: '',
+  servings: '1',
   cookedGrams: '',
   ingredients: [],
   nextId: 0,
@@ -55,11 +56,20 @@ export const recipeFormOf = ({ name, servings, cookedGrams, ingredients }: Recip
   nextId: ingredients.length,
 });
 
-export function addIngredient(form: RecipeForm, { id: foodId, name }: Food): IngredientFields {
-  const added = { id: form.nextId++, foodId, name, grams: '' };
-  form.ingredients.push(added);
+/** With its usual amount as the weight, to be changed */
+export function addIngredient(form: RecipeForm, food: Food): IngredientFields {
+  const { unit, amount } = usualAmount(food);
+  const grams = roundTo(weightOf(unit, amount)!, TYPED_PLACES);
+  const added = { id: form.nextId++, foodId: food.id, name: food.name, grams: String(grams) };
+  form.ingredients = [...form.ingredients, added];
   return added;
 }
+
+export const isFull = ({ ingredients }: RecipeForm) => ingredients.length >= MAX_INGREDIENTS;
+
+/** Enough is typed to try to save it */
+export const isStarted = ({ name, servings, ingredients }: RecipeForm) =>
+  !!name.trim() && !!servings.trim() && ingredients.length > 0;
 
 /**
  * Finds the ingredients whose food is gone in the recipe as the API has it now.
@@ -86,8 +96,12 @@ export interface ReadRecipe {
   problems: Problems;
   /** The name and the amount of each ingredient; no amount while its weight is refused */
   lines: { name: string; amount: Amount | null }[];
-  /** Of the ingredients that have an amount */
-  totals: (Amount & { label: string })[];
+  /** Of the ingredients that have an amount, and the two parts of it that are known */
+  whole: Values;
+  perServing: Values | null;
+  per100g: Values | null;
+  /** Whether one of the amounts is */
+  about: boolean;
 }
 
 /** As the API works it out. A food that is gone left only the rounded values of the saved weight */
@@ -125,19 +139,14 @@ export function readRecipe(form: RecipeForm, foods: FoodsById): ReadRecipe {
   const lines = read.map(({ line }) => line);
   const amounts = lines.map(({ amount }) => amount).filter((amount) => amount !== null);
   const whole = sumOf(amounts.map(({ values }) => values));
-  const about = amounts.some((amount) => amount.about);
-  // A serving and 100 g come from the whole, as in the API
-  const parts = [
-    { label: 'Per serving', part: 1, of: servings },
-    { label: 'Per 100 g', part: 100, of: cookedGrams ?? NaN },
-  ].filter(({ of }) => !Number.isNaN(of));
   return {
     recipe: { name: recipeName, servings, cookedGrams, ingredients: read.map(({ ingredient }) => ingredient) },
     problems,
     lines,
-    totals: [
-      { label: 'Whole recipe', values: whole, about },
-      ...parts.map(({ label, part, of }) => ({ label, values: valuesOfPart(whole, part, of), about })),
-    ],
+    whole,
+    // A serving and 100 g come from the whole, as in the API
+    perServing: Number.isNaN(servings) ? null : valuesOfPart(whole, 1, servings),
+    per100g: cookedGrams ? valuesOfPart(whole, 100, cookedGrams) : null,
+    about: amounts.some((amount) => amount.about),
   };
 }

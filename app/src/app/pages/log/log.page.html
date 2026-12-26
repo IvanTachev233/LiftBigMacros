@@ -4,6 +4,9 @@
   <app-large-title [title]="title()" (click)="titleTapped($event)">
     <span intro class="full-date text-secondary">{{ fullDate() }}</span>
     <div slot="end" class="title-actions">
+      @if (!isToday()) {
+        <button type="button" class="to-today" (click)="showToday()">Today</button>
+      }
       <button type="button" aria-label="Choose a date" (click)="chooseDate()">
         <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
       </button>
@@ -22,18 +25,37 @@
     (weekChange)="changeWeek($event)"
   />
 
+  @if (checkInReady()) {
+    <a class="day-card check-in" routerLink="/check-in">
+      <ion-icon name="calendar-check" aria-hidden="true"></ion-icon>
+      <p>Check-in ready <span class="text-secondary">See your week and get new targets.</span></p>
+      <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+    </a>
+  }
+
   @if (day(); as day) {
     @if (fromPhone()) {
       <!-- (wording: draft — Ivan to confirm) -->
       <p class="from-phone text-secondary">This is the day as it was last loaded.</p>
     }
-    @if (day.partlyLogged) {
-      <!-- (wording: draft — Ivan to confirm) -->
-      <p class="partly-logged text-secondary">
-        Partly logged. This day isn't counted in your averages and expenditure.
-      </p>
+    <a class="to-nutrition" routerLink="/nutrition" [queryParams]="{ date: date() }">
+      <app-totals-bar [totals]="day.totals" [targets]="targets()" />
+      <ion-icon name="chevron-forward" aria-label="All nutrition"></ion-icon>
+    </a>
+    @if (withoutGoal()) {
+      <a class="day-card no-targets" routerLink="/plan">
+        <ion-icon name="plan-tab" aria-hidden="true"></ion-icon>
+        <p>No targets yet <span class="text-secondary">Set a goal to get daily targets.</span></p>
+        <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+      </a>
     }
-    <app-totals-bar [totals]="day.totals" />
+    @if (day.partlyLogged) {
+      <div class="day-card partly-logged">
+        <ion-icon name="contrast-outline" aria-hidden="true"></ion-icon>
+        <p>Partly logged <span class="text-secondary">Left out of your averages.</span></p>
+        <button type="button" (click)="markPartlyLogged(false)">Mark as logged</button>
+      </div>
+    }
 
     @for (group of timeline(); track group.time) {
       <section class="time-group" [attr.aria-label]="group.time">
