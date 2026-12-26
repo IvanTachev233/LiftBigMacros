@@ -20,6 +20,8 @@ $dark: (
   chip-line: #4a5058,
   // The handle of a sheet
   grabber: #3b4047,
+  // Of a switch that is off
+  switch-handle: #f3f3f1,
   text: #f3f3f1,
   text-2: #a3a8b0,
   // Chart bars and lines, never text
@@ -58,6 +60,7 @@ $light: map.merge(
     field-line: #d2cfc8,
     chip-line: #b9b6ae,
     grabber: #c9c6bf,
+    switch-handle: #ffffff,
     text: #141518,
     text-2: #5c6068,
     placeholder: #6b7078,

@@ -62,7 +62,11 @@ app-week-strip {
     }
   }
 
-  &.no-targets {
+  &.check-in {
+    margin: 0 0 14px;
+  }
+
+  &:is(a) {
     color: var(--text);
     text-decoration: none;
   }

@@ -193,19 +193,20 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Weekly check-in
 
 - A week runs Monday to Sunday (Q21).
-- From Monday the check-in for the week just ended waits as a card on the Log tab until it is done. It never applies anything by itself.
+- From Monday the check-in for the week just ended waits on the Dashboard, and as a card on Log's page of today, until it is done. It never applies anything by itself.
 - It shows, in order:
   1. The week's days, each as logged, partly logged or empty. Any day can be marked partly logged here (Q6).
   2. Progress: the change in trend weight against the planned change, average intake against the target, and expenditure now.
-  3. Suggested target calories, which the user accepts or declines.
+  3. Suggested targets beside the current ones, which the user accepts or declines.
 - It makes no suggestion when the estimate is holding, or when fewer than 4 days of the week are usable; it says which.
-- When trend weight reaches the target weight, it proposes changing the goal to maintain.
+- When trend weight reaches the target weight, it proposes changing the goal to maintain. The user can also choose another goal, which declines the check-in and opens the steps of a new goal (Ivan's design, 2026-12-26; that it declines: draft — Ivan to confirm).
 - The speed warning is repeated only when a suggestion crosses a line the user hasn't already accepted (Q23).
 - Declining keeps the current targets. Changing the goal between check-ins recalculates the targets at once.
 - Only the last whole week has a check-in, and one that is never answered gives way to the next week's. While the newest goal starts tomorrow, as after travelling west, none waits. The first is for the week in which the user set their first goal. (draft — Ivan to confirm)
 - A day that comes to 0 kcal counts as empty, unless it is marked partly logged. An imported total counts as logged, or as partly logged when the export or the user marked it. (draft — Ivan to confirm)
 - Progress compares the same days: from Monday, or from the day of the first goal when that is later, to Sunday. Each day is judged by the goal and the target it had, and both averages are over the usable days. The change in trend weight is from the day before to that Sunday, and is left out when there was no trend weight yet. (draft — Ivan to confirm)
 - The suggestion comes while the estimate is updating too, not only once it is confident (Ivan, 2026-12-26). The state is shown with it. (draft — Ivan to confirm)
+- Expenditure is compared with that of a week ago. A suggestion that changes nothing says that the targets still fit, and has one button. A day that an import marked as partly logged keeps its mark, and the check-in says so. (draft — Ivan to confirm)
 - The suggestion goes by the goal, the expenditure and the trend weight of the day it is answered. (draft — Ivan to confirm)
 - When there is no suggestion, the check-in names each of the two reasons that holds. When neither does, there can still be none because expenditure has fallen so far that the goal's speed leaves no calories; it then says that. Such a check-in is done by closing it, which counts as declining. (draft — Ivan to confirm)
 - The target weight is reached when trend weight as shown, to one decimal place, is at it or past it. Maintaining keeps the macro style and the target weight, starts as a new goal on the day it is accepted, and is not proposed when no suggestion can be made. (draft — Ivan to confirm)
@@ -289,6 +290,9 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Navigation and look
 
 - Five tabs: Dashboard, Log, Library (foods and recipes), Plan, More (Ivan, 2026-12-26; replaces Q32). The app opens on Dashboard.
+- Each row of More opens a page of its own: Account (address, change password, sign out), Body data, Appearance, Nutrition targets, Import, and About and credits. The row Dashboard opens the Dashboard to be edited. Export and deleting the account come with Hg, the terms with their texts. (Ivan's design, 2026-12-26)
+- In Nutrition targets a switch turns a nutrient's target off. Turned on again on the same visit it has the amount from before, else its default; without a default the app asks for an amount first. Going back to all defaults asks first. (draft — Ivan to confirm)
+- Orange is only for the main action, the active tab, the chosen day in Log's week and expenditure. Other buttons that are only text have the colour of text (Ivan's design, 2026-12-26).
 - Macros' own design ([ADR 0009](adr/0009-macros-own-look-and-five-tabs.md)): one accent colour, the phone's own font with figures of equal width, bottom tabs, bottom sheets, no floating button, touch targets of at least 48 px, text contrast of at least 4.5:1, dark by default with a light theme.
 - Protein, fat and carbs each have their own colour, the same everywhere: blue, violet and pink (Ivan, 2026-12-24).
 - Windows about a food, a recipe or a logged entry follow [food-windows.md](food-windows.md), in Ivan's design (2026-12-26).

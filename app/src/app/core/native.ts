@@ -37,6 +37,6 @@ export const PREFERENCES = new InjectionToken<PreferencesLike | null>('Preferenc
 });
 
 /** The app as the phone sees it */
-export const NATIVE_APP = new InjectionToken<Pick<AppPlugin, 'minimizeApp'> | null>('NativeApp', {
+export const NATIVE_APP = new InjectionToken<Pick<AppPlugin, 'minimizeApp' | 'getInfo'> | null>('NativeApp', {
   factory: () => (Capacitor.isNativePlatform() ? App : null),
 });

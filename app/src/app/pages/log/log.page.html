@@ -25,6 +25,14 @@
     (weekChange)="changeWeek($event)"
   />
 
+  @if (checkInReady()) {
+    <a class="day-card check-in" routerLink="/check-in">
+      <ion-icon name="calendar-check" aria-hidden="true"></ion-icon>
+      <p>Check-in ready <span class="text-secondary">See your week and get new targets.</span></p>
+      <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
+    </a>
+  }
+
   @if (day(); as day) {
     @if (fromPhone()) {
       <!-- (wording: draft — Ivan to confirm) -->

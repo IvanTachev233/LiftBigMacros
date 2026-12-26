@@ -131,9 +131,14 @@ export class GoalsService {
 
   /** From today on: as a new goal, or as a change to the one that holds. Answers once `all` has it too */
   save(choice: GoalChoice, { edited }: { edited: boolean }): Observable<DayGoal> {
+    return this.taking(this.http.put<DayGoal>(`${this.url}/${localDay()}`, { ...choice, edited }));
+  }
+
+  /** Takes over the goal and the targets that a request answers, which hold from today on */
+  taking(request: Observable<DayGoal>): Observable<DayGoal> {
     const today = localDay();
     const days = this.days();
-    return this.forUser(this.http.put<DayGoal>(`${this.url}/${today}`, { ...choice, edited })).pipe(
+    return this.forUser(request).pipe(
       map(({ goal, targets }) => ({ goal, targets })),
       tap((day) => {
         // The days after today have it too, and are asked for again

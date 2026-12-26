@@ -30,6 +30,7 @@ describe('What the cards of the Dashboard show', () => {
       intake: null,
       nutrition: null,
       targets: null,
+      checkIn: null,
     };
     for (const id of ids) expect(cardView(id, nothing)).withContext(id).toBeNull();
   });

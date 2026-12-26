@@ -17,6 +17,7 @@ export const newUser = (data: Partial<CardData> = {}): CardData => ({
   intake: [],
   nutrition: nutritionOf(0),
   targets: [],
+  checkIn: null,
   ...data,
 });
 

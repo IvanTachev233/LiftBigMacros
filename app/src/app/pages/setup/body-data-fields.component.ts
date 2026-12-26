@@ -51,6 +51,9 @@ export class BodyDataFieldsComponent implements OnInit {
     () => ACTIVITY_LEVELS.find(({ value }) => value === this.form().activityLevel)?.means ?? '',
   );
 
+  /** Whether all four can be saved as they are */
+  readonly valid = computed(() => !!readForm(this.form()).data);
+
   /** The fields that were left or tried to save, whose problems are shown */
   private left = signal<ReadonlySet<keyof BodyData>>(new Set());
   /** The field being typed in: 19 may become 1990 */

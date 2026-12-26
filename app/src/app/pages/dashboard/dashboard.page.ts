@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { filter } from 'rxjs';
+import { CheckInsService } from '../../core/check-ins.service';
 import { DashboardService } from '../../core/dashboard.service';
 import { ExpenditureService } from '../../core/expenditure.service';
 import { GoalsService } from '../../core/goals.service';
@@ -39,6 +40,7 @@ import { TodayCardComponent } from './today-card.component';
 })
 export class DashboardPage {
   private dashboard = inject(DashboardService);
+  private checkIns = inject(CheckInsService);
   private weighIns = inject(WeighInsService);
   private expenditure = inject(ExpenditureService);
   private goals = inject(GoalsService);
@@ -60,6 +62,7 @@ export class DashboardPage {
   protected readonly error = computed(
     () =>
       this.dashboard.error() ||
+      this.checkIns.error() ||
       this.weighIns.error() ||
       this.expenditure.error() ||
       this.goals.error() ||
@@ -79,9 +82,32 @@ export class DashboardPage {
     intake: this.nutrition.intake(),
     nutrition: this.nutrition.today(),
     targets: this.targets.all(),
+    checkIn: this.checkIns.waiting() ?? null,
   }));
 
+  /** To be edited as soon as its cards have what they show */
+  private editAsked = signal(false);
+  private filled = computed(() => {
+    const { expenditure, trend, goals, intake, targets } = this.data();
+    return this.loaded() && (!!this.error() || !!(expenditure && trend && goals && intake && targets));
+  });
+
   constructor() {
+    // From More. The page is made before this event, but is only told that it is entered after it
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ urlAfterRedirects }) => {
+        const state = this.router.getCurrentNavigation()?.extras.state;
+        if (urlAfterRedirects === '/dashboard' && state?.['edit']) this.editAsked.set(true);
+      });
+    effect(() => {
+      if (!this.editAsked() || !this.filled()) return;
+      this.editAsked.set(false);
+      untracked(() => void this.edit());
+    });
     // They come back by themselves with the app or the connection, and the rest with them
     this.weighIns.refreshed
       .pipe(
@@ -94,6 +120,7 @@ export class DashboardPage {
         this.nutrition.refresh();
         this.targets.refresh();
         this.dashboard.refresh();
+        this.checkIns.refresh();
       });
   }
 

@@ -97,7 +97,6 @@ export interface PickedFoods {
 
     .done {
       --padding-start: 0;
-      --color: var(--text);
     }
 
     app-chip-group {

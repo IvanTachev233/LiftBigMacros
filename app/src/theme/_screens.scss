@@ -178,6 +178,41 @@ ion-header.screen-header ion-button.icon-button {
   }
 }
 
+// How far along the steps of a setup or a check-in are, below its toolbar
+ion-header.screen-header .steps {
+  height: 4px;
+  margin: 6px var(--gutter) 0;
+  border-radius: 2px;
+  background: var(--track);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--text);
+    transition: width 0.2s ease;
+  }
+}
+
+// One of them, which takes the focus when it comes
+.step {
+  outline: none;
+  // Up to the top of the page, over its padding
+  scroll-margin-top: 100px;
+}
+
+// What the heading of a step is about
+.step .lead {
+  margin: 6px 0 0;
+  font-size: var(--fs-body);
+  line-height: calc(22 / 15);
+  color: var(--text-2);
+}
+
+app-check-in .title-card {
+  margin-top: 14px;
+}
+
 // A plain <button> laid out by its content: rows, cards, banners
 .row-button {
   display: block;

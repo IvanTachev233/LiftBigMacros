@@ -161,7 +161,7 @@ export class AuthService {
   }
 
   /** After signing in. As the new root, so Ionic drops the account screens and what was typed in them */
-  openLog() {
+  openDashboard() {
     this.navController.setDirection('root', true, 'forward');
     return this.router.navigateByUrl('/dashboard', { replaceUrl: true });
   }

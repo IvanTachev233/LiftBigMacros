@@ -4,6 +4,8 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, ModalController, NavController } from '@ionic/angular';
 import { Observable } from 'rxjs';
+import { CheckIn } from '../../core/check-ins.service';
+import { fakeCheckIn } from '../check-in/check-in.testing';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
@@ -117,6 +119,37 @@ describe('LogPage', () => {
     expect(link.getAttribute('href')).toBe(`/nutrition?date=${TODAY}`);
     // A name of its own would keep the totals from a screen reader
     expect(link.getAttribute('aria-label')).toBeNull();
+  });
+
+  describe('the check-in', () => {
+    const checkInUrl = `/api/check-ins/${TODAY}`;
+    const answerCheckIn = (checkIn: CheckIn | null) => {
+      http.expectOne(checkInUrl).flush({ checkIn });
+      fixture.detectChanges();
+    };
+
+    it('is there to start on today only, and is asked for once', () => {
+      open();
+      expect(page.el('.check-in')).toBeNull();
+      answerCheckIn(fakeCheckIn());
+      expect(page.text('.check-in')).toContain('Check-in ready');
+      expect(page.el('.check-in')!.getAttribute('href')).toBe('/check-in');
+      open();
+      http.expectNone(checkInUrl);
+      expect(page.el('.check-in')).toBeTruthy();
+      page.click('.week-day:not(.selected)');
+      expect(page.el('.check-in')).toBeNull();
+      http.match(() => true);
+    });
+
+    it('is not there without one, nor when it could not be loaded, which is asked again', () => {
+      open();
+      http.expectOne(checkInUrl).flush({}, SERVER_ERROR);
+      open();
+      answerCheckIn(null);
+      expect(page.el('.check-in')).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+    });
   });
 
   describe('the day', () => {

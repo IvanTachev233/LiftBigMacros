@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonicModule } from '@ionic/angular';
+import { addIcons } from 'ionicons';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
@@ -14,6 +15,7 @@ import {
   importError,
   unmarkedDays,
 } from '../../core/import.service';
+import { importBox } from '../../shared/ui/icons';
 import { shortDate } from '../log/days';
 
 type Part = 'history' | 'foods';
@@ -73,6 +75,7 @@ export class ImportPage {
   });
 
   constructor() {
+    addIcons({ importBox });
     // What the page shows belongs to the user who was signed in
     effect(() => {
       this.authService.currentUser()?.id;

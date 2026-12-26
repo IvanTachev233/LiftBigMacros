@@ -135,7 +135,7 @@ describe('AuthService', () => {
   it('opens the Dashboard as the new root, so no account screen stays behind it', () => {
     const setDirection = spyOn(TestBed.inject(NavController), 'setDirection');
     const navigateByUrl = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
-    void auth.openLog();
+    void auth.openDashboard();
     expect(setDirection.calls.mostRecent().args[0]).toBe('root');
     expect(navigateByUrl).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
   });

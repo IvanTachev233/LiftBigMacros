@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { calendarOutline, chevronForward, contrastOutline, ellipsisHorizontal } from 'ionicons/icons';
 import { filter, fromEvent, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { CheckInsService } from '../../core/check-ins.service';
 import { ConnectionService } from '../../core/connection.service';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
 import { GoalsService } from '../../core/goals.service';
@@ -14,7 +15,7 @@ import { localDay } from '../../core/local-date';
 import { loadError, saveError } from '../../core/save-error';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
-import { planTab } from '../../shared/ui/icons';
+import { calendarCheck, planTab } from '../../shared/ui/icons';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { OverflowAction, OverflowMenuService } from '../../shared/ui/overflow-menu.service';
@@ -53,6 +54,7 @@ const BACK_BUTTON_PRIORITY = 2;
 export class LogPage {
   private log = inject(FoodLogService);
   private goals = inject(GoalsService);
+  private checkIns = inject(CheckInsService);
   private authService = inject(AuthService);
   private bottomSheet = inject(BottomSheetService);
   private fullModal = inject(FullModalService);
@@ -86,6 +88,8 @@ export class LogPage {
   protected readonly withoutGoal = computed(
     () => this.goals.on(this.date())?.targets === null && this.date() >= this.today(),
   );
+  /** On today's page only, as it is to be done today */
+  protected readonly checkInReady = computed(() => this.isToday() && !!this.checkIns.waiting());
   protected readonly isToday = computed(() => this.date() === this.today());
 
   protected readonly title = computed(() => dayTitle(this.date(), this.today()));
@@ -117,7 +121,7 @@ export class LogPage {
   });
 
   constructor() {
-    addIcons({ calendarOutline, chevronForward, contrastOutline, ellipsisHorizontal, planTab });
+    addIcons({ calendarCheck, calendarOutline, chevronForward, contrastOutline, ellipsisHorizontal, planTab });
     this.show(this.today());
     // Another app may have been in front past midnight
     fromEvent(document, 'visibilitychange')
@@ -181,6 +185,7 @@ export class LogPage {
     });
     // The day is shown without them when they can't be loaded
     this.goals.load(asked).subscribe({ error: () => undefined });
+    this.checkIns.ask();
   }
 
   /** The API answers again: today, or food would go on the older day by mistake; but not under foods being added */

@@ -57,8 +57,9 @@ describe('ImportPage', () => {
       const opened = spyOn(input, 'click');
       page.click('.choose-file');
       expect(opened).toHaveBeenCalledTimes(1);
-      expect(button('.import-history').disabled).toBeTrue();
-      expect(button('.import-foods').disabled).toBeTrue();
+      expect(page.text('.intro')).toContain('Bring your data in');
+      expect(page.el('.import-history')).toBeNull();
+      expect(page.el('.import-foods')).toBeNull();
     });
 
     // Android gives some files from a download or a cloud drive no better type
@@ -72,6 +73,7 @@ describe('ImportPage', () => {
     it('shows its name, and then either part can be imported', async () => {
       await choose(file());
       expect(page.text('.file-name')).toBe('export.xlsx');
+      expect(page.el('.intro')).toBeNull();
       expect(button('.import-history').disabled).toBeFalse();
       expect(button('.import-foods').disabled).toBeFalse();
       // So that the same file can be chosen again
@@ -89,13 +91,13 @@ describe('ImportPage', () => {
       spyOn(File.prototype, 'arrayBuffer').and.rejectWith(new DOMException('gone', 'NotReadableError'));
       await choose(unreadable);
       expect(page.text('.file-error')).toContain("couldn't be read");
-      expect(button('.import-history').disabled).toBeTrue();
+      expect(page.el('.import-history')).toBeNull();
     });
 
     it('refuses one over the limit of the API', async () => {
       await choose(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.xlsx'));
       expect(page.text('.file-error')).toBe('This file is too big: the most is 10 MB.');
-      expect(button('.import-foods').disabled).toBeTrue();
+      expect(page.el('.import-foods')).toBeNull();
     });
   });
 
@@ -234,6 +236,6 @@ describe('ImportPage', () => {
     fixture.detectChanges();
     expect(page.el('.file-name')).toBeNull();
     expect(page.el('.foods-result')).toBeNull();
-    expect(button('.import-foods').disabled).toBeTrue();
+    expect(page.el('.import-foods')).toBeNull();
   });
 });

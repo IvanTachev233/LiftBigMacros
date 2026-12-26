@@ -202,8 +202,8 @@ export class FoodLogService {
     );
   }
 
-  markPartlyLogged(partlyLogged: boolean): Observable<unknown> {
-    const date = this.date();
+  /** The shown day, or another */
+  markPartlyLogged(partlyLogged: boolean, date = this.date()): Observable<unknown> {
     return this.request(this.http.put(`${this.dayUrl(date)}/partly-logged`, { partlyLogged }), (log) =>
       change(log, { date, make: (day) => ({ ...day, partlyLogged }) }),
     );

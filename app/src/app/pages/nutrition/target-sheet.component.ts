@@ -83,7 +83,6 @@ const REASONS: Record<Refusal, string> = {
     }
 
     .reset {
-      --color: var(--text);
       --padding-end: 0;
       font-size: var(--fs-note);
     }

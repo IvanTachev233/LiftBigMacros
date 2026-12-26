@@ -67,10 +67,10 @@ span {
  * Shared component styles
  * ------------------------------------------------------------------------- */
 
-/* Ionic draws the primary colour as text here; orange text uses --accent-text,
-   which is darker in light mode */
-ion-button:not([color]):is([fill="clear"], [fill="outline"]) {
-  --color: var(--accent-text);
+/* Ionic would draw them in the primary colour, and orange is only for the main
+   action, the active tab, the chosen day and expenditure */
+ion-button:where(:not([color]):is([fill="clear"], [fill="outline"])) {
+  --color: var(--text);
 }
 
 /* Log in, Create account, Check your email and Reset password */

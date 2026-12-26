@@ -107,7 +107,13 @@ describe('App navigation', () => {
     '/plan/edit-goal',
     '/plan/goals/2026-12-01',
     '/more',
+    '/more/account',
+    '/more/body-data',
+    '/more/appearance',
+    '/more/nutrition-targets',
     '/more/import',
+    '/more/about',
+    '/check-in',
     '/no-such-page',
     '/verify-email',
     '/sign-in',
@@ -170,7 +176,13 @@ describe('App navigation', () => {
     ['/habits/food-logging', 'app-habit'],
     ['/nutrition', 'app-nutrition'],
     ['/nutrition/ironMg', 'app-nutrient'],
+    ['/check-in', 'app-check-in'],
+    ['/more/account', 'app-account'],
+    ['/more/body-data', 'app-body-data'],
+    ['/more/appearance', 'app-appearance'],
+    ['/more/nutrition-targets', 'app-nutrition-targets'],
     ['/more/import', 'app-import'],
+    ['/more/about', 'app-about'],
     ['/plan/new-goal', 'app-goal-setup'],
     ['/plan/edit-goal', 'app-goal-setup'],
     ['/plan/goals/2026-12-01', 'app-past-goal'],
@@ -309,9 +321,8 @@ describe('App navigation', () => {
 
   it('signs out from More to Login, and the tabs are closed again', async () => {
     TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
-    await open('/more');
-    http.expectOne('/api/users/me').flush({ id: 'u1', email: 'jane@example.com' });
-    el('app-more .sign-out')!.click();
+    await open('/more/account');
+    el('app-account .sign-out')!.click();
     http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     expect(url()).toBe('/login');

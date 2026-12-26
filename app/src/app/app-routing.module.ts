@@ -55,6 +55,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/plan/past-goal.page').then((m) => m.PastGoalPage),
   },
+  {
+    path: 'check-in',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/check-in/check-in.page').then((m) => m.CheckInPage),
+  },
   // What the Dashboard's cards open, by the ids of the cards
   {
     path: 'charts/expenditure',
@@ -101,6 +106,31 @@ export const routes: Routes = [
     path: 'nutrition/:value',
     canActivate: [AuthGuard, BodyDataGuard],
     loadComponent: () => import('./pages/nutrition/nutrient.page').then((m) => m.NutrientPage),
+  },
+  {
+    path: 'more/account',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/account.page').then((m) => m.AccountPage),
+  },
+  {
+    path: 'more/body-data',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/body-data.page').then((m) => m.BodyDataPage),
+  },
+  {
+    path: 'more/appearance',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/appearance.page').then((m) => m.AppearancePage),
+  },
+  {
+    path: 'more/nutrition-targets',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/nutrition-targets.page').then((m) => m.NutritionTargetsPage),
+  },
+  {
+    path: 'more/about',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/more/about.page').then((m) => m.AboutPage),
   },
   {
     path: 'more/import',

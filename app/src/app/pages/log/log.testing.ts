@@ -38,9 +38,11 @@ export const fakeGoal = (): DayGoal => ({
   targets: { startsOn: '2026-12-01', kcal: 2400, proteinG: 175, fatG: 65, carbsG: 280 },
 });
 
-/** Every request for a goal so far */
-export const goalRequests = (http: HttpTestingController) =>
-  http.match(({ url }) => url.startsWith('/api/goals/'));
+/** Every request for a goal so far. The page also asks for the check-in, which no test but its own answers */
+export const goalRequests = (http: HttpTestingController) => {
+  http.match(({ url }) => url.startsWith('/api/check-ins/'));
+  return http.match(({ url }) => url.startsWith('/api/goals/'));
+};
 
 /** An entry as the API answers it: 150 g of a made-up food unless told otherwise */
 export function fakeEntry(entry: Partial<LogEntry> = {}): LogEntry {

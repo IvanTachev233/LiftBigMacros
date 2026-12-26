@@ -1,13 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
 import { NavController } from '@ionic/angular';
 import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
+import { CheckIn } from '../../core/check-ins.service';
 import { SavedGroup } from '../../core/dashboard.service';
 import { SetGoal } from '../../core/goals.service';
 import { IntakeDay, Nutrition } from '../../core/nutrition.service';
 import { loadError } from '../../core/save-error';
 import { WeighIn } from '../../core/weigh-ins.service';
+import { fakeCheckIn } from '../check-in/check-in.testing';
 import { pageDriver } from '../../shared/page.testing';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { SERVER_ERROR } from '../log/log.testing';
@@ -25,6 +28,7 @@ interface Answers {
   intake?: IntakeDay[];
   nutrition?: Nutrition;
   groups?: SavedGroup[] | null;
+  checkIn?: CheckIn | null;
 }
 
 describe('DashboardPage', () => {
@@ -41,7 +45,7 @@ describe('DashboardPage', () => {
     fixture.componentInstance.ionViewWillEnter();
     fixture.detectChanges();
   };
-  const answer = ({ weighIns = [], goals = [], intake = [], nutrition, groups = null }: Answers = {}) => {
+  const answer = ({ weighIns = [], goals = [], intake = [], nutrition, groups = null, checkIn = null }: Answers = {}) => {
     expectLoad(http).answer(weighIns);
     expectEstimates(http).answer(
       weighIns.length ? fakeEstimates(['CONFIDENT']) : [],
@@ -51,6 +55,7 @@ describe('DashboardPage', () => {
     answerIntake(http, intake, nutrition);
     answerTargets(http);
     http.expectOne({ method: 'GET', url: '/api/dashboard' }).flush({ groups });
+    http.expectOne({ method: 'GET', url: `/api/check-ins/${TODAY}` }).flush({ checkIn });
     fixture.detectChanges();
   };
   const open = (answers?: Answers) => {
@@ -178,12 +183,41 @@ describe('DashboardPage', () => {
     http.expectOne(`/api/nutrition?from=${TODAY}&to=${TODAY}`);
     answerTargets(http);
     http.expectOne('/api/dashboard').flush({ groups: null });
+    http.expectOne(`/api/check-ins/${TODAY}`).flush({ checkIn: null });
     fixture.detectChanges();
     expect(page.text('.load-error')).toContain(loadError({ status: 500 } as never));
     expect(texts('.card-title').length).toBe(13);
     page.click('.try-again');
     answer();
     expect(page.el('.load-error')).toBeNull();
+  });
+
+  it('opens to be edited from More, once its cards are filled', async () => {
+    const modal = spyOn(TestBed.inject(FullModalService), 'open').and.resolveTo({ role: 'cancel' });
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: 'dashboard', children: [] }, { path: 'more', children: [] }]);
+    await router.navigateByUrl('/dashboard');
+    enter();
+    expect(modal).not.toHaveBeenCalled();
+    await router.navigateByUrl('/more');
+    await router.navigateByUrl('/dashboard', { state: { edit: true } });
+    fixture.detectChanges();
+    expect(modal).not.toHaveBeenCalled();
+    answer();
+    expect(modal).toHaveBeenCalledOnceWith(DashboardEditorComponent, jasmine.objectContaining({ label: 'Edit Dashboard' }));
+  });
+
+  it('starts the check-in that waits, in place of the days to the next one', () => {
+    open({ goals: [setGoal()] });
+    expect(page.text('app-today-card')).toContain('Next check-in');
+    enter();
+    answer({ goals: [setGoal()], checkIn: fakeCheckIn() });
+    expect(page.text('app-today-card')).toContain('Check-in ready');
+    expect(page.text('app-today-card')).toContain('Your week, 14–20 December');
+    expect(page.text('app-today-card')).not.toContain('Next check-in');
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    page.click('.start-check-in');
+    expect(String(navigate.calls.mostRecent().args[0])).toBe('/check-in');
   });
 
   it('shows nothing of it to someone else who signs in', () => {

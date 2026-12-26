@@ -64,14 +64,18 @@ describe('RegisterPage', () => {
     expect(page.text('a[href="/login"]')).toBe('Log in');
   });
 
-  it('shows and hides both passwords with one button', () => {
+  it('shows and hides each password with its own button', () => {
     const types = () => page.inputs().map((i) => i.type);
     page.click('.password-toggle');
-    expect(types()).toEqual(['email', 'text', 'text']);
+    expect(types()).toEqual(['email', 'text', 'password']);
     expect(page.el('.password-toggle')?.getAttribute('aria-pressed')).toBe('true');
     expect(page.el('.password-toggle')?.getAttribute('aria-label')).toBe('Hide password');
     page.click('.password-toggle');
-    expect(types()).toEqual(['email', 'password', 'password']);
+    page.click('[name="confirmPassword"] .password-toggle');
+    expect(types()).toEqual(['email', 'password', 'text']);
+    expect(page.el('[name="confirmPassword"] .password-toggle')?.getAttribute('aria-label')).toBe(
+      'Hide repeated password',
+    );
   });
 
   it('states the password rule under the field, then names what is still missing', () => {
@@ -111,7 +115,7 @@ describe('RegisterPage', () => {
     expect(disabled()).toBeTrue();
     page.fill({ password: 'Secret-1', confirmPassword: 'Secret-12' });
     expect(disabled()).toBeTrue();
-    expect(page.text('.field-error')).toBe('Passwords do not match.');
+    expect(page.text('.field-error')).toBe('The passwords are not the same.');
     page.submit();
     http.expectNone(registerUrl);
     page.fill({ confirmPassword: 'Secret-1' });

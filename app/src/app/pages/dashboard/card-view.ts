@@ -1,4 +1,5 @@
 import { formatDate } from '@angular/common';
+import { CheckIn } from '../../core/check-ins.service';
 import { Expenditure } from '../../core/expenditure.service';
 import { MAINTAIN_KG } from '../../core/goal-rules';
 import { DayGoal, SetGoal } from '../../core/goals.service';
@@ -41,6 +42,8 @@ export interface CardData {
   /** Today's */
   nutrition: Nutrition | null;
   targets: NutrientTarget[] | null;
+  /** The one that waits; null without one, and until that is known */
+  checkIn: CheckIn | null;
 }
 
 export interface CardView {

@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { calendarOutline, checkmarkCircle, chevronForward, ellipseOutline } from 'ionicons/icons';
+import { calendarCheck } from '../../shared/ui/icons';
+import { weekShort } from '../check-in/check-in-text';
 import { shownKcal } from '../log/amount';
 import { addDays, daysBetween, mondayOf } from '../log/days';
 import { LogOpenerService } from '../log/log-opener.service';
@@ -11,7 +13,7 @@ import { WeighInActionsService } from '../trends/weigh-in-actions.service';
 import { weightText } from '../trends/weight-text';
 import { CardData } from './card-view';
 
-/** What there is to do today: the weigh-in, the food, and the days to the next check-in */
+/** What there is to do today: the weigh-in, the food, and the check-in, or the days to the next one */
 @Component({
   selector: 'app-today-card',
   template: `
@@ -30,7 +32,15 @@ import { CardData } from './card-view';
           <ion-icon class="chevron" name="chevron-forward" aria-hidden="true"></ion-icon>
         </button>
       }
-      @if (checkIn(); as next) {
+      @if (data().checkIn; as waiting) {
+        <div class="ready">
+          <p class="row check-in">
+            <ion-icon name="calendar-check" aria-hidden="true"></ion-icon>
+            <span class="text"><span class="name">Check-in ready</span>&ngsp;<span class="note">Your week, {{ week(waiting) }}</span></span>
+          </p>
+          <ion-button class="btn-primary start-check-in" expand="block" routerLink="/check-in">Start check-in</ion-button>
+        </div>
+      } @else if (checkIn(); as next) {
         <p class="row check-in">
           <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
           <span class="text"><span class="name">Next check-in</span>&ngsp;<span class="note">{{ next.day }}</span></span>&ngsp;
@@ -79,6 +89,15 @@ import { CardData } from './card-view';
       }
     }
 
+    .ready {
+      padding-bottom: 16px;
+      border-top: 1px solid var(--line);
+
+      ion-button {
+        margin: 2px 16px 0;
+      }
+    }
+
     ion-icon {
       flex: none;
       font-size: 26px;
@@ -123,6 +142,7 @@ export class TodayCardComponent {
 
   readonly data = input.required<CardData>();
 
+  protected readonly week = weekShort;
   private weighIn = computed(() => this.data().weighIns?.find(({ date }) => date === this.data().today));
 
   protected readonly weight = computed(() => {
@@ -151,7 +171,7 @@ export class TodayCardComponent {
   });
 
   constructor() {
-    addIcons({ calendarOutline, checkmarkCircle, chevronForward, ellipseOutline });
+    addIcons({ calendarCheck, calendarOutline, checkmarkCircle, chevronForward, ellipseOutline });
   }
 
   protected logWeight() {
