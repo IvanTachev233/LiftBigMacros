@@ -105,8 +105,8 @@ describe('A new recipe', () => {
   it('is made in Library, with a food made on the way, and is in the add flow at once', async () => {
     await until('Library', () => names('app-library').length);
     el('app-library ion-segment')!.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'recipes' } }));
-    await until('the recipes', () => el('app-library .empty-note'));
-    el('app-library app-large-title ion-button')!.click();
+    await until('the recipes', () => el('app-library .empty'));
+    el('app-library .empty .new-item')!.click();
     await until('the editor', () => el('app-recipe-editor .add-ingredient'));
     expect(url()).toBe('/library/recipes/new');
     type('app-recipe-editor ion-input[name="name"]', 'Muesli');
@@ -115,6 +115,7 @@ describe('A new recipe', () => {
     el('app-recipe-editor .add-ingredient')!.click();
     await until('the foods to pick from', () => names('app-food-picker').length);
     el('app-food-picker .row-button')!.click();
+    el('app-food-picker .done')!.click();
     await until('the first ingredient', () => el('app-recipe-editor ion-input[name="grams-0"]') && !el('ion-modal'));
     type('app-recipe-editor ion-input[name="grams-0"]', '100');
 

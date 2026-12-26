@@ -12,8 +12,8 @@ export const UNDO_MS = 5000;
 export interface SoftDelete {
   /** "Food deleted" */
   title: string;
-  /** "Oats" */
-  sub: string;
+  /** "Oats", when the title doesn't say it */
+  sub?: string;
   /** Hides the item and updates totals at once */
   hide: () => void;
   /** Puts the item back: Undo, or the delete failed */

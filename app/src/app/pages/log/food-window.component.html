@@ -12,20 +12,7 @@
       </ion-buttons>
     }
   </ion-toolbar>
-  <div class="summary" aria-live="polite">
-    <div class="summary-kcal">
-      <span class="num">{{ values() ? shownKcal(values()!.kcal) : '–' }}</span>
-      <span class="text-secondary">kcal</span>
-      <span class="text-secondary">Share of kcal</span>
-    </div>
-    @for (macro of summary(); track macro.id) {
-      <div class="summary-macro">
-        <span class="grams"><span class="num">{{ macro.grams }}</span>{{ macro.known ? ' g' : '' }}</span>
-        <span class="text-secondary macro-name"><span class="swatch" [class]="macro.id" aria-hidden="true"></span>{{ macro.name }}</span>
-        <span class="text-secondary">{{ macro.share }}</span>
-      </div>
-    }
-  </div>
+  <app-summary class="window-summary" [values]="values()" aria-live="polite" />
 </ion-header>
 
 <ion-content [scrollEvents]="true" (ionScroll)="scrolled.set($any($event).detail.scrollTop > 2)">
@@ -120,12 +107,7 @@
 
   @for (reference of references; track reference.name) {
     <h2 class="heading-section">{{ reference.name }}</h2>
-    <dl class="window-card reference">
-      <div><dd><span class="num">{{ shownKcal(reference.values.kcal) }}</span> kcal</dd><dt>Calories</dt></div>
-      <div><dd><span class="num">{{ shown(reference.values.proteinG) }}</span> g</dd><dt>Protein</dt></div>
-      <div><dd><span class="num">{{ shown(reference.values.fatG) }}</span> g</dd><dt>Fat</dt></div>
-      <div><dd><span class="num">{{ shown(reference.values.carbsG) }}</span> g</dd><dt>Carbs</dt></div>
-    </dl>
+    <app-values-card [values]="reference.values" />
   }
 </ion-content>
 

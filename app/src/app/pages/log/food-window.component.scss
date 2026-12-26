@@ -7,68 +7,8 @@ ion-header {
   }
 }
 
-// Calories, then each macro, in columns that keep their place while typing
-.summary {
-  display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr 1fr;
-  align-items: end;
-  gap: 8px;
+.window-summary {
   padding: 6px var(--gutter) 14px;
-
-  .text-secondary {
-    white-space: nowrap;
-  }
-}
-
-.summary-kcal,
-.summary-macro {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.summary-kcal .num {
-  font-size: var(--fs-num-large);
-  font-weight: 600;
-  line-height: calc(40 / 34);
-}
-
-.grams {
-  font-size: var(--fs-caption);
-  white-space: nowrap;
-  color: var(--text-2);
-
-  .num {
-    font-size: var(--fs-num-card);
-    font-weight: 600;
-    line-height: calc(28 / 20);
-    color: var(--text);
-  }
-}
-
-.macro-name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.swatch {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-
-  &.protein {
-    background: var(--macro-protein);
-  }
-
-  &.fat {
-    background: var(--macro-fat);
-  }
-
-  &.carbs {
-    background: var(--macro-carbs);
-  }
 }
 
 ion-content {
@@ -82,13 +22,6 @@ ion-content {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   margin-top: 4px;
-}
-
-.field-side {
-  margin: 0;
-  font-size: var(--fs-note);
-  font-weight: 400;
-  color: var(--text-2);
 }
 
 .delete-entry {
@@ -159,32 +92,6 @@ app-impact {
     font-size: var(--fs-num-row);
     font-weight: 600;
     color: var(--text);
-  }
-}
-
-.reference {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 10px;
-  padding: 12px 16px 13px;
-
-  dd,
-  dt {
-    margin: 0;
-    font-size: var(--fs-caption);
-    line-height: calc(18 / 13);
-    color: var(--text-2);
-  }
-
-  dd {
-    white-space: nowrap;
-
-    .num {
-      font-size: var(--fs-num-row);
-      font-weight: 600;
-      line-height: calc(24 / 16);
-      color: var(--text);
-    }
   }
 }
 

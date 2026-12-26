@@ -2,8 +2,6 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IonicModule } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { add, checkmark } from 'ionicons/icons';
 import { EMPTY, Observable, Subject, catchError, finalize, forkJoin, shareReplay, switchMap, timer } from 'rxjs';
 import { FoodLogService, LogEntry } from '../../core/food-log.service';
 import { Food, FoodSearch, FoodsService, Product } from '../../core/foods.service';
@@ -16,7 +14,9 @@ import { ChipGroupComponent } from '../../shared/ui/chip-group.component';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { NoticeService } from '../../shared/ui/notice.service';
 import { GRAMS_UNIT, Measured, shownKcal, usualAmount, usualRecipeAmount } from './amount';
+import { AddedBarComponent } from './added-bar.component';
 import { dayTitle, timeNow } from './days';
+import { FoodRow, FoodRowsComponent, countOf } from './food-rows.component';
 import { FoodWindowComponent } from './food-window.component';
 import { LogSheet } from './log-sheet';
 
@@ -46,21 +46,10 @@ const SEARCH_DELAY_MS = 250;
 const MIN_SEARCH_LENGTH = 2;
 const MAX_SEARCH_LENGTH = 100;
 
-/** A food, a recipe or a product in the list */
-interface Row {
-  id: string;
-  name: string;
-  /** What one tap adds, and its calories */
-  usual: string;
-  kcal: string;
-  addUsual: () => void;
-  openAmount: () => void;
-}
-
 /** Rows that come from the same place, which the results of a search say above them */
 interface Part {
   source: string | null;
-  rows: Row[];
+  rows: FoodRow[];
   /** They are products of Open Food Facts */
   credited?: boolean;
 }
@@ -75,7 +64,7 @@ interface Part {
   templateUrl: './add-flow.component.html',
   styleUrls: ['./add-flow.component.scss'],
   standalone: true,
-  imports: [IonicModule, ChipGroupComponent, FoodDataCreditComponent],
+  imports: [IonicModule, AddedBarComponent, ChipGroupComponent, FoodDataCreditComponent, FoodRowsComponent],
 })
 export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   private log = inject(FoodLogService);
@@ -113,19 +102,11 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   /** The own foods made of products while it is open, by barcode, so that none is copied twice */
   private copies = new Map<string, Observable<Food>>();
   protected readonly loadFailed = signal('');
-  /** What has a request running, which can't be added again until it ends */
+  /** What has a request running */
   protected readonly adding = signal<ReadonlySet<string>>(new Set());
   /** In the order they were added, for the count on each plus and for Undo */
   protected readonly added = signal<Added[]>([]);
-  private readonly counts = computed(() => {
-    const counts = new Map<string, number>();
-    for (const { row } of this.added()) if (row) counts.set(row, (counts.get(row) ?? 0) + 1);
-    return counts;
-  });
-  protected readonly addedText = computed(() => {
-    const count = this.added().length;
-    return `${count} ${count === 1 ? 'food' : 'foods'} added`;
-  });
+  protected readonly counts = computed(() => countOf(this.added().map(({ row }) => row)));
   protected readonly addedKcal = computed(() =>
     shownKcal(this.added().reduce((sum, { entry }) => sum + entry.kcal, 0)),
   );
@@ -158,7 +139,6 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
 
   constructor() {
     super();
-    addIcons({ add, checkmark });
     this.texts
       .pipe(
         switchMap(({ text, wait }) => (text ? this.search(text, wait) : EMPTY)),
@@ -202,17 +182,6 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
   protected chooseTab(tab: string | null) {
     this.chosenTab.set(tab);
     this.type('');
-  }
-
-  /** How often it was added while the flow is open */
-  protected count(row: Row): number {
-    return this.counts().get(row.id) ?? 0;
-  }
-
-  protected plusLabel(row: Row): string {
-    const count = this.count(row);
-    const added = `${row.name}, added ${count} ${count === 1 ? 'time' : 'times'}. Add another`;
-    return count ? added : `Add ${row.name}, ${row.usual}`;
   }
 
   /** Also asks the API, once the typing rests, about a text that is long enough for it */
@@ -281,7 +250,7 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     ];
   }
 
-  private foodRow(food: Food): Row {
+  private foodRow(food: Food): FoodRow {
     const { unit, amount, text, kcal } = usualAmount(food);
     const usual = unit === GRAMS_UNIT ? { grams: amount } : { servingId: unit.id, servingCount: amount };
     return {
@@ -290,11 +259,11 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
       usual: text,
       kcal: shownKcal(kcal),
       addUsual: () => this.add(food.id, () => this.log.addFood({ ...this.when(), foodId: food.id, ...usual })),
-      openAmount: () => void this.openWindow(food.id, food.name, { food }, `/library/foods/${food.id}`),
+      open: () => void this.openWindow(food.id, food.name, { food }, `/library/foods/${food.id}`),
     };
   }
 
-  private productRow(product: Product): Row {
+  private productRow(product: Product): FoodRow {
     const { barcode, name, brand, per100g } = product;
     const food: Measured = { name, per100g, servings: [] };
     const { amount, text, kcal } = usualAmount(food);
@@ -310,7 +279,7 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
           copy().pipe(switchMap(({ id }) => this.log.addFood({ ...when, foodId: id, grams: amount }))),
         );
       },
-      openAmount: () => void this.openWindow(barcode, name, { food, copy }),
+      open: () => void this.openWindow(barcode, name, { food, copy }),
     };
   }
 
@@ -321,14 +290,14 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     return copy;
   }
 
-  private recipeRow(recipe: Recipe): Row {
+  private recipeRow(recipe: Recipe): FoodRow {
     const { id, name } = recipe;
     const { amount, text, kcal, refused } = usualRecipeAmount(recipe);
-    const openAmount = () => void this.openWindow(id, name, { recipe }, `/library/recipes/${id}`);
+    const open = () => void this.openWindow(id, name, { recipe }, `/library/recipes/${id}`);
     const addUsual = () =>
       this.add(id, () => this.log.addRecipe({ ...this.when(), recipeId: id, servingCount: amount }));
     // The window says why, and takes less (draft — Ivan to confirm)
-    return { id, name, usual: text, kcal: shownKcal(kcal), addUsual: refused ? openAmount : addUsual, openAmount };
+    return { id, name, usual: text, kcal: shownKcal(kcal), addUsual: refused ? open : addUsual, open };
   }
 
   private add(id: string, request: () => Observable<LogEntry>) {
@@ -376,7 +345,7 @@ export class AddFlowComponent extends LogSheet implements OnInit, OnDestroy {
     const food = this.foods.foods()?.find(({ id }) => id === open);
     const recipe = this.recipes.recipes()?.find(({ id }) => id === open);
     const row = food ? this.foodRow(food) : recipe && this.recipeRow(recipe);
-    row?.openAmount();
+    row?.open();
   }
 
   private when() {

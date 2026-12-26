@@ -30,17 +30,27 @@
 
       <ion-segment
         aria-label="What the values are for"
-        [value]="form.perServing ? 'serving' : '100g'"
+        [value]="form.basis ? 'serving' : '100g'"
         (ionChange)="setPer(form, $any($event).detail.value)"
       >
         <ion-segment-button value="100g"><ion-label>Per 100 g</ion-label></ion-segment-button>
         <ion-segment-button value="serving"><ion-label>Per serving</ion-label></ion-segment-button>
       </ion-segment>
 
-      @if (form.perServing) {
-        <ng-container
-          *ngTemplateOutlet="servingFields; context: { $implicit: form.basis, label: 'Serving name', problems }"
-        />
+      @if (form.basis; as basis) {
+        @let field = 'serving-grams-' + basis.id;
+        <div class="basis">
+          <div class="side-field">
+            <span aria-hidden="true">One serving weighs</span>
+            <ng-container
+              *ngTemplateOutlet="
+                sideField;
+                context: { of: basis, key: 'grams', field, unit: 'g', label: 'Weight of one serving in grams' }
+              "
+            />
+          </div>
+          <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems[field], id: field + '-error' }" />
+        </div>
       }
 
       <div class="value-fields">
@@ -64,16 +74,66 @@
         }
       </div>
 
+      <section class="surface-card nutrients">
+        <button
+          type="button"
+          class="more-nutrients"
+          aria-controls="nutrients"
+          [attr.aria-expanded]="moreOpen"
+          (click)="moreOpen = !moreOpen"
+        >
+          <span class="more-title">More nutrients (optional)</span>
+          @if (filledIn(form); as filled) {
+            &ngsp;<span class="text-secondary">{{ filled }} filled in</span>
+          }
+          <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+        </button>
+        @if (moreOpen) {
+          <div id="nutrients">
+            <p class="text-secondary">
+              Leave a value empty if the label doesn't give it. Empty means unknown, not zero.
+            </p>
+            @for (group of nutrientGroups; track group.name) {
+              <h3>{{ group.name }}</h3>
+              @for (nutrient of group.nutrients; track nutrient.name) {
+                @let field = nutrientField(nutrient.name);
+                <div class="side-field">
+                  <span aria-hidden="true">{{ nutrient.label }}</span>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      sideField;
+                      context: {
+                        of: form.nutrients,
+                        key: nutrient.name,
+                        field,
+                        unit: nutrient.unit,
+                        label: nutrient.label + ' (' + nutrient.unit + ')'
+                      }
+                    "
+                  />
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="problem; context: { $implicit: problems[field], id: field + '-error' }"
+                />
+              }
+            }
+          </div>
+        }
+      </section>
+
       <section class="servings" aria-labelledby="servings-heading">
-        <h2 class="heading-section" id="servings-heading" tabindex="-1">{{ form.perServing ? 'Other servings' : 'Servings' }}</h2>
+        <h2 class="heading-section" id="servings-heading" tabindex="-1">Servings</h2>
         @for (serving of form.servings; track serving.id) {
           <div class="serving-row" role="group" [attr.aria-label]="serving.name.trim() || 'New serving'">
             <ng-container
-              *ngTemplateOutlet="servingFields; context: { $implicit: serving, label: 'Name', problems }"
+              *ngTemplateOutlet="
+                servingFields;
+                context: { $implicit: serving, isBasis: serving === form.basis, problems }
+              "
             />
             <button
               type="button"
-              class="remove-serving"
+              class="remove-row remove-serving"
               [attr.aria-label]="'Remove ' + (serving.name.trim() || 'new serving')"
               (click)="removeServing(form, serving)"
             >
@@ -87,6 +147,10 @@
           <ion-button class="add-serving btn-secondary" type="button" (click)="addServing(form)">Add serving</ion-button>
         }
       </section>
+
+      @if (id) {
+        <ion-button class="btn-text danger delete-item" fill="clear" (click)="delete()">Delete food</ion-button>
+      }
 
       <!-- For Enter: the button is outside the form -->
       <button type="submit" hidden></button>
@@ -108,7 +172,7 @@
     @if (error) {
       <p class="field-error" role="alert">{{ error }}</p>
     }
-    <ion-button class="btn-primary" expand="block" [disabled]="saving" (click)="save()">
+    <ion-button class="btn-primary" expand="block" [disabled]="saving || !isStarted(form)" (click)="save()">
       @if (saving) {
         <ion-spinner name="crescent" slot="start"></ion-spinner>
       }
@@ -117,14 +181,32 @@
   </ion-footer>
 }
 
-<ng-template #servingFields let-serving let-label="label" let-problems="problems">
+<!-- A narrow field beside its name, with its unit in it -->
+<ng-template #sideField let-of="of" let-key="key" let-field="field" let-unit="unit" let-label="label">
+  <ion-input
+    class="input-field num narrow"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    [name]="field"
+    [attr.name]="field"
+    [attr.aria-label]="label"
+    [(ngModel)]="of[key]"
+    [ngModelOptions]="{ standalone: true }"
+    [attr.aria-describedby]="field + '-error'"
+  >
+    <span slot="end" class="field-side" aria-hidden="true">{{ unit }}</span>
+  </ion-input>
+</ng-template>
+
+<ng-template #servingFields let-serving let-isBasis="isBasis" let-problems="problems">
   @let nameField = 'serving-name-' + serving.id;
   @let gramsField = 'serving-grams-' + serving.id;
   <div class="serving-fields">
     <div>
       <ion-input
         class="input-field"
-        [label]="label"
+        label="Name"
         labelPlacement="stacked"
         type="text"
         autocapitalize="sentences"
@@ -149,9 +231,12 @@
         [ngModelOptions]="{ standalone: true }"
         [attr.aria-describedby]="gramsField + '-error'"
       ></ion-input>
-      <ng-container
-        *ngTemplateOutlet="problem; context: { $implicit: problems[gramsField], id: gramsField + '-error' }"
-      />
+      <!-- That of the serving the values are for is under its other field, above -->
+      @if (!isBasis) {
+        <ng-container
+          *ngTemplateOutlet="problem; context: { $implicit: problems[gramsField], id: gramsField + '-error' }"
+        />
+      }
     </div>
   </div>
 </ng-template>

@@ -69,7 +69,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - A label's rounding may take a small serving over those limits, such as 5 g of protein in a 4.6 g scoop, and such a food is accepted (Ivan, 2026-12-24). The margin: a macro may be up to 0.5 g more than the serving weighs, and calories up to 5 kcal more than its weight allows. (draft — Ivan to confirm)
 - There is no cap on the number of foods a user has or of entries on a day (Ivan, 2026-12-24).
 - At most 20 servings per food, 0.1 to 5,000 g each, with names of 1 to 50 characters that differ from each other. (confirmed by Ivan, 2026-12-24)
-- Changing a food between per 100 g and per serving keeps the numbers as typed; the serving they were typed for joins the food's servings, or is taken out of them again. (draft — Ivan to confirm)
+- Changing a food between per 100 g and per serving converts what was typed, its nutrients too (Ivan's design, 2026-12-26). The values are for one of the food's servings, or for a weight that no serving has. Changing back without typing anything gives the first numbers again, not rounded ones. A food without a serving gets one of 100 g to start from, and a weight that is refused counts as 100 g. (draft — Ivan to confirm)
 - Recent and frequent foods come first when adding. A food made while adding comes back first in the list. (draft — Ivan to confirm)
 - Recent and frequent are worked out from the last 1,000 foods logged, 20 of each: recent by when a food was last added to the log, frequent by how often. (confirmed by Ivan, 2026-12-24)
 - A product from the food database can be copied into own foods to correct it (Q31).
@@ -88,7 +88,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - An entry logged by servings can be changed to grams and back, when the recipe had a cooked weight as it was logged. (draft — Ivan to confirm)
 - Library shows either foods or recipes. A recipe in the list shows its values per serving. (draft — Ivan to confirm)
 - While a recipe is edited its totals count the ingredients that have a valid weight. They say "About" when the weight of an ingredient whose food was deleted has changed, as only rounded values are left of it. (draft — Ivan to confirm)
-- The number of servings has to be typed; nothing is filled in for it. (draft — Ivan to confirm)
+- The number of servings starts at 1 (Ivan's design, 2026-12-26).
+- Several ingredients can be added one after the other, each with the food's usual amount as its weight: its first serving, or 100 g. (draft — Ivan to confirm)
+- Save is off until a food has a name and calories, and a recipe a name, an ingredient and a number of servings (Ivan's design, 2026-12-26). The other three values of a food are asked for when it is saved.
+- A food or a recipe can be deleted from its row in Library or from its editor, with Undo for 5 seconds. Until then it is off every list, but a recipe that is edited meanwhile keeps the food. (draft — Ivan to confirm)
 - A food made while a recipe is edited becomes its next ingredient. (draft — Ivan to confirm)
 - Adding food has a list of recipes next to recent, frequent and all foods, and its search finds both. One tap adds one serving, or opens the amount when one serving is more than an entry can hold. (draft — Ivan to confirm)
 - When a food was deleted elsewhere while a recipe with it was edited, saving keeps the ingredient with the values it had in the recipe. One that was only just added can't be kept, and the app says so. (draft — Ivan to confirm)

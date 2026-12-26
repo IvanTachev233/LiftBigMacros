@@ -222,7 +222,7 @@ describe('AddFlowComponent', () => {
     expect(icon('Bread')).toBe('checkmark');
     expect(added()).toBe('3 foods added 301 kcal');
     // The line is there all the time, or a screen reader would not read it out
-    expect(flow.el('.added-line')!.getAttribute('role')).toBe('status');
+    expect(flow.el('app-added-bar > div')!.getAttribute('role')).toBe('status');
   });
 
   it('puts an answer that comes after it was closed on the day', () => {

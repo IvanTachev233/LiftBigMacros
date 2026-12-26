@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { loadError, saveError } from '../../core/save-error';
 import { focusField } from '../../shared/focus-field';
+import { Kind, LibraryDeleteService } from './library-delete.service';
 import { Problems } from './typed-fields';
 
 /**
@@ -18,6 +19,7 @@ export abstract class Editor<Form> {
   private authService = inject(AuthService);
   private router = inject(Router);
   private outlet = inject(IonRouterOutlet, { optional: true });
+  private deletes = inject(LibraryDeleteService);
 
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
@@ -35,9 +37,10 @@ export abstract class Editor<Form> {
   /** The fields that were left, whose problems are shown */
   private left = new Set<string>();
   private destroyed = false;
+  private destroyRef = inject(DestroyRef);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
     // Signing out opens Login itself
     effect(() => {
       if (this.userId() && !this.sameUser()) void this.navController.navigateRoot('/library');
@@ -117,6 +120,16 @@ export abstract class Editor<Form> {
   private goBack() {
     if (this.outlet?.canGoBack()) void this.outlet.pop();
     else void this.navController.navigateBack('/library');
+  }
+
+  /** Leaves the page of what is deleted; Undo is offered where that ends */
+  protected deleteAndLeave(kind: Kind, saved: { id: string; name: string } | undefined) {
+    if (!saved || this.saving) return;
+    this.saving = true;
+    // Going back is done before the page has left the screen, and the notice looks for its place above the tab bar
+    const left = new Promise<void>((resolve) => this.destroyRef.onDestroy(resolve));
+    void this.deletes.delete(kind, saved, left);
+    this.goBack();
   }
 }
 

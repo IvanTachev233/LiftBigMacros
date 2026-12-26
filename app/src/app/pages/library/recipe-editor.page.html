@@ -29,53 +29,68 @@
         <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems['name'], id: 'name-error' }" />
       </div>
 
+      <section class="serving" aria-labelledby="serving-heading">
+        <h2 class="heading-section" id="serving-heading">One serving</h2>
+        <app-summary class="surface-card" [values]="read.perServing" aria-live="polite" />
+        @if (read.about) {
+          <p class="about-note text-secondary">About, as the food of an ingredient was deleted.</p>
+        }
+      </section>
+
       <section class="ingredients" aria-labelledby="ingredients-heading">
         <h2 class="heading-section" id="ingredients-heading" tabindex="-1">Ingredients</h2>
-        @for (ingredient of form.ingredients; track ingredient.id) {
-          @let line = read.lines[$index];
-          @let field = 'grams-' + ingredient.id;
-          <div class="ingredient" role="group" [attr.aria-label]="line.name">
-            <div class="ingredient-row">
-              <div class="ingredient-text">
-                <span class="ingredient-name">{{ line.name }}</span>
-                @if (line.amount; as amount) {
-                  <span class="text-secondary">
-                    {{ amount.about ? 'About ' : '' }}<span class="num">{{ shownKcal(amount.values.kcal) }}</span> kcal
-                  </span>
-                }
+        @if (form.ingredients.length) {
+          <div class="surface-card list-divided">
+            @for (ingredient of form.ingredients; track ingredient.id) {
+              @let line = read.lines[$index];
+              @let field = 'grams-' + ingredient.id;
+              <div class="ingredient" role="group" [attr.aria-label]="line.name">
+                <div class="ingredient-row">
+                  <div class="ingredient-text">
+                    <span class="ingredient-name">{{ line.name }}</span>
+                    @if (line.amount; as amount) {
+                      <span class="text-secondary">
+                        {{ amount.about ? 'About ' : '' }}<span class="num">{{ shownKcal(amount.values.kcal) }}</span> kcal
+                      </span>
+                    }
+                  </div>
+                  <ion-input
+                    class="input-field num narrow"
+                    [attr.aria-label]="'Weight of ' + line.name + ' in grams'"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [name]="field"
+                    [attr.name]="field"
+                    [(ngModel)]="ingredient.grams"
+                    [ngModelOptions]="{ standalone: true }"
+                    [attr.aria-describedby]="field + '-error'"
+                  >
+                    <span slot="end" class="field-side" aria-hidden="true">g</span>
+                  </ion-input>
+                  <button
+                    type="button"
+                    class="remove-row remove-ingredient"
+                    [attr.aria-label]="'Remove ' + line.name"
+                    (click)="remove(form, ingredient)"
+                  >
+                    <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </div>
+                <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems[field], id: field + '-error' }" />
               </div>
-              <ion-input
-                class="input-field num"
-                label="Weight (g)"
-                labelPlacement="stacked"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                [name]="field"
-                [attr.name]="field"
-                [(ngModel)]="ingredient.grams"
-                [ngModelOptions]="{ standalone: true }"
-                [attr.aria-describedby]="field + '-error'"
-              ></ion-input>
-              <button
-                type="button"
-                class="remove-ingredient"
-                [attr.aria-label]="'Remove ' + line.name"
-                (click)="remove(form, ingredient)"
-              >
-                <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
-              </button>
-            </div>
-            <ng-container *ngTemplateOutlet="problem; context: { $implicit: problems[field], id: field + '-error' }" />
+            }
           </div>
+        } @else {
+          <p class="no-ingredients text-secondary">Add the foods that go in, with their weights.</p>
         }
         <ng-container
           *ngTemplateOutlet="problem; context: { $implicit: problems['ingredients'], id: 'ingredients-error' }"
         />
-        @if (form.ingredients.length >= maxIngredients) {
+        @if (isFull(form)) {
           <p class="ingredients-full text-secondary">A recipe can have at most {{ maxIngredients }} foods.</p>
         } @else {
-          <ion-button class="add-ingredient btn-secondary" type="button" (click)="chooseFood(form)">
+          <ion-button class="add-ingredient btn-secondary" type="button" (click)="chooseFoods(form)">
             Add ingredient
           </ion-button>
         }
@@ -85,7 +100,7 @@
         <div>
           <ion-input
             class="input-field num"
-            label="Servings"
+            label="Number of servings"
             labelPlacement="stacked"
             type="text"
             inputmode="decimal"
@@ -101,13 +116,12 @@
         <div>
           <ion-input
             class="input-field num"
-            label="Cooked weight (g)"
+            label="Cooked weight (g, optional)"
             labelPlacement="stacked"
             type="text"
             inputmode="decimal"
             autocomplete="off"
             name="cookedGrams"
-            placeholder="Optional"
             [(ngModel)]="form.cookedGrams"
             aria-describedby="cooked-help cooked-error"
           ></ion-input>
@@ -116,24 +130,25 @@
           />
         </div>
         <p class="cooked-help text-secondary" id="cooked-help">
-          With a cooked weight the recipe can also be logged by grams.
+          With a cooked weight, you can also log the recipe by grams.
         </p>
       </div>
 
       @if (form.ingredients.length) {
-        <section class="surface-card" aria-label="Calories and macros">
-          <div class="totals list-divided">
-            @for (row of read.totals; track row.label) {
-              <div class="totals-row">
-                <span class="totals-label">{{ row.label }}</span>
-                <span class="totals-kcal">
-                  {{ row.about ? 'About ' : '' }}<span class="num">{{ shownKcal(row.values.kcal) }}</span> kcal
-                </span>
-                <app-macros [values]="row.values" />
-              </div>
-            }
-          </div>
+        <section aria-labelledby="whole-heading">
+          <h2 class="heading-section" id="whole-heading">Whole recipe</h2>
+          <app-values-card [values]="read.whole" />
         </section>
+        @if (read.per100g; as per100g) {
+          <section aria-labelledby="per100g-heading">
+            <h2 class="heading-section" id="per100g-heading">Per 100 g</h2>
+            <app-values-card [values]="per100g" />
+          </section>
+        }
+      }
+
+      @if (id) {
+        <ion-button class="btn-text danger delete-item" fill="clear" (click)="delete()">Delete recipe</ion-button>
       }
 
       <!-- For Enter: the button is outside the form -->
@@ -156,7 +171,7 @@
     @if (error) {
       <p class="field-error" role="alert">{{ error }}</p>
     }
-    <ion-button class="btn-primary" expand="block" [disabled]="saving" (click)="save()">
+    <ion-button class="btn-primary" expand="block" [disabled]="saving || !isStarted(form)" (click)="save()">
       @if (saving) {
         <ion-spinner name="crescent" slot="start"></ion-spinner>
       }

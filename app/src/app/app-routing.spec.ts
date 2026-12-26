@@ -173,7 +173,7 @@ describe('App navigation', () => {
     (harness.routeDebugElement!.query(By.directive(LibraryPage)).componentInstance as LibraryPage).ionViewWillEnter();
     http.expectOne('/api/foods').flush([food('f1', 'Bread')]);
     await settle();
-    page().click('app-library .new-food');
+    page().click('app-library .new-item');
     await settle();
     expect(url()).toBe('/library/foods/new');
     expect(el('ion-tab-bar')).toBeNull();

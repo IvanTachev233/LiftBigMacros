@@ -59,34 +59,7 @@
         @if (part.credited) {
           <app-food-data-credit class="text-secondary" />
         }
-        <div class="list-divided">
-          @for (row of part.rows; track row.id) {
-            <div class="food-row">
-              <button type="button" class="row-button" (click)="row.openAmount()">
-                <span class="food-name">{{ row.name }}</span>
-                <span class="food-usual text-secondary">
-                  {{ row.usual }} <span class="food-kcal"><span class="num">{{ row.kcal }}</span> kcal</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="add-food"
-                [class.added]="count(row)"
-                [attr.aria-label]="plusLabel(row)"
-                [disabled]="adding().has(row.id)"
-                (click)="row.addUsual()"
-              >
-                <span aria-hidden="true">
-                  @if (count(row) > 1) {
-                    ×{{ count(row) }}
-                  } @else {
-                    <ion-icon [name]="count(row) ? 'checkmark' : 'add'"></ion-icon>
-                  }
-                </span>
-              </button>
-            </div>
-          }
-        </div>
+        <app-food-rows [rows]="part.rows" [counts]="counts()" [adding]="adding()" />
       </section>
     }
     @if (!parts.length && !searching() && !searchFailed()) {
@@ -102,16 +75,7 @@
   }
 </ion-content>
 
-<div class="added-line" role="status">
-  @if (added().length) {
-    <div class="added-bar">
-      <span class="added-text">
-        {{ addedText() }} <span class="num">{{ addedKcal() }}</span>&ngsp;<span class="text-secondary">kcal</span>
-      </span>
-      <button type="button" class="undo-add" (click)="undo()">Undo</button>
-    </div>
-  }
-</div>
+<app-added-bar [count]="added().length" [kcal]="addedKcal()" (undo)="undo()" />
 <ion-footer class="action-bar ion-no-border">
   <ion-button class="btn-secondary quick-add" expand="block" (click)="openQuickAdd()">Quick add</ion-button>
   <ion-button class="btn-secondary new-food" expand="block" (click)="newFood()">New food</ion-button>

@@ -1,6 +1,6 @@
 import { Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Observable, catchError, filter, forkJoin, of, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, filter, forkJoin, map, of, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { WithNutrients } from './nutrients';
@@ -26,7 +26,7 @@ export interface Food {
 /** A food as the API takes it; its limits are in the API's food.dto.ts */
 export interface SaveFood {
   name: string;
-  nutrition: { grams: number } & Values;
+  nutrition: { grams: number } & Values & WithNutrients;
   servings: Pick<Serving, 'name' | 'grams'>[];
 }
 
@@ -58,6 +58,8 @@ interface Lists {
   own: FoodList;
   recent: FoodList;
   frequent: FoodList;
+  /** Deleted, but with Undo still offered */
+  hidden: WritableSignal<ReadonlySet<string>>;
   /** Every change so far, for answers to requests older than it */
   changes: Change[];
 }
@@ -79,12 +81,14 @@ export class FoodsService {
   /** New and empty for each user */
   private lists = computed<Lists>(() => {
     this.userId();
-    return { own: signal(null), recent: signal(null), frequent: signal(null), changes: [] };
+    return { own: signal(null), recent: signal(null), frequent: signal(null), hidden: signal(new Set()), changes: [] };
   });
 
-  readonly foods = computed(() => this.lists().own());
-  readonly recent = computed(() => this.lists().recent());
-  readonly frequent = computed(() => this.lists().frequent());
+  readonly foods = computed(() => this.visible(this.lists().own()));
+  readonly recent = computed(() => this.visible(this.lists().recent()));
+  readonly frequent = computed(() => this.visible(this.lists().frequent()));
+  /** Also those that are hidden, which a recipe still has */
+  readonly foodsWithHidden = computed(() => this.lists().own());
 
   load(): Observable<unknown> {
     return this.request(this.http.get<Food[]>(this.url), (lists, foods, changes) =>
@@ -114,13 +118,24 @@ export class FoodsService {
   /** Finds foods and products like the text, which has 2 to 100 characters */
   search(text: string): Observable<FoodSearch> {
     const found = this.http.get<FoodSearch>(`${environment.apiUrl}/food-search`, { params: { q: text } });
-    return this.request(found, () => undefined);
+    return this.request(found, () => undefined).pipe(
+      map(({ recent, own, products }) => ({ recent: this.visible(recent)!, own: this.visible(own)!, products })),
+    );
   }
 
   /** Makes an own food of a product, a new one each time */
   copyProduct(barcode: string): Observable<Food> {
     const copied = this.http.post<Food>(`${environment.apiUrl}/products/${encodeURIComponent(barcode)}/copy`, null);
     return this.request(copied, (lists, food) => change(lists, { id: food.id, food }));
+  }
+
+  /** Takes it off every list until it is deleted, or put back by Undo */
+  hide(id: string) {
+    this.lists().hidden.update((hidden) => new Set(hidden).add(id));
+  }
+
+  restore(id: string) {
+    this.lists().hidden.update((hidden) => new Set([...hidden].filter((other) => other !== id)));
   }
 
   delete(id: string): Observable<unknown> {
@@ -131,6 +146,11 @@ export class FoodsService {
     return this.request(deleted, (lists) =>
       change(lists, { id, food: null }),
     );
+  }
+
+  private visible(foods: Food[] | null): Food[] | null {
+    const hidden = this.lists().hidden();
+    return foods && foods.filter(({ id }) => !hidden.has(id));
   }
 
   /** Hands the answer on with the changes made since the request, which it may not have */

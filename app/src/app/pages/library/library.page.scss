@@ -5,7 +5,10 @@ ion-button[slot='end'].btn-text {
   margin-inline-end: -16px;
 }
 
-.search-field,
+.search-field {
+  margin: 12px 0;
+}
+
 .load-error {
   margin-bottom: 16px;
 }
@@ -19,31 +22,71 @@ ion-button[slot='end'].btn-text {
 
 .food-row {
   --background: var(--surface);
-  --padding-start: 16px;
-  --inner-padding-end: 16px;
-  --min-height: 62px;
+  --padding-start: 14px;
+  --inner-padding-end: 14px;
+  --min-height: 66px;
 }
 
 .food-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
   padding: 10px 0;
 }
 
 .food-name {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: calc(20 / 15);
   overflow-wrap: anywhere;
 }
 
 .food-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 9px;
   font-size: var(--fs-caption);
   color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  // global.scss gives every span the colour of text
+  > span {
+    color: inherit;
+  }
 
   .num {
-    font-size: var(--fs-num-inline);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 72px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 36px;
+    color: var(--text-2);
+  }
+
+  h2 {
+    margin: 16px 0 6px;
+    font-size: var(--fs-question);
     font-weight: 600;
   }
+
+  p {
+    margin: 0 0 18px;
+  }
+}
+
+.empty-note {
+  margin: 32px 0 0;
+  text-align: center;
 }

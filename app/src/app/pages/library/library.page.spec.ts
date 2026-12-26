@@ -74,18 +74,18 @@ describe('LibraryPage', () => {
   });
 
   it('has its large title, with New food beside it', () => {
-    const { text, el } = create();
+    const { text, el } = open();
     expect(text('app-tab-header ion-title')).toBe('Library');
     expect(text('app-large-title ion-title')).toBe('Library');
-    expect(text('app-large-title .new-food')).toBe('New food');
-    expect(el<HTMLIonButtonElement>('.new-food')!.href).toBe('/library/foods/new');
+    expect(text('app-large-title .new-item')).toBe('New food');
+    expect(el<HTMLIonButtonElement>('.new-item')!.href).toBe('/library/foods/new');
   });
 
   it('shows each food with its values per 100 g, in the same order, and opens it for editing', () => {
     const { names, all } = open();
     expect(names()).toEqual(['Bar', 'Oats']);
     const lines = all('.food-values').map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
-    expect(lines).toEqual(['376.7 kcal · P 31 F 0 C 40.3 per 100 g', '370 kcal · P 13 F 7 C 60 per 100 g']);
+    expect(lines).toEqual(['377 kcal P 31 F 0 C 40.3 per 100 g', '370 kcal P 13 F 7 C 60 per 100 g']);
     expect(all('ion-item').map((el) => (el as HTMLIonItemElement).href)).toEqual([
       '/library/foods/1',
       '/library/foods/2',
@@ -113,7 +113,7 @@ describe('LibraryPage', () => {
       const { search, names, text } = open();
       search('rice ');
       expect(names()).toEqual([]);
-      expect(text('.empty-note')).toBe('No foods match “rice”.');
+      expect(text('.empty-note')).toBe('No food with that name.');
     });
   });
 
@@ -128,12 +128,15 @@ describe('LibraryPage', () => {
       expect(el('ion-spinner')).toBeNull();
     });
 
-    it('says when there are no foods yet, without a search field', () => {
+    it('says when there are no foods yet, with the one button for a new one there', () => {
       const { enter, el, text, fixture } = create();
       enter().flush([]);
       fixture.detectChanges();
-      expect(text('.empty-note')).toBe('No foods yet. Tap New food to add your first.');
-      expect(el('ion-searchbar')).toBeNull();
+      expect(text('.empty h2')).toBe('No foods yet');
+      expect(text('.empty p')).toBe('Foods you create or log are kept here.');
+      expect(el<HTMLIonButtonElement>('.empty .new-item')!.href).toBe('/library/foods/new');
+      expect(el('app-large-title .new-item')).toBeNull();
+      expect(el('ion-searchbar')).toBeTruthy();
     });
 
     it('says why it failed, and tries again', () => {
@@ -173,7 +176,7 @@ describe('LibraryPage', () => {
       await deleteBar(page);
       expect(page.names()).toEqual(['Oats']);
       expect(toasts.create).toHaveBeenCalledOnceWith(
-        jasmine.objectContaining({ header: 'Food deleted', message: 'Bar' }),
+        jasmine.objectContaining({ header: 'Bar deleted', message: undefined }),
       );
       endToast('cancel');
       await page.settle();
@@ -220,7 +223,7 @@ describe('LibraryPage', () => {
       page.enter().flush([bar]);
       page.fixture.detectChanges();
       await deleteBar(page);
-      expect(page.text('.empty-note')).toContain('No foods yet');
+      expect(page.text('.empty h2')).toBe('No foods yet');
       endToast('cancel');
       await page.settle();
     });
@@ -259,8 +262,8 @@ describe('LibraryPage', () => {
       const page = openRecipes(muesli, porridge);
       expect(page.names()).toEqual(['Muesli', 'Porridge']);
       expect(page.all('.food-values').map((el) => el.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-        '185 kcal · P 6.5 F 3.5 C 30 per serving',
-        '1,354 kcal · P 106.8 F 1.9 C 150.4 per serving',
+        '185 kcal P 6.5 F 3.5 C 30 a serving',
+        '1,354 kcal P 106.8 F 1.9 C 150.4 a serving',
       ]);
       expect(page.all('ion-item').map((el) => (el as HTMLIonItemElement).href)).toEqual([
         '/library/recipes/r2',
@@ -276,12 +279,12 @@ describe('LibraryPage', () => {
       page.search('POR');
       expect(page.names()).toEqual(['Porridge']);
       page.search('soup');
-      expect(page.text('.empty-note')).toBe('No recipes match “soup”.');
+      expect(page.text('.empty-note')).toBe('No recipe with that name.');
       choose(page, 'foods');
       http.expectOne('/api/foods').flush([bar, oats]);
       page.fixture.detectChanges();
       expect(page.names()).toEqual(['Bar', 'Oats']);
-      expect(page.text('app-large-title .new-food')).toBe('New food');
+      expect(page.text('app-large-title .new-item')).toBe('New food');
     });
 
     it('are asked for again when the page is entered with them on it', () => {
@@ -294,7 +297,8 @@ describe('LibraryPage', () => {
 
     it('say when there are none yet, and why they could not be loaded', () => {
       const page = openRecipes();
-      expect(page.text('.empty-note')).toBe('No recipes yet. Tap New recipe to add your first.');
+      expect(page.text('.empty h2')).toBe('No recipes yet');
+      expect(page.text('.empty .new-item')).toBe('New recipe');
       page.fixture.componentInstance.ionViewWillEnter();
       http.expectOne('/api/recipes').error(new ProgressEvent('offline'));
       page.fixture.detectChanges();
@@ -310,7 +314,7 @@ describe('LibraryPage', () => {
       await page.settle();
       expect(page.names()).toEqual(['Porridge']);
       expect(toasts.create).toHaveBeenCalledOnceWith(
-        jasmine.objectContaining({ header: 'Recipe deleted', message: 'Muesli' }),
+        jasmine.objectContaining({ header: 'Muesli deleted' }),
       );
       endToast('timeout');
       await page.settle();

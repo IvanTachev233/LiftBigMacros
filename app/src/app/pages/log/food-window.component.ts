@@ -36,9 +36,8 @@ import {
 import { ImpactComponent } from './impact.component';
 import { LogSheet } from './log-sheet';
 import { NutrientListComponent } from './nutrient-list.component';
-
-/** Calories for each gram, for a macro's share of them */
-const KCAL_PER_G = { proteinG: 4, fatG: 9, carbsG: 4 };
+import { SummaryComponent } from './summary.component';
+import { ValuesCardComponent } from './values-card.component';
 
 /**
  * One window for adding a food, a recipe, a product or a quick add, and for
@@ -51,7 +50,7 @@ const KCAL_PER_G = { proteinG: 4, fatG: 9, carbsG: 4 };
   templateUrl: './food-window.component.html',
   styleUrls: ['./food-window.component.scss'],
   standalone: true,
-  imports: [IonicModule, FormsModule, ChipGroupComponent, ImpactComponent, NutrientListComponent],
+  imports: [IonicModule, FormsModule, ChipGroupComponent, ImpactComponent, NutrientListComponent, SummaryComponent, ValuesCardComponent],
 })
 export class FoodWindowComponent extends LogSheet implements OnInit {
   private log = inject(FoodLogService);
@@ -81,8 +80,6 @@ export class FoodWindowComponent extends LogSheet implements OnInit {
   /** The entry's amount and unit before any change */
   private before: { amount: number; unit: AmountUnit } | null = null;
 
-  protected readonly shown = shown;
-  protected readonly shownKcal = shownKcal;
   protected readonly options = computed(() => this.units().map(({ id, label }) => ({ value: id, label })));
   protected readonly macroFields: { key: 'proteinG' | 'fatG' | 'carbsG'; label: string }[] = [
     { key: 'proteinG', label: 'Protein (g)' },
@@ -135,27 +132,6 @@ export class FoodWindowComponent extends LogSheet implements OnInit {
   protected get incomplete() {
     return this.recipe?.incompleteNutrients ?? this.entry?.incompleteNutrients ?? [];
   }
-
-  protected readonly summary = computed(() => {
-    const values = this.values();
-    return (
-      [
-        { id: 'protein', name: 'Protein', key: 'proteinG' },
-        { id: 'fat', name: 'Fat', key: 'fatG' },
-        { id: 'carbs', name: 'Carbs', key: 'carbsG' },
-      ] as const
-    ).map(({ id, name, key }) => {
-      const grams = values?.[key] ?? null;
-      const share = grams !== null && values!.kcal > 0 ? (grams * KCAL_PER_G[key]) / values!.kcal : null;
-      return {
-        id,
-        name,
-        grams: grams === null ? '–' : shown(grams, grams >= 1000 ? 0 : 1),
-        known: grams !== null,
-        share: share === null ? '–' : `${Math.round(share * 100)}%`,
-      };
-    });
-  });
 
   protected readonly ingredients = computed(() => {
     const part = this.part();

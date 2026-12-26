@@ -52,6 +52,28 @@ It opens over the whole screen. From the top:
 - **A logged entry** shows the copy made when it was logged, so correcting the food later changes nothing here. A logged recipe keeps the recipe's totals but not its ingredients, so none are listed.
 - **Edit** opens the editor of the food or recipe. Going back from there opens the same window again, with what was changed.
 
+## The editors
+
+A page each for a food and for a recipe, with Back on the left and one button at the bottom, "Save food" or "Save recipe". An existing one has "Delete food" or "Delete recipe" as the last line of the page.
+
+**A food**, from the top:
+
+1. **Name**.
+2. **Per 100 g or Per serving.** Per serving adds the line "One serving weighs". Changing between the two converts the values.
+3. **Calories, protein, fat and carbs.**
+4. **More nutrients (optional)**, closed at first, with how many are filled in. It has the groups of the food window. An empty field means unknown and a 0 is kept. When one of them is wrong as the food is saved, the part opens.
+5. **Servings**, each with a name and a weight. The one the values are for is among them.
+
+**A recipe**, from the top:
+
+1. **Name**.
+2. **One serving**: the same summary as in the food window. It follows every change below. It reads 0 before there is an ingredient, and "–" while the number of servings is refused.
+3. **Ingredients**, each with its calories, its weight and a button to remove it. "Add ingredient" opens the user's foods in the same rows as Add food; it stays open, counts on each plus and has Undo.
+4. **Number of servings** and the optional **cooked weight**.
+5. **Whole recipe** and, with a cooked weight, **Per 100 g**.
+
+When a food of the recipe was deleted and its weight is changed, a line under the summary says that the figures are "about" right.
+
 ## Both themes and small phones
 
 - Only tokens for colours, never fixed values, so dark and light both follow.

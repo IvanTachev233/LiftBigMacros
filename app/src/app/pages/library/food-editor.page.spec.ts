@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { clearStoredSession, fakeToken } from '../../core/auth.testing';
 import { Food, FoodsService, SaveFood } from '../../core/foods.service';
 import { pageDriver } from '../../shared/page.testing';
+import { UndoToastService } from '../../shared/ui/undo-toast.service';
 import { FoodEditorPage } from './food-editor.page';
 import { BAR, OATS, foodFrom } from './food.testing';
 
@@ -51,6 +52,9 @@ describe('FoodEditorPage', () => {
     await page.settle();
     const all = (selector: string) =>
       Array.from<HTMLElement>((fixture.nativeElement as HTMLElement).querySelectorAll(selector));
+    // Ionic, when an earlier spec has loaded it, moves the attribute to the input inside
+    const nameOf = (input: HTMLIonInputElement) =>
+      input.getAttribute('aria-label') ?? input.querySelector('[aria-label]')?.getAttribute('aria-label');
     const focused: string[] = [];
     const watchFocus = () => {
       for (const input of page.inputs()) {
@@ -63,7 +67,11 @@ describe('FoodEditorPage', () => {
       fixture,
       focused,
       /** The value of every field, by its label, in the order on the page */
-      fields: () => page.inputs().map((input) => [input.label, input.value]),
+      fields: () => page.inputs().map((input) => [input.label ?? nameOf(input), input.value]),
+      more: async () => {
+        page.click('.more-nutrients');
+        await page.settle();
+      },
       errors: () => all('.field-error').map((el) => el.textContent?.trim()),
       groups: () => all('[role="group"]').map((el) => el.getAttribute('aria-label')),
       per: async (value: string) => {
@@ -78,6 +86,7 @@ describe('FoodEditorPage', () => {
         page.field(name)!.dispatchEvent(new CustomEvent('ionBlur', { bubbles: true }));
         fixture.detectChanges();
       },
+      watchFocus,
       add: async (name: string, grams: string) => {
         page.click('.add-serving');
         watchFocus();
@@ -106,6 +115,10 @@ describe('FoodEditorPage', () => {
   const edit = (food: SaveFood) => {
     load(foodFrom('1', food));
     return create('1');
+  };
+  const WITH_NUTRIENTS: SaveFood = {
+    ...OATS,
+    nutrition: { ...OATS.nutrition, nutrients: { fibreG: 9.125, sugarsG: 0, ironMg: 4.7 } },
   };
   const values = { kcal: '370', proteinG: '13', fatG: '7', carbsG: '60' };
 
@@ -136,20 +149,23 @@ describe('FoodEditorPage', () => {
       expect(navigateBack).not.toHaveBeenCalled();
     });
 
-    it('per serving: sends the values with the weight, and that serving first', async () => {
+    it('per serving: starts with a serving of 100 g, and sends the values with its weight', async () => {
       const page = await create();
       await page.per('serving');
       expect(page.fields()).toEqual([
         ['Name', ''],
-        ['Serving name', 'Serving'],
-        ['Weight (g)', ''],
+        ['Weight of one serving in grams', '100'],
         ['Calories (kcal)', ''],
         ['Protein (g)', ''],
         ['Fat (g)', ''],
         ['Carbs (g)', ''],
+        ['Name', 'Serving'],
+        ['Weight (g)', '100'],
       ]);
       page.fill({ name: 'Bar', 'serving-name-0': 'Bar', 'serving-grams-0': '30' });
       page.fill({ kcal: '113', proteinG: '9.3', fatG: '0', carbsG: '12.1' });
+      await page.settle();
+      expect(page.fields().slice(-2)).toEqual([['Name', 'Bar'], ['Weight (g)', '30']]);
       await page.add('Box', '180');
       page.save();
       const req = page.sent('POST');
@@ -157,11 +173,12 @@ describe('FoodEditorPage', () => {
       req.flush(foodFrom('9', BAR));
     });
 
-    it('per serving without a name for it: only the weight counts', async () => {
+    it('per serving without a serving in the list: only the weight counts', async () => {
       const page = await create();
       await page.per('serving');
-      page.fill({ name: 'Bar', 'serving-name-0': ' ', 'serving-grams-0': '30', ...values, kcal: '113' });
-      page.fill({ proteinG: '9', fatG: '0', carbsG: '12' });
+      page.fill({ name: 'Bar', 'serving-grams-0': '30', kcal: '113', proteinG: '9', fatG: '0', carbsG: '12' });
+      page.click('.remove-serving');
+      await page.settle();
       page.save();
       const req = page.sent('POST');
       expect(req.request.body).toEqual({
@@ -170,6 +187,19 @@ describe('FoodEditorPage', () => {
         servings: [],
       });
       req.flush(foodFrom('9', BAR));
+    });
+
+    it('can be saved once it has a name and calories', async () => {
+      const page = await create();
+      const off = () => page.el<HTMLIonButtonElement>('ion-footer .btn-primary')!.disabled;
+      expect(off()).toBeTrue();
+      page.fill({ name: 'Oats' });
+      expect(off()).toBeTrue();
+      page.fill({ kcal: '370' });
+      expect(off()).toBeFalse();
+      page.fill({ name: ' ' });
+      expect(off()).toBeTrue();
+      expect(page.el('.delete-item')).toBeNull();
     });
 
     it('goes to Library when it was opened by its address', async () => {
@@ -210,26 +240,24 @@ describe('FoodEditorPage', () => {
     it('opens a food per serving with the serving it was typed for', async () => {
       const page = await edit(BAR);
       expect(page.el<HTMLIonSegmentElement>('ion-segment')!.value).toBe('serving');
-      expect(page.text('#servings-heading')).toBe('Other servings');
       expect(page.fields()).toEqual([
         ['Name', 'Bar'],
-        ['Serving name', 'Bar'],
-        ['Weight (g)', '30'],
+        ['Weight of one serving in grams', '30'],
         kcal,
         proteinG,
         fatG,
         carbsG,
+        ['Name', 'Bar'],
+        ['Weight (g)', '30'],
         ['Name', 'Box'],
         ['Weight (g)', '180'],
       ]);
     });
 
-    it('leaves the serving name empty when no serving has that weight', async () => {
+    it('has the weight alone when no serving has it', async () => {
       const page = await edit({ ...BAR, servings: [{ name: 'Box', grams: 180 }] });
-      expect(page.fields().slice(1, 3)).toEqual([
-        ['Serving name', ''],
-        ['Weight (g)', '30'],
-      ]);
+      expect(page.fields()[1]).toEqual(['Weight of one serving in grams', '30']);
+      expect(page.groups()).toEqual(['Box']);
     });
 
     for (const [name, food] of [
@@ -237,6 +265,7 @@ describe('FoodEditorPage', () => {
       ['per serving', BAR],
       ['whose serving is not the first', { ...BAR, servings: [...BAR.servings].reverse() }],
       ['whose weight has no serving', { ...BAR, servings: [{ name: 'Box', grams: 180 }] }],
+      ['with nutrients, a 0 among them', WITH_NUTRIENTS],
       ['at the margin for label rounding', { ...BAR, nutrition: { grams: 4.6, kcal: 51, proteinG: 5.1, fatG: 0, carbsG: 0 } }],
     ] as const) {
       it(`sends the same food when nothing was changed: ${name}`, async () => {
@@ -291,21 +320,51 @@ describe('FoodEditorPage', () => {
   });
 
   describe('changing what the values are for', () => {
-    it('keeps the serving when they become per 100 g, and back again', async () => {
+    const amounts = (page: Awaited<ReturnType<typeof create>>) =>
+      ['kcal', 'proteinG', 'fatG', 'carbsG'].map((name) => page.field(name)!.value);
+
+    it('works them out for 100 g, and gives back what was typed', async () => {
       const page = await edit(BAR);
       const before = page.fields();
       await page.per('100g');
-      expect(page.fields().slice(-4)).toEqual([
-        ['Name', 'Bar'],
-        ['Weight (g)', '30'],
-        ['Name', 'Box'],
-        ['Weight (g)', '180'],
-      ]);
+      expect(amounts(page)).toEqual(['376.7', '31', '0', '40.3']);
+      expect(page.groups()).toEqual(['Bar', 'Box']);
       await page.per('serving');
       expect(page.fields()).toEqual(before);
     });
 
-    it('gives the values back to their serving when it is not the first', async () => {
+    it('works them out for the first serving, the nutrients too', async () => {
+      const page = await edit({ ...WITH_NUTRIENTS, servings: [{ name: 'Spoon', grams: 10 }] });
+      await page.more();
+      await page.per('serving');
+      expect(amounts(page)).toEqual(['37', '1.3', '0.7', '6']);
+      expect(['fibreG', 'sugarsG', 'ironMg', 'starchG'].map((name) => page.field(`nutrient-${name}`)!.value)).toEqual([
+        '0.913',
+        '0',
+        '0.47',
+        '',
+      ]);
+      await page.per('100g');
+      expect(page.field('nutrient-fibreG')!.value).toBe('9.125');
+    });
+
+    it('works out again what was changed in between', async () => {
+      const page = await edit(BAR);
+      await page.per('100g');
+      page.fill({ kcal: '400' });
+      await page.per('serving');
+      expect(amounts(page)).toEqual(['120', '9.3', '0', '12.1']);
+    });
+
+    it('takes the weight as it is by then', async () => {
+      const page = await edit(BAR);
+      await page.per('100g');
+      page.fill({ 'serving-grams-0': '50' });
+      await page.per('serving');
+      expect(amounts(page)).toEqual(['188.4', '15.5', '0', '20.2']);
+    });
+
+    it('goes back to the serving they were for when it is not the first', async () => {
       const page = await edit({ ...BAR, servings: [...BAR.servings].reverse() });
       const before = page.fields();
       await page.per('100g');
@@ -319,34 +378,88 @@ describe('FoodEditorPage', () => {
       page.click('.remove-serving');
       await page.settle();
       await page.per('serving');
-      expect(page.fields().slice(1, 3)).toEqual([
-        ['Serving name', 'Box'],
-        ['Weight (g)', '180'],
-      ]);
+      expect(page.fields()[1]).toEqual(['Weight of one serving in grams', '180']);
+      expect(amounts(page)[0]).toBe('678.1');
     });
 
-    it('keeps a serving that has a name but no weight yet', async () => {
+    it('leaves what is no number, and takes a refused weight for 100 g', async () => {
       const page = await create();
+      page.fill({ kcal: 'many', proteinG: '10' });
       await page.per('serving');
-      page.fill({ 'serving-name-0': 'Scoop' });
-      await page.add('Cup', '240');
+      page.fill({ 'serving-grams-0': '' });
       await page.per('100g');
-      expect(page.groups()).toEqual(['Cup']);
-      await page.per('serving');
-      expect(page.fields().slice(1, 3)).toEqual([
-        ['Serving name', 'Scoop'],
-        ['Weight (g)', ''],
-      ]);
-      expect(page.groups()).toEqual(['Cup']);
+      expect(amounts(page)).toEqual(['many', '10', '', '']);
+      // Its weight was changed, so it stays
+      expect(page.groups()).toEqual(['Serving']);
     });
 
-    it('makes no serving of one that was not filled in', async () => {
+    it('takes away the serving that it made itself, but not one the food had', async () => {
       const page = await create();
       await page.per('serving');
+      expect(page.groups()).toEqual(['Serving']);
       await page.per('100g');
       expect(page.groups()).toEqual([]);
-      await page.per('serving');
-      expect(page.field('serving-name-0')?.value).toBe('Serving');
+      const other = await edit({ ...OATS, servings: [{ name: 'Serving', grams: 100 }] });
+      await other.per('serving');
+      await other.per('100g');
+      expect(other.groups()).toEqual(['Serving']);
+    });
+  });
+
+  describe('the nutrients', () => {
+    it('are closed at first, with how many are filled in', async () => {
+      const page = await edit(WITH_NUTRIENTS);
+      expect(page.text('.more-nutrients')).toBe('More nutrients (optional) 3 filled in');
+      expect(page.el('.more-nutrients')!.getAttribute('aria-expanded')).toBe('false');
+      expect(page.field('nutrient-fibreG')).toBeNull();
+      await page.more();
+      expect(page.el('.more-nutrients')!.getAttribute('aria-expanded')).toBe('true');
+      expect(page.field('nutrient-fibreG')!.value).toBe('9.125');
+      expect(page.field('nutrient-starchG')!.value).toBe('');
+      const headings = Array.from((page.fixture.nativeElement as HTMLElement).querySelectorAll('#nutrients h3'));
+      expect(headings.map((el) => el.textContent)).toEqual(['Carbs', 'Fats', 'Vitamins', 'Minerals', 'Amino acids', 'Other']);
+      const empty = await create();
+      expect(empty.text('.more-nutrients')).toBe('More nutrients (optional)');
+    });
+
+    it('are sent when they have a value, 0 included; an empty one is unknown', async () => {
+      const page = await edit(WITH_NUTRIENTS);
+      await page.more();
+      page.fill({ 'nutrient-fibreG': '', 'nutrient-saltG': '0', 'nutrient-vitaminDMcg': '1,25' });
+      page.save();
+      const req = page.sent('PUT');
+      expect(req.request.body.nutrition.nutrients).toEqual({ sugarsG: 0, vitaminDMcg: 1.25, ironMg: 4.7, saltG: 0 });
+      req.flush(foodFrom('1', OATS));
+    });
+
+    for (const [name, value, message] of [
+      ['fibreG', 'a', 'Enter a number, such as 12.5.'],
+      ['fibreG', '1.2345', 'Use at most three decimal places, and nothing between thousands.'],
+      ['fibreG', '100.6', 'The most for 100 g is 100.5 g.'],
+      ['ironMg', '100501', 'The most for 100 g is 100500 mg.'],
+      ['saturatedFatG', '7.6', "It can't be more than the fat, 7 g."],
+      ['starchG', '60.6', "It can't be more than the carbs, 60 g."],
+      ['leucineG', '13.6', "It can't be more than the protein, 13 g."],
+      ['addedSugarsG', '1.6', "It can't be more than the sugars, 1 g."],
+    ] as const) {
+      it(`refuses ${value} for ${name}, and opens to show it: ${message}`, async () => {
+        const page = await edit({ ...OATS, nutrition: { ...OATS.nutrition, nutrients: { sugarsG: 1 } } });
+        await page.more();
+        page.fill({ [`nutrient-${name}`]: value });
+        await page.more();
+        page.save();
+        expect(page.errors()).toEqual([message]);
+        expect(page.el('.more-nutrients')!.getAttribute('aria-expanded')).toBe('true');
+      });
+    }
+
+    it('may be over by what a label rounds, and are part of an unknown amount without a limit', async () => {
+      const page = await edit(OATS);
+      await page.more();
+      page.fill({ 'nutrient-saturatedFatG': '7.5', 'nutrient-addedSugarsG': '40', 'nutrient-cholesterolMg': '300' });
+      page.save();
+      expect(page.errors()).toEqual([]);
+      page.sent('PUT').flush(foodFrom('1', OATS));
     });
   });
 
@@ -380,7 +493,9 @@ describe('FoodEditorPage', () => {
         page.fill({ name: 'Protein', 'serving-grams-0': '4.6', kcal: '51', proteinG: '5.1', fatG: '5.1', carbsG: '5.1' });
         page.fill({ [name]: value });
         expect(page.errors()).toEqual([]);
-        page.save();
+        page.watchFocus();
+        // Enter, as the button is off without a name or calories
+        page.submit();
         // A weight that is refused says nothing about the values
         expect(page.errors()).toEqual([message]);
         expect(page.focused).toEqual([name]);
@@ -442,7 +557,7 @@ describe('FoodEditorPage', () => {
       await page.add('Cup', '90');
       expect(page.groups()).toEqual(['Bowl', 'Cup']);
       expect(page.el('.remove-serving')?.getAttribute('aria-label')).toBe('Remove Bowl');
-      expect(page.focused).toEqual(['serving-name-2']);
+      expect(page.focused).toEqual(['serving-name-1']);
       const focus = spyOn(page.el('#servings-heading')!, 'focus');
       page.click('.remove-serving');
       // Its button, which had the focus, is gone
@@ -460,7 +575,7 @@ describe('FoodEditorPage', () => {
       await page.add('', '');
       page.save();
       expect(page.errors()).toEqual(['Enter a name.', 'Enter the weight.']);
-      expect(page.focused).toEqual(['serving-name-3', 'serving-name-3']);
+      expect(page.focused).toEqual(['serving-name-2', 'serving-name-2']);
     });
 
     it('have names that differ, whatever their case, the one values are typed for included', async () => {
@@ -468,7 +583,7 @@ describe('FoodEditorPage', () => {
       await page.add(' bar', '60');
       page.save();
       expect(page.errors()).toEqual(['Another serving has this name.']);
-      expect(page.focused).toEqual(['serving-name-3', 'serving-name-3']);
+      expect(page.focused).toEqual(['serving-name-2', 'serving-name-2']);
     });
 
     it('are at most 20', async () => {
@@ -479,20 +594,35 @@ describe('FoodEditorPage', () => {
       expect(page.text('.servings-full')).toBe('A food can have at most 20 servings.');
     });
 
-    it('count the one values are typed for among the 20', async () => {
+    it('are not added to by changing what the values are for', async () => {
       const servings = Array.from({ length: 20 }, (_, i) => ({ name: `Size ${i}`, grams: i + 1 }));
       const page = await edit({ ...BAR, servings });
-      expect(page.field('serving-name-20')?.value).toBe('');
-      page.fill({ 'serving-name-20': 'Bar' });
-      page.save();
-      expect(page.errors()).toEqual(['A food can have at most 20 servings. Leave this empty, or remove one.']);
-
-      // Per 100 g it joins the list
+      expect(page.fields()[1]).toEqual(['Weight of one serving in grams', '30']);
       await page.per('100g');
-      page.save();
-      expect(page.errors()).toEqual(['A food can have at most 20 servings. Remove one.']);
-      expect(page.focused).toEqual(['serving-name-20', 'serving-name-20']);
+      await page.per('serving');
+      expect(page.groups().length).toBe(20);
+      expect(page.fields()[1]).toEqual(['Weight of one serving in grams', '30']);
     });
+  });
+
+  it('is deleted from its own page, which goes back first and then offers Undo', async () => {
+    const softDelete = spyOn(TestBed.inject(UndoToastService), 'softDelete').and.resolveTo('deleted');
+    const page = await edit(OATS);
+    expect(page.text('.delete-item')).toBe('Delete food');
+    page.click('.delete-item');
+    const foods = TestBed.inject(FoodsService);
+    expect(foods.foods()).toEqual([]);
+    expect(outlet.pop).toHaveBeenCalledTimes(1);
+    await page.settle();
+    expect(softDelete).not.toHaveBeenCalled();
+    page.fixture.destroy();
+    await Promise.resolve();
+    const job = softDelete.calls.mostRecent().args[0];
+    expect(job.title).toBe('Oats deleted');
+    job.restore();
+    expect(foods.foods()!.length).toBe(1);
+    job.commit().subscribe();
+    http.expectOne({ method: 'DELETE', url: `${url}/1` }).flush(null, { status: 204, statusText: 'No Content' });
   });
 
   describe('saving', () => {

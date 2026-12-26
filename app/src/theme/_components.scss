@@ -288,6 +288,36 @@ ion-input.input-field {
   &.num .native-wrapper {
     font-weight: 600;
   }
+
+  // One beside its name in a row
+  &.narrow .native-wrapper {
+    min-height: 48px;
+    padding: 0 12px;
+  }
+}
+
+// The × that takes a row out of a list of fields; its icon ends near the margin
+.remove-row {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  margin-inline-end: -14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+// A unit or a name inside a field, beside what is typed
+.field-side {
+  margin: 0;
+  font-size: var(--fs-note);
+  font-weight: 400;
+  color: var(--text-2);
 }
 
 // The amount of the food window while it is typed: a tall field, then the units
@@ -479,17 +509,9 @@ ion-item-option.swipe-delete {
 }
 
 .swipe-delete-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
   color: var(--on-danger);
   font: 600 var(--fs-note) var(--font-ui);
   text-transform: none;
-
-  ion-icon {
-    font-size: 20px;
-  }
 }
 
 ion-toast.undo-toast {
