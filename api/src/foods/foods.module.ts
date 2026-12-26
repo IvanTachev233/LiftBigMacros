@@ -11,5 +11,6 @@ import { OwnFood } from './own-food.entity';
   imports: [TypeOrmModule.forFeature([OwnFood, OwnFoodServing]), AuthModule],
   controllers: [FoodsController],
   providers: [FoodsService],
+  exports: [FoodsService],
 })
 export class FoodsModule {}

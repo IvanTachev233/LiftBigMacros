@@ -11,6 +11,7 @@ import { FoodsModule } from './foods/foods.module';
 import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
 import { HistoryImportModule } from './history-import/history-import.module';
+import { ProductsModule } from './products/products.module';
 import { RecipesModule } from './recipes/recipes.module';
 import { UsersModule } from './users/users.module';
 import { WeighInsModule } from './weigh-ins/weigh-ins.module';
@@ -27,6 +28,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     BodyDataModule,
     WeighInsModule,
     FoodsModule,
+    ProductsModule,
     RecipesModule,
     FoodLogModule,
     ExpenditureSeriesModule,
