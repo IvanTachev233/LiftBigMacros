@@ -137,6 +137,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The estimate is **holding** when more than 3 of the last 7 days have no usable intake, or fewer than 2 weigh-ins fall in the last 14 days. While holding it doesn't move, and the app shows that it is holding (Q22).
 - The 7 days of intake end the day before the day estimated, because today's intake is never usable (Ivan, 2026-12-24). The 14 days of weigh-ins still include the day itself, so a weigh-in entered today counts at once. (draft — Ivan to confirm)
 - The expenditure chart and its figures show the new estimate as soon as a weigh-in is saved (Ivan, 2026-12-24).
+- The chart opens on 3 months. Up to 1 month every day has its marker. Longer ranges have at most 31, evenly spaced and with today always among them, as more would run into each other. A touch shows any day's estimate, range and state. (draft — Ivan to confirm)
+- The line, the range and the confident marker have the accent colour; the markers for on pause and updating are neutral. (draft — Ivan to confirm)
+- Trends has three cards, each for the last 7 days: expenditure, weight trend, energy balance. The first two open their chart; energy balance has none. (draft — Ivan to confirm)
+- Calories are shown whole. Energy balance is shown as a deficit or a surplus, without a minus sign. (draft — Ivan to confirm)
 - It starts from a formula (Ivan, 2026-12-24; ADR 0006, which changes Q22). Before the first estimate the app asks for sex, age, height and activity level; weight is the first weigh-in.
   - At rest: 10 × weight in kg + 6.25 × height in cm − 5 × age, plus 5 for a man or minus 161 for a woman. The start is that times the activity level: 1.2 mostly sitting, 1.375 lightly active, 1.55 moderately active, 1.725 very active, 1.9 extremely active. Example: a man of 30, 180 cm and 80 kg, moderately active: 1,780 × 1.55 = 2,759 kcal. (draft — Ivan to confirm: this formula and these levels)
   - The formula is only the start. From then on the estimate moves by intake and weight, and nobody types a starting figure. With an imported history it starts from the formula on the history's first day. (draft — Ivan to confirm)
@@ -195,6 +199,7 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 - The import takes the app's full export, the workbook with one sheet per series (Ivan, 2026-12-24). The quick export, with everything on one sheet, is refused with a message. A file with both is read as a full export. (draft — Ivan to confirm)
 - Where the export doesn't say whether a day was partly logged, the import asks the user how such days are counted (Ivan, 2026-12-24). It asks once for the whole import, not day by day. (draft — Ivan to confirm)
   - It asks only when such a day has food to save, and saves nothing before the answer. The answer isn't kept: the next import asks again, and another answer changes these days. (draft — Ivan to confirm)
+- The import screen is in Profile. One file is chosen, and the history and the foods are then imported from it with a button each. A file over 10 MB is refused before it is sent. (draft — Ivan to confirm)
 - His own foods and recipes are imported from the same export, not entered again by hand (Ivan, 2026-12-24). The export has no values for the ingredients of a recipe and none at all for some foods, so (Ivan, 2026-12-25):
   - a recipe becomes an own food with the values of one serving. It can be logged, but not changed by its ingredients;
   - a food without values is left out and listed, to be entered by hand. No value is guessed.

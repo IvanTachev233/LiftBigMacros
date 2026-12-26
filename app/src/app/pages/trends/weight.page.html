@@ -34,16 +34,7 @@
         </div>
         <p class="period text-secondary">{{ chart.period }}</p>
         <app-weight-chart [days]="chart.days" [from]="chart.from" [to]="chart.to" />
-        <ion-segment aria-label="Range" [value]="range()" (ionChange)="range.set($any($event).detail.value)">
-          @for (option of ranges; track option) {
-            <ion-segment-button [value]="option">
-              <ion-label>
-                <span aria-hidden="true">{{ option }}</span>
-                <span class="visually-hidden">{{ rangeNames[option] }}</span>
-              </ion-label>
-            </ion-segment-button>
-          }
-        </ion-segment>
+        <app-range-segment [(range)]="range" />
       }
 
       <h2 class="heading-section">Weigh-ins</h2>

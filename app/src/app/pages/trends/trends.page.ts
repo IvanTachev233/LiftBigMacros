@@ -1,8 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
+import { ExpenditureService } from '../../core/expenditure.service';
 import { WeighInsService } from '../../core/weigh-ins.service';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
 import { TabHeaderComponent } from '../../shared/ui/tab-header.component';
+import { EnergyBalanceCardComponent } from './energy-balance-card.component';
+import { ExpenditureCardComponent } from './expenditure-card.component';
 import { WeighInActionsService } from './weigh-in-actions.service';
 import { WeightCardComponent } from './weight-card.component';
 
@@ -23,10 +26,20 @@ import { WeightCardComponent } from './weight-card.component';
           <ion-button class="btn-secondary" (click)="load()">Try again</ion-button>
         </div>
       }
-      @if (trend(); as trend) {
-        <app-weight-card [trend]="trend" />
-      } @else if (!error()) {
-        <ion-spinner class="block mx-auto mt-10" aria-label="Loading your weight"></ion-spinner>
+      @if (loading()) {
+        <ion-spinner class="block mx-auto mt-10" aria-label="Loading your trends"></ion-spinner>
+      } @else {
+        <div class="cards">
+          @if (expenditure(); as expenditure) {
+            <app-expenditure-card [expenditure]="expenditure" />
+          }
+          @if (trend(); as trend) {
+            <app-weight-card [trend]="trend" />
+          }
+          @if (expenditure(); as expenditure) {
+            <app-energy-balance-card [expenditure]="expenditure" />
+          }
+        </div>
       }
     </ion-content>
   `,
@@ -41,21 +54,32 @@ import { WeightCardComponent } from './weight-card.component';
     .load-error {
       margin-bottom: 16px;
     }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
   `,
   standalone: true,
-  imports: [IonicModule, TabHeaderComponent, LargeTitleComponent, WeightCardComponent],
+  imports: [IonicModule, TabHeaderComponent, LargeTitleComponent, ExpenditureCardComponent, WeightCardComponent, EnergyBalanceCardComponent],
 })
 export class TrendsPage {
   private weighIns = inject(WeighInsService);
   protected readonly actions = inject(WeighInActionsService);
 
   protected readonly trend = this.weighIns.trend;
-  protected readonly error = this.weighIns.error;
+  protected readonly expenditure = inject(ExpenditureService).expenditure;
+  private expenditureError = inject(ExpenditureService).error;
+  protected readonly error = computed(() => this.weighIns.error() || this.expenditureError());
+  /** Until all are there, or the cards would move as they come in */
+  protected readonly loading = computed(() => !this.error() && !(this.trend() && this.expenditure()));
 
   ionViewWillEnter() {
     this.load();
   }
 
+  /** The expenditure is loaded with the weigh-ins */
   protected load() {
     this.weighIns.refresh();
   }

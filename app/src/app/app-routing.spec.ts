@@ -88,12 +88,14 @@ describe('App navigation', () => {
     '/log',
     '/trends',
     '/trends/weight',
+    '/trends/expenditure',
     '/library',
     '/library/foods/new',
     '/library/foods/f1',
     '/library/recipes/new',
     '/library/recipes/r1',
     '/profile',
+    '/profile/import',
     '/no-such-page',
     '/verify-email',
     '/sign-in',
@@ -139,6 +141,19 @@ describe('App navigation', () => {
       expect(url()).toBe(to);
       expect(el(tag)).toBeTruthy();
       expect(el('ion-tab-bar')).toBeTruthy();
+    });
+  }
+
+  for (const [path, tag] of [
+    ['/trends/expenditure', 'app-expenditure'],
+    ['/profile/import', 'app-import'],
+  ]) {
+    it(`opens ${path} for a signed-in user over the tabs, without the tab bar`, async () => {
+      TestBed.inject(AuthService).setSession(fakeToken(), 'r1');
+      await open(path);
+      expect(url()).toBe(path);
+      expect(el(tag)).toBeTruthy();
+      expect(el('ion-tab-bar')).toBeNull();
     });
   }
 

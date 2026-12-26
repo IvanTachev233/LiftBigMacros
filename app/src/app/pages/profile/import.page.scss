@@ -1,0 +1,98 @@
+.intro {
+  margin: 0 0 16px;
+}
+
+.chosen {
+  margin: 8px 0 0;
+}
+
+.file-name {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+section {
+  margin-top: 28px;
+
+  > .text-secondary {
+    margin: 4px 0 12px;
+  }
+}
+
+.question {
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.answers {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+
+  ion-button {
+    flex: 1;
+  }
+}
+
+.result {
+  margin-top: 16px;
+
+  h3 {
+    margin: 20px 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+th {
+  padding: 8px 0;
+  font-weight: 400;
+  text-align: start;
+}
+
+thead th {
+  padding-top: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+tbody tr {
+  border-top: 1px solid var(--divider);
+}
+
+thead th,
+td {
+  padding-inline-start: 12px;
+  text-align: end;
+}
+
+td.num {
+  font-size: 20px;
+  font-weight: 600;
+}

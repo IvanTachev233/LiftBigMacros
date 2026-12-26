@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The expenditure chart, the cards on Trends and the import screen (M5c)
+**Did:** M5c (done, the app only): the expenditure chart with its range and a marker for each state, from 1 week to everything; cards for expenditure, weight trend and energy balance; a screen in Profile that imports the history and the foods from one file. 978 app tests pass, 61 of them new; lint and the build are clean. Looked at in a browser at 360 px in both themes, against a local API with a made-up export. In the Android app on an emulator the file was chosen and imported. Choosing it on iOS is not tried, and nothing on a real phone.
+**Decision:** Claude's: the estimate is loaded whenever the weigh-ins are, so no page has to remember it after a save, a delete or an import; at most 31 markers over longer ranges, with every day's state a touch away; the weight and the expenditure chart share their axes, ranges and card; the phone's own file chooser through a plain file field, with no new plugin (draft — Ivan to confirm)
+**Problem:** A marker for every day runs together over months. Android can hand over a file without a type, which a chooser that asks only for spreadsheets doesn't offer.
+**Fix:** The markers are thinned evenly, counted back from today. The file field also accepts files of no known type; the API still checks what is inside.
+**Learned:** A made-up export in the real layout tries the whole way from the file to the chart without anyone's figures (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, confirm the drafts in the spec, and choose a file on an iPhone. Then M5d, once Hd and He are done.
+
 ## 2026-12-26 — The 51 nutrients in the API (M4e)
 **Did:** M4e (done, the API only): an own food can have the 51 nutrients of ADR 0008, each optional, and recipes and log entries copy them like the macros. A name that isn't in the list and a value over a limit are refused with a message. A recipe says which of its sums lack an ingredient, and an entry of it keeps that. One new migration, tried on a database with a food, a recipe and entries of each kind. 1,359 unit and 514 e2e tests pass; lint and the build are clean.
 **Decision:** Claude's: a nutrient's name has its unit in it, such as `vitaminDMcg`; one without a value is not in the answer at all, so foods without any are answered as before; amounts have four decimal places, as with three the smallest value would become 0 in a few grams; servings and a recipe's ingredients are answered without nutrients, to keep the lists short; an entry has two columns for them, one for each kind, where ADR 0008 speaks of one in each table, as a recipe's copy also says which sums are incomplete (draft — Ivan to confirm)

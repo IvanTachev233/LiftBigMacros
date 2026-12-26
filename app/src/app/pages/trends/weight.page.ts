@@ -3,7 +3,8 @@ import { IonicModule } from '@ionic/angular';
 import { WeighInsService } from '../../core/weigh-ins.service';
 import { SwipeDeleteRowComponent } from '../../shared/ui/swipe-delete-row.component';
 import { fullDate, shortDate } from '../log/days';
-import { CHART_RANGES, ChartRange, RANGE_NAMES, rangeStart } from './chart-range';
+import { ChartRange, daysInRange } from './chart-range';
+import { RangeSegmentComponent } from './range-segment.component';
 import { WeighInActionsService } from './weigh-in-actions.service';
 import { WeightChartComponent } from './weight-chart.component';
 import { changeText, weightText } from './weight-text';
@@ -18,14 +19,12 @@ const MORE_ROWS = 90;
   templateUrl: './weight.page.html',
   styleUrls: ['./weight.page.scss'],
   standalone: true,
-  imports: [IonicModule, SwipeDeleteRowComponent, WeightChartComponent],
+  imports: [IonicModule, SwipeDeleteRowComponent, WeightChartComponent, RangeSegmentComponent],
 })
 export class WeightPage {
   private service = inject(WeighInsService);
   protected readonly actions = inject(WeighInActionsService);
 
-  protected readonly ranges = CHART_RANGES;
-  protected readonly rangeNames = RANGE_NAMES;
   protected readonly weightText = weightText;
   protected readonly fullDate = fullDate;
 
@@ -40,21 +39,23 @@ export class WeightPage {
 
   /** What the chart and its figures show; null without a trend, as before the first weigh-in */
   protected readonly chart = computed(() => {
-    const trend = this.service.trend();
-    if (!trend?.length) return null;
-    const last = trend[trend.length - 1];
-    const from = rangeStart(this.range(), last.date) ?? trend[0].date;
+    const shown = daysInRange(this.range(), this.service.trend() ?? []);
+    if (!shown) return null;
+    const { from, to } = shown;
     const scaleKg = new Map(this.weighIns()?.map(({ date, weightKg }) => [date, weightKg]));
-    const days = trend
-      .filter(({ date }) => date >= from)
-      .map(({ date, trendWeightKg }) => ({ date, trendKg: trendWeightKg, scaleKg: scaleKg.get(date) ?? null }));
+    const days = shown.days.map(({ date, trendWeightKg }) => ({
+      date,
+      trendKg: trendWeightKg,
+      scaleKg: scaleKg.get(date) ?? null,
+    }));
+    const now = days[days.length - 1].trendKg;
     return {
       days,
       from,
-      to: last.date,
-      period: `${shortDate(from)} – ${shortDate(last.date)}`,
-      now: weightText(last.trendWeightKg),
-      change: changeText(last.trendWeightKg - days[0].trendKg),
+      to,
+      period: `${shortDate(from)} – ${shortDate(to)}`,
+      now: weightText(now),
+      change: changeText(now - days[0].trendKg),
     };
   });
 
