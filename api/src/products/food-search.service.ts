@@ -22,7 +22,7 @@ const MOST = 20;
 const FEWEST_FOR_PRODUCTS = 3;
 
 // As the index IDX_product_search has it, or the index isn't used
-const PRODUCT_NAME = `coalesce("brand" || ' ', '') || "name"`;
+export const PRODUCT_NAME = `coalesce("brand" || ' ', '') || "name"`;
 
 @Injectable()
 export class FoodSearchService {

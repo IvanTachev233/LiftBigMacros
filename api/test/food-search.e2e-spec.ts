@@ -182,6 +182,9 @@ describe('Food search (e2e)', () => {
       'Milk Chocolate Digestives',
     ]);
     expect(await productsFor('cho bars')).toEqual(['Chocolate Oat Bars']);
+    // Nor does a sign or an accent make it a longer word
+    expect(await ownFor('cho.')).toEqual([]);
+    expect(await ownFor('cho\u0301')).toEqual([]);
   });
 
   it('looks for products from three characters on', async () => {
@@ -192,6 +195,7 @@ describe('Food search (e2e)', () => {
       products: [],
     });
     expect(await productsFor('m i')).toEqual([]);
+    expect(await productsFor('mi.')).toEqual([]);
     expect(await productsFor('mil')).toHaveLength(3);
   });
 
@@ -209,6 +213,10 @@ describe('Food search (e2e)', () => {
     expect(await search('%%')).toEqual(nothing);
     expect(await search(`'; DROP TABLE "product"; --`)).toEqual(nothing);
     expect(await products().count()).toBe(PRODUCTS.length);
+  });
+
+  it('takes a zero byte, which the database can not, for a space', async () => {
+    expect(await productsFor('skimmed\0milk')).toEqual(['Semi Skimmed Milk']);
   });
 
   it('answers at most 20 own foods and 20 products', async () => {

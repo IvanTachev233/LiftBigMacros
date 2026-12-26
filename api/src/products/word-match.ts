@@ -13,23 +13,37 @@ const enoughFor = (word: string) =>
   word.length === 3 ? THREE_LETTERS_LIKE_ENOUGH : LIKE_ENOUGH;
 
 // More than a name has. Those after them are left out of the search
+// (draft — Ivan to confirm)
 const MAX_WORDS = 10;
 
-/** The words of a typed text that have something to search by */
+const ACCENTS = '[\\u0300-\\u036f]';
+
+/**
+ * The words of a typed text, without accents and without the signs around them:
+ * trigrams take no notice of either, so they don't make a word longer
+ */
 export function wordsOf(text: string): string[] {
-  const words = text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
+  const words = text
+    .normalize('NFD')
+    .replace(new RegExp(ACCENTS, 'g'), '')
+    // Postgres can't take a zero byte
+    .replaceAll('\0', ' ')
+    .split(/\s+/)
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .filter((word) => word !== '');
   return [...new Set(words)].slice(0, MAX_WORDS);
 }
 
-/** A text without its accents. Capitals make no difference to trigrams. */
+/** The same for a text in SQL. Capitals make no difference to trigrams. */
 export const withoutAccents = (sql: string) =>
-  `regexp_replace(normalize(${sql}, NFD), '[\\u0300-\\u036f]', '', 'g')`;
+  `regexp_replace(normalize(${sql}, NFD), '${ACCENTS}', '', 'g')`;
 
 /**
  * The condition for names that match `words`, and their order, best first. The
  * words are the parameters from `first` on.
  *
- * @param plainName the name in SQL, which has an index on it without accents
+ * @param plainName the name in SQL; that of a product has an index on it, without
+ * accents
  */
 export function matchSql(
   plainName: string,
@@ -38,7 +52,7 @@ export function matchSql(
 ): { where: string; orderBy: string } {
   const name = withoutAccents(plainName);
   const threshold = thresholdFor(words);
-  const typed = words.map((_, at) => withoutAccents(`$${first + at}::text`));
+  const typed = words.map((_, at) => `$${first + at}::text`);
   const howAlike = typed.map((word) => `word_similarity(${word}, ${name})`);
   const where = typed.flatMap((word, at) => {
     const enough = enoughFor(words[at]);
