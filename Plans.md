@@ -128,7 +128,7 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
 
 | Task | Content | DoD | Depends | Status |
 | --- | --- | --- | --- | --- |
-| M6a | [lane:gate] API: goals and dated targets; a pure calculation of target calories, the four macro styles and the speed warnings of Q23 [tdd:required] | Tests with the spec's two worked examples (2,525 kcal; 3,075 kcal with 145 g, 70 g and 465 g); each of the four warning lines is raised alone by a case built for it and none by a moderate goal; the low line is 1,500 kcal for a man and 1,200 for a woman (Ivan, 2026-12-24; ADR 0006), so a target of 1,300 warns the one and not the other; a past day returns the target it had | M5a, M5e | cc:todo |
+| M6a | [lane:gate] API: goals and dated targets; a pure calculation of target calories, the four macro styles and the speed warnings of Q23 [tdd:required] | Tests with the spec's two worked examples (2,525 kcal; 3,075 kcal with 145 g, 70 g and 465 g); each of the four warning lines is raised alone by a case built for it and none by a moderate goal; the low line is 1,500 kcal for a man and 1,200 for a woman (Ivan, 2026-12-24; ADR 0006), so a target of 1,300 warns the one and not the other; a past day returns the target it had | M5a, M5e | cc:done (2026-12-26: `GET /api/goals/:date` answers the goal and the targets of any day; `PUT` saves a goal from the user's today on and works out its targets at once; `POST /api/goals/:date/preview` answers the same without saving, for the warning. The calculation is `api/src/goals/targets.ts`, with the warning figures at its top. Two tables, goals and targets, each dated, in one migration. 57 unit and 19 e2e tests. Three warning lines still wait for Ivan) |
 | M6b | [lane:gate] API: the weekly check-in for a Monday-to-Sunday week: each day's state, usable days, average intake against target, trend change against plan, a suggestion or the reason for none, accept and decline [tdd:required] | Tests: fewer than 4 usable days or a holding estimate gives no suggestion and says which; accepting writes targets from that day and declining writes nothing; at the target weight it proposes maintain; a check-in stays pending until answered, and only one exists per week | M6a | cc:todo |
 | M6c | [lane:gate] App: goal setup (goal, target weight, speed with its warning, macro style) with the estimate statement; targets on the Log totals bar; the impact on targets in the food windows (added 2026-12-25); the check-in card on Log and its three steps [tdd:required] | Component tests for the warning, the card's pending state and each step; by hand: Ivan completes a real check-in on a Monday and the new targets show on Log | M6b, M4b, M4f | cc:todo |
 
@@ -255,6 +255,13 @@ Alongside M2 to M5; finished by M5d. Ivan's own steps are marked. Model: LiftBig
   - M6b: the check-in's days have to include the imported totals, and their mark, as `usableIntake` does.
   - The Log tab doesn't know of imported totals: `GET /api/days/:date` shows such a day as empty and not marked. No row covers showing them.
   - Hg: the export of an account has to include `imported_day`.
+- From M6a (2026-12-26), for Ivan to decide (the rules are drafts in `docs/spec.md`):
+  - A goal to lose with a target weight above today's trend weight is accepted, as is the opposite. The check-in would then propose maintaining at once.
+  - A goal can be replaced but not removed, so targets can't be switched off again.
+- From M6a, for the row named:
+  - M6b: `targetsFor` and `warningsFor` take any expenditure and trend weight, so a suggestion can use them. Which warning lines a user has accepted is not stored yet. An accepted suggestion is a new row in `daily_target` alone.
+  - M6c: send the user's today as the date. Without body data or a weigh-in the answer is a 400 with the code `BODY_DATA` or `WEIGH_IN`. Each warning comes with its text, so the figures stay in the API.
+  - Hg: the export of an account has to include `goal` and `daily_target`.
 - From M3b (2026-12-25), for Ivan to decide (each is a draft in `docs/spec.md`):
   - No weigh-in for a day still to come. The API still takes one.
   - The chart opens on 3 months. Trend and scale weight are both drawn in neutral colours, with the accent left for expenditure (M5c).
@@ -314,6 +321,6 @@ Optional: task IDs (`T001:`), dependencies (`depends:T001`), parallel marker (`[
 
 ## Last Update
 
-- **Updated at**: 2026-12-26 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5b, M5f, M7b, M7d, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for M4e and for Ivan to confirm `docs/food-windows.md`; ready to run: M2m, M4e, M5c, M6a, Hg)
+- **Updated at**: 2026-12-26 (M2d, M2n, M2o, M2p, M2r, M2s, M3b, M4b, M4c, M5a, M5b, M5f, M6a, M7b, M7d, M8e and M8f done; Ha waiting for Ivan; M2q waiting for Xcode 26; M4f waiting for M4e and for Ivan to confirm `docs/food-windows.md`; ready to run: M2m, M4e, M5c, M6b, Hg)
 - **Last session owner**: Claude Code
 - **Branch**: main

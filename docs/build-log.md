@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — Goals and dated targets, in the API (M6a)
+**Did:** M6a (done, the API only): a goal is saved from today on, with target calories and macros worked out from the estimate and the trend weight, and the warnings of Q23 by name. A preview answers the same without saving. Any day answers the goal and the targets it had. One new migration, for two tables. 1,304 unit and 475 e2e tests pass, 57 and 19 of them new; lint and the build are clean.
+**Decision:** Claude's: goals and targets are two dated tables, as an accepted check-in will change the targets alone; the targets are stored, not worked out again; a goal can only start on the user's today, as far as the API can tell, so that no past day changes; the warning texts come from the API, so each figure stands in one place; the limits on what can be typed (draft — Ivan to confirm)
+**Problem:** The spec's example only gives 465 g of carbs when they are worked out from the rounded protein and fat; from the exact ones it is 470 g.
+**Fix:** The code follows the example, and the spec now says so.
+**Learned:** A worked example with every figure settles a rounding order that the rule leaves open (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, confirm the three warning lines (ADR 0004) and the drafts in the spec. Then M6b.
+
 ## 2026-12-26 — All the reference's nutrients on foods (ADR 0008)
 **Did:** ADR 0008 is accepted with Option B in place of the label's four nutrients: 51 nutrients, listed there with their units, groups and limits. The food windows page, the spec and tasks M4e, M4f, M8a and M8g follow it. Nothing of this is built yet.
 **Decision:** Ivan's: all the nutrients of the reference; a window shows those with a value, the main ones first, and the others in a part that opens on a tap. Claude's: which four are the main ones, the groups, the limits, salt in place of sodium, no "net" carbs, no targets for them, and one `jsonb` column in place of 51 (draft — Ivan to confirm)

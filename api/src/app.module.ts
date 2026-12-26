@@ -8,6 +8,7 @@ import { databaseConfig } from './config/database.config';
 import { ExpenditureSeriesModule } from './expenditure-series/expenditure-series.module';
 import { FoodLogModule } from './food-log/food-log.module';
 import { FoodsModule } from './foods/foods.module';
+import { GoalsModule } from './goals/goals.module';
 import { HealthModule } from './health/health.module';
 import { HistoryImportModule } from './history-import/history-import.module';
 import { RecipesModule } from './recipes/recipes.module';
@@ -29,6 +30,7 @@ import { WeighInsModule } from './weigh-ins/weigh-ins.module';
     RecipesModule,
     FoodLogModule,
     ExpenditureSeriesModule,
+    GoalsModule,
     HistoryImportModule,
   ],
 })

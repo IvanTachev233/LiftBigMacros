@@ -16,5 +16,6 @@ import { ExpenditureService } from './expenditure.service';
   ],
   controllers: [ExpenditureController],
   providers: [ExpenditureService],
+  exports: [ExpenditureService],
 })
 export class ExpenditureSeriesModule {}
