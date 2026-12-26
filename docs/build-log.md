@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The expenditure chart, the cards on Trends and the import screen (M5c)
+**Did:** M5c (done, the app only): the expenditure chart with its range and a marker for each state, from 1 week to everything; cards for expenditure, weight trend and energy balance; a screen in Profile that imports the history and the foods from one file. 978 app tests pass, 61 of them new; lint and the build are clean. Looked at in a browser at 360 px in both themes, against a local API with a made-up export. In the Android app on an emulator the file was chosen and imported. Choosing it on iOS is not tried, and nothing on a real phone.
+**Decision:** Claude's: the estimate is loaded whenever the weigh-ins are, so no page has to remember it after a save, a delete or an import; at most 31 markers over longer ranges, with every day's state a touch away; the weight and the expenditure chart share their axes, ranges and card; the phone's own file chooser through a plain file field, with no new plugin (draft — Ivan to confirm)
+**Problem:** A marker for every day runs together over months. Android can hand over a file without a type, which a chooser that asks only for spreadsheets doesn't offer.
+**Fix:** The markers are thinned evenly, counted back from today. The file field also accepts files of no known type; the API still checks what is inside.
+**Learned:** A made-up export in the real layout tries the whole way from the file to the chart without anyone's figures (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, confirm the drafts in the spec, and choose a file on an iPhone. Then M5d, once Hd and He are done.
+
 ## 2026-12-26 — Response headers (M2m)
 **Did:** M2m (done): every answer carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, and in production also `Strict-Transport-Security` for a year. 1,247 unit and 472 e2e tests pass, 16 of them new; lint and the build are clean.
 **Decision:** Claude's: three fixed headers set by hand, with no new library; HSTS for this host alone, without `includeSubDomains`, as a browser keeps to it for the whole year (draft — Ivan to confirm)

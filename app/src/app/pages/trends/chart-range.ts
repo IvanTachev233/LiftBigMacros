@@ -31,6 +31,14 @@ function monthsBefore(date: string, months: number): string {
   return formatDate(start, 'yyyy-MM-dd', 'en-US');
 }
 
+/** The days a range has, of those in date order up to its last day; null when there are none */
+export function daysInRange<Day extends { date: string }>(range: ChartRange, days: readonly Day[]) {
+  if (!days.length) return null;
+  const to = days[days.length - 1].date;
+  const from = rangeStart(range, to) ?? days[0].date;
+  return { from, to, days: days.filter(({ date }) => date >= from) };
+}
+
 // (draft — Ivan to confirm)
 const MAX_TICKS = 5;
 /** Up to about three months the ticks are days, from then on the starts of months (draft — Ivan to confirm) */

@@ -209,6 +209,13 @@ describe('ProfilePage', () => {
     });
   });
 
+  it('has a link to the import', () => {
+    const { el } = create();
+    const link = el('a.import')!;
+    expect(link.textContent?.trim()).toBe('Import from another app');
+    expect(link.getAttribute('href')).toBe('/profile/import');
+  });
+
   it('signs out', () => {
     const { auth, el } = create();
     const logout = spyOn(auth, 'logout');

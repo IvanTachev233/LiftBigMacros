@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
+import { EstimateState, ExpenditureDay, MissingForEstimate } from '../../core/expenditure.service';
 import { WeighIn } from '../../core/weigh-ins.service';
 import { addDays } from '../log/days';
 
@@ -42,5 +43,34 @@ export function expectLoad(http: HttpTestingController, to = TODAY) {
       list.flush(weighIns);
       series.flush(fakeSeries(weighIns, to));
     },
+  };
+}
+
+/**
+ * Made-up estimates up to a day, one for each state given: 2,500 kcal on the
+ * first day and 10 more each day, 300 kcal to either side, a deficit of 400
+ */
+export const fakeEstimates = (states: EstimateState[], to = TODAY): ExpenditureDay[] =>
+  states.map((state, i) => {
+    const estimateKcal = 2500 + 10 * i;
+    return {
+      date: addDays(to, i + 1 - states.length),
+      estimateKcal,
+      lowKcal: estimateKcal - 300,
+      highKcal: estimateKcal + 300,
+      state,
+      energyBalanceKcal: -400,
+    };
+  });
+
+export const expenditureUrl = (to = TODAY) => `/api/expenditure?to=${to}`;
+
+/** The estimates' request, sent whenever the weigh-ins are loaded and something shows them */
+export function expectEstimates(http: HttpTestingController, to = TODAY) {
+  const req = http.expectOne({ method: 'GET', url: expenditureUrl(to) });
+  return {
+    req,
+    answer: (days: ExpenditureDay[], missing: MissingForEstimate | null = null) =>
+      req.flush({ algorithmVersion: 'filter-2', missing, days }),
   };
 }

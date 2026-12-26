@@ -50,6 +50,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/trends/weight.page').then((m) => m.WeightPage),
   },
   {
+    path: 'trends/expenditure',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/trends/expenditure.page').then((m) => m.ExpenditurePage),
+  },
+  {
+    path: 'profile/import',
+    canActivate: [AuthGuard, BodyDataGuard],
+    loadComponent: () => import('./pages/profile/import.page').then((m) => m.ImportPage),
+  },
+  {
     path: '',
     canActivate: [AuthGuard],
     // On each change of tab, where canActivate runs only when the tabs open

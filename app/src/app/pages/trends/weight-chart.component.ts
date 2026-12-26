@@ -10,7 +10,7 @@ import {
 import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { ThemeService } from '../../core/theme.service';
 import { shortDate } from '../log/days';
-import { dateTicks } from './chart-range';
+import { at, chartColours, dateScale, dayTooltip, valueScale } from './date-chart';
 import { weightText } from './weight-text';
 
 export interface WeightDay {
@@ -22,14 +22,9 @@ export interface WeightDay {
 
 /** With more weigh-ins than this their dots run into each other, and the line alone shows them (draft — Ivan to confirm) */
 const MAX_DOTS = 40;
-const HALF_A_DAY = 43_200_000;
 const DOT_RADIUS = 3;
 /** Left free above and below the weights, or a steady weight would look wild (draft — Ivan to confirm) */
 const ROOM_KG = 0.5;
-
-/** Midnight in UTC, so that every day is as long as the others */
-const at = (date: string) => Date.parse(date);
-const dateAt = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 /** Trend weight as the strong line over a thin line of scale weight, with a legend */
 @Component({
@@ -96,19 +91,12 @@ export class WeightChartComponent {
   });
 
   readonly config = computed<Pick<ChartConfiguration<'line'>, 'data' | 'options'>>(() => {
-    // A canvas can't use the tokens themselves, so this takes their values anew for each theme
+    // Anew for each theme
     this.theme.dark();
-    const css = getComputedStyle(document.documentElement);
-    const token = (name: string) => css.getPropertyValue(name).trim();
-    const [text, labelText, muted, grid, surface] = ['--text', '--text-2', '--text-3', '--line', '--surface-2'].map(token);
-    const [uiFont, numberFont] = ['--font-ui', '--font-num'].map(token);
+    const colours = chartColours();
+    const { text, muted } = colours;
 
     const days = this.days();
-    const [from, to] = [at(this.from()), at(this.to())];
-    // A single day needs some room around it
-    const room = from === to ? HALF_A_DAY : 0;
-    const ticks = dateTicks(this.from(), this.to());
-    const labels = new Map(ticks.map(({ date, label }) => [at(date), label]));
     const scale = days.map(({ scaleKg }) => scaleKg).filter((kg): kg is number => kg !== null);
     const weights = [...scale, ...days.map(({ trendKg }) => trendKg)];
     const dots = scale.length <= MAX_DOTS;
@@ -144,51 +132,14 @@ export class WeightChartComponent {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         scales: {
-          x: {
-            type: 'linear',
-            min: from - room,
-            max: to + room,
-            grid: { display: false },
-            border: { display: false },
-            afterBuildTicks: (scale) => {
-              scale.ticks = ticks.map(({ date }) => ({ value: at(date) }));
-            },
-            ticks: {
-              color: labelText,
-              font: { family: uiFont, size: 12 },
-              maxRotation: 0,
-              callback: (value) => labels.get(Number(value)) ?? '',
-            },
-          },
-          y: {
-            suggestedMin: Math.min(...weights) - ROOM_KG,
-            suggestedMax: Math.max(...weights) + ROOM_KG,
-            grid: { color: grid },
-            border: { display: false },
-            ticks: {
-              color: labelText,
-              font: { family: numberFont, size: 14 },
-              maxTicksLimit: 5,
-              precision: 1,
-              callback: (value) => weightText(Number(value)),
-            },
-          },
+          x: dateScale(this.from(), this.to(), colours),
+          y: valueScale(Math.min(...weights) - ROOM_KG, Math.max(...weights) + ROOM_KG, colours, {
+            precision: 1,
+            callback: (value) => weightText(Number(value)),
+          }),
         },
         plugins: {
-          tooltip: {
-            backgroundColor: surface,
-            titleColor: text,
-            bodyColor: text,
-            titleFont: { family: uiFont },
-            bodyFont: { family: uiFont },
-            boxWidth: 8,
-            boxHeight: 8,
-            boxPadding: 5,
-            callbacks: {
-              title: (items) => (items.length ? shortDate(dateAt(items[0].parsed.x ?? 0)) : ''),
-              label: ({ dataset, parsed }) => `${dataset.label} ${weightText(parsed.y ?? 0)} kg`,
-            },
-          },
+          tooltip: dayTooltip(colours, ({ dataset, parsed }) => `${dataset.label} ${weightText(parsed.y ?? 0)} kg`),
         },
       },
     };

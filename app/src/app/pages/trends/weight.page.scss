@@ -29,22 +29,6 @@
   margin: 4px 0 16px;
 }
 
-ion-segment {
-  margin: 16px 0 28px;
-}
-
-// Six of them on a narrow phone
-ion-segment-button {
-  --padding-start: 0;
-  --padding-end: 0;
-  min-width: 0;
-
-  // global.scss gives every span the text colour
-  span {
-    color: inherit;
-  }
-}
-
 .weigh-in {
   --background: var(--bg);
   --padding-start: 0;

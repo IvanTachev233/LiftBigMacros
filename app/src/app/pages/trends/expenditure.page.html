@@ -1,0 +1,41 @@
+<!-- (wording: draft — Ivan to confirm) -->
+<ion-header class="screen-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/trends" text="" aria-label="Back"></ion-back-button>
+    </ion-buttons>
+    <ion-title role="heading" aria-level="1">Expenditure</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="screen-pushed">
+  @if (error()) {
+    <div class="load-error" role="alert">
+      <p class="text-secondary">{{ error() }}</p>
+      <ion-button class="btn-secondary" (click)="load()">Try again</ion-button>
+    </div>
+  }
+
+  @if (chart(); as chart) {
+    <div class="figures">
+      <p class="figure">
+        <span class="figure-name">Expenditure</span>&ngsp;
+        <span class="num">{{ chart.kcal }}</span> kcal
+      </p>
+      <p class="figure range">
+        <span class="figure-name">Range</span>&ngsp;
+        <span class="num">{{ chart.range }}</span> kcal
+      </p>
+    </div>
+    <p class="state"><app-state-marker [state]="chart.state" /><span class="state-name">{{ chart.stateName }}</span></p>
+    <p class="state-meaning text-secondary">{{ chart.stateMeaning }}</p>
+
+    <p class="period text-secondary">{{ chart.period }}</p>
+    <app-expenditure-chart [days]="chart.days" [from]="chart.from" [to]="chart.to" />
+    <app-range-segment [(range)]="range" />
+  } @else if (expenditure()) {
+    <p class="empty-note text-secondary">{{ missing() }}</p>
+  } @else if (!error()) {
+    <ion-spinner class="block mx-auto mt-10" aria-label="Loading your expenditure"></ion-spinner>
+  }
+</ion-content>

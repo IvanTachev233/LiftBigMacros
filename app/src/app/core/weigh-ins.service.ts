@@ -86,6 +86,8 @@ export class WeighInsService {
 
   private asked = false;
   private refreshes = new Subject<void>();
+  /** Whenever they are loaded or loaded again, for what else the API works out from them */
+  readonly refreshed = this.refreshes.asObservable();
 
   constructor() {
     // Only the latest answer counts: one from before a save or a delete lacks it
