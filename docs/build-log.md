@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — One search over foods and products (M8b)
+**Did:** M8b (done, the API only): one search answers the recent foods, then the other own foods, then products, and finds misspelt names by Postgres' trigrams. A product can be copied into own foods. One new migration, for the extension and an index on brand and name. On the 154,879 real products the slowest of 100 searches took 143 ms over HTTP and half of them at most 10 ms, and ten at once at most 173 ms; the table takes 67 MB with the index. 1,385 unit and 550 e2e tests pass, 1 and 28 of them new; lint, the build and the schema drift check are clean.
+**Decision:** Claude's: every typed word has to be like a word of the name, as a match of the whole text would find everything by a brand; the brand counts as a part of the name; products are looked up from three characters on; a copy has the brand in its name, as an own food has no field for it (draft — Ivan to confirm)
+**Problem:** The first version took 351 ms for "cho". Two of the word's first letters were enough for half a match, so it ranked 38,746 products, every cheese and chicken among them.
+**Fix:** A word of three letters needs a closer match, equal matches are ordered by length instead of a second comparison, and two letters find own foods only. Without the brand in that length "dark chocolate" began with a product called something else, so the length counts both. The review found that "cho." got round the rule, so signs around a word are cut off before its letters are counted. The first 24 tests were written together with the code and not before it; the later ones were seen failing first.
+**Learned:** The slow searches were the ones with useless results: fixing what is found fixed the time (draft — Ivan to confirm)
+**Next:** Ivan: review and merge after M8a, and confirm the drafts in the spec. Then M8c, the search in the app.
+
 ## 2026-12-26 — UK products from Open Food Facts (M8a)
 **Did:** M8a (done): a tool that filters Open Food Facts' export to UK products with a name, calories, protein, fat and carbs, and keeps them in a table of their own with the nutrients they have. ADR 0003 has an addendum on sharing corrections back and on the credit. 1,384 unit and 522 e2e tests pass, 25 and 8 of them new; lint and the build are clean.
 The real run, on the export of 2026-12-26 into a throwaway database: 4,984,087 products in the file, 203,643 sold in the UK. Of those 16,987 have no name, 31,524 lack calories or a macro, 252 are over the limits of a food and 1 is there twice. **154,879 are kept, and the table takes 52 MB** with its index on the barcode. Sugars are known for 95% of them, saturated fat for 93%, salt for 87% and fibre for 68%; all four for 59%. Most vitamins and minerals are known for about 14%, and amino acids for none.
