@@ -176,6 +176,8 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` Â
   | High fat | 2.0 g per kg | 40% |
   | Custom | the user sets g per kg | the user sets % |
 
+  High carb and high fat stay at 2.0 g per kg, where the redesign had 1.8 (Ivan, 2026-12-26).
+
   Example: maintaining at 3,086 kcal and 73.2 kg with high carb gives 3,075 kcal, 145 g protein, 70 g fat and 465 g carbs.
 - Protein and carbs count 4 kcal per gram, fat 9.
 - Carbs are what the rounded protein and fat leave, as in the example. When those two alone come to more than the target calories, carbs are 0. (draft â€” Ivan to confirm)
