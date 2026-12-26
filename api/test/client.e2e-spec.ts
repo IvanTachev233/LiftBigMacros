@@ -249,3 +249,69 @@ describe('Without a built app (e2e)', () => {
     },
   );
 });
+
+describe.each(['production', 'development'])(
+  'The headers on every answer with NODE_ENV=%s (e2e)',
+  (nodeEnv) => {
+    const before = {
+      NODE_ENV: process.env.NODE_ENV,
+      CLIENT_DIR: process.env.CLIENT_DIR,
+    };
+    let clientDir: string;
+    let app: INestApplication<App>;
+
+    beforeAll(async () => {
+      clientDir = createClientDir({
+        'index.html': INDEX_HTML,
+        [HASHED_FILE]: 'console.log("made up");',
+      });
+      Object.assign(process.env, { NODE_ENV: nodeEnv, CLIENT_DIR: clientDir });
+      app = await createE2eApp();
+    });
+
+    afterAll(async () => {
+      Object.assign(process.env, before);
+      await app.close();
+      rmSync(clientDir, { recursive: true });
+    });
+
+    const get = (path: string) => request(app.getHttpServer()).get(path);
+
+    // The last three are answered before any controller is reached
+    it.each<[string, number, () => request.Test]>([
+      ['the app’s page', 200, () => get('/')],
+      ['an app route', 200, () => get('/trends')],
+      ['a static file', 200, () => get(`/${HASHED_FILE}`)],
+      ['an API answer', 200, () => get('/api/health')],
+      ['a refusal', 401, () => get('/api/users/me')],
+      ['a missing file', 404, () => get('/main.fedcba9876543210.js')],
+      [
+        'a body that is not JSON',
+        400,
+        () =>
+          request(app.getHttpServer())
+            .post('/api/auth/login')
+            .set('Content-Type', 'application/json')
+            .send('{'),
+      ],
+      [
+        'a preflight from the installed app',
+        204,
+        () =>
+          request(app.getHttpServer())
+            .options('/api/log-entries/any')
+            .set('Origin', 'https://localhost')
+            .set('Access-Control-Request-Method', 'PATCH'),
+      ],
+    ])('are on %s', async (_answer, status, ask) => {
+      const { headers } = await ask().expect(status);
+
+      expect(headers['x-content-type-options']).toBe('nosniff');
+      expect(headers['referrer-policy']).toBe('no-referrer');
+      // Elsewhere it could hold a browser to HTTPS on a host without it
+      expect(headers['strict-transport-security']).toBe(
+        nodeEnv === 'production' ? 'max-age=31536000' : undefined,
+      );
+    });
+  },
+);
