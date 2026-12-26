@@ -125,6 +125,17 @@ describe('readOffExport', () => {
     expect(counts).toMatchObject({ refused: 1, kept: 0 });
   });
 
+  it('skips and counts a row that the database could not save', async () => {
+    const { products, counts } = await read(OAT_BARS, {
+      ...OAT_BARS,
+      code: '1',
+      brands: 'Hill\0top',
+    });
+
+    expect(products).toEqual([OAT_BARS_READ]);
+    expect(counts).toMatchObject({ uk: 2, unreadable: 1 });
+  });
+
   it('takes the first of two rows with one barcode', async () => {
     const { products, counts } = await read(OAT_BARS, {
       ...OAT_BARS,

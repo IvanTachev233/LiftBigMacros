@@ -220,8 +220,10 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 
 - UK products from Open Food Facts, kept apart from own foods, searched by name (Q12).
 - Only products with complete calories, protein, fat and carbs are kept, with those of the 51 nutrients that they have (ADR 0008).
-- A product that an own food's limits refuse is left out, as its values can't be right. When only another nutrient is over its limit, that one counts as unknown. Values are rounded as an own food takes them, and alcohol, which the database has in % by volume, is turned into grams. (draft — Ivan to confirm)
-- The products are only ever changed by importing a newer export. Nothing from users or from another source goes into their table, which is what its licence asks (ADR 0003).
+- A product without a name is left out. Of two with the same barcode the first is kept, and of several brands the first. (draft — Ivan to confirm)
+- A product that an own food's limits refuse is left out: its values can't be right, or its name is too long to copy it into one. When only another nutrient is over its limit, that one counts as unknown. Values are rounded as an own food takes them, and alcohol, which the database has in % by volume, is turned into grams. (draft — Ivan to confirm)
+- The products are only ever changed by importing a newer export. Nothing from users or from another source goes into their table, so that the public tool stays the whole way to make it, which the licence accepts in place of the table itself (ADR 0003). (draft — Ivan to confirm)
+- An export that lacks more than half of the products in the table is refused, as it may be cut short. (draft — Ivan to confirm)
 - Results show where a food comes from. The app credits Open Food Facts on the search screen and in Profile: "Contains data from Open Food Facts, available under the Open Database License", with a link to each. Profile also links to the tool that makes the table. (draft — Ivan to confirm)
 - A correction that a user makes to their own copy of a product stays theirs. The licence doesn't ask for it, as nobody else sees it (ADR 0003). (draft — Ivan to confirm)
 

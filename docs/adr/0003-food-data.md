@@ -60,8 +60,9 @@ Read on 2026-12-26: Open Food Facts' [data page](https://world.openfoodfacts.org
 
 **Does a correction that a user makes to their own copy of a product have to be shared back? No.**
 
-- The duty to share is on a changed database that is *publicly used* (ODbL 4.4 a), and "publicly" means to other people than oneself (ODbL 1). An own food is seen by the user who made it and by nobody else.
-- The data page says the same in short: who publicly uses an adapted version offers that version under the same licence. It also asks apps whose users add or correct products to send that back to Open Food Facts, "in the spirit of" the licence. That is a wish, not a duty. Offering it to the user would be a feature of its own, and is not planned.
+- The duty to share is on a *derivative database*, made from the whole or a substantial part of the original (ODbL 1), that is *publicly used* (ODbL 4.4 a). The few products a user copies are no substantial part, though the licence names no threshold.
+- "Publicly" means to people other than "you" (ODbL 1), and an own food is seen by the user who made it and by nobody else. The licence doesn't say whether "you" is here the user or whoever runs the app. If it is the latter, a user who sees their own correction is already someone else, and the answer rests on the first point alone.
+- The data page puts it in short: who publicly uses an adapted version offers that version under the same licence and shares the changes. So the "must be shared back" of the docs is about public use too, not about every change. The page also asks apps whose users add or correct products to send that back to Open Food Facts, "in the spirit of" the licence. That is a wish, not a duty. Offering it to the user would be a feature of its own, and is not planned.
 - This changes as soon as a user's corrected foods are shown to others. The product table must then be looked at again.
 
 **The product table itself is a changed database, and is publicly used once others use the app.** It is a selection of products and columns with rounded values. What follows from that:

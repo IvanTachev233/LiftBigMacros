@@ -147,6 +147,16 @@ describe('Import of products (e2e)', () => {
     expect(await products()).toHaveLength(1);
   });
 
+  it('leaves the table as it is when the file lacks more than half of it', async () => {
+    const third = { ...OAT_BARS, code: '3' };
+    await importRows(OAT_BARS, SOUP, third);
+
+    await expect(importRows(third)).rejects.toThrow(
+      'The export lacks 2 of the 3 products in the table, so it may be cut short',
+    );
+    expect(await products()).toHaveLength(3);
+  });
+
   it('leaves the table as it is when a product fails to save', async () => {
     await importRows(OAT_BARS);
     await dataSource.query(
@@ -154,7 +164,7 @@ describe('Import of products (e2e)', () => {
        CHECK ("name" NOT LIKE '%Soup') NOT VALID`,
     );
     try {
-      await expect(importRows(SOUP)).rejects.toThrow('no_soup');
+      await expect(importRows(OAT_BARS, SOUP)).rejects.toThrow('no_soup');
     } finally {
       await dataSource.query('ALTER TABLE "product" DROP CONSTRAINT "no_soup"');
     }

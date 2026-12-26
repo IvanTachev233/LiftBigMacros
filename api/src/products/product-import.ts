@@ -13,6 +13,9 @@ export interface ProductImportOutcome {
 
 // Products in one statement
 const BATCH = 1000;
+// Of the table, that one import may remove: an export that was cut short at its
+// source would otherwise empty most of it (draft — Ivan to confirm)
+const MOST_REMOVED = 0.5;
 
 /**
  * Brings the table of products to what an export of Open Food Facts has, all or
@@ -56,12 +59,18 @@ export async function importProducts(
       );
       return n;
     };
+    const before = await manager.count(Product);
     const removed = await count(
       // Not NOT IN, which compares each of the products with all the others
       `DELETE FROM "product" WHERE NOT EXISTS
          (SELECT 1 FROM "new_product"
           WHERE "new_product"."barcode" = "product"."barcode") RETURNING 1`,
     );
+    if (removed > before * MOST_REMOVED) {
+      throw new Error(
+        `The export lacks ${removed} of the ${before} products in the table, so it may be cut short. Nothing was changed.`,
+      );
+    }
     const changed = await count(
       `UPDATE "product" SET ${values.map((column) => `${column} = "new_product".${column}`).join(', ')}
        FROM "new_product"

@@ -23,6 +23,9 @@ const OF_FAT: Nutrient = { unit: 'g', partOf: 'fatG' };
 const OF_CARBS: Nutrient = { unit: 'g', partOf: 'carbsG' };
 const OF_SUGARS: Nutrient = { unit: 'g', partOf: 'sugarsG' };
 
+/** Decimal places of an amount as typed: it can be a small part of a gram */
+export const NUTRIENT_PLACES = 3;
+
 /**
  * The nutrients a food can have next to its macros, by the groups of ADR 0008.
  * Stored foods, recipes and entries are keyed by these names: one can be added

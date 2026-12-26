@@ -2,8 +2,9 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync, type ValidationError } from 'class-validator';
 import { createReadStream } from 'node:fs';
 import { createGunzip } from 'node:zlib';
-import { NUTRIENT_PLACES, SaveFoodDto, TYPED_PLACES } from '../foods/food.dto';
+import { SaveFoodDto, TYPED_PLACES } from '../foods/food.dto';
 import {
+  NUTRIENT_PLACES,
   NUTRIENTS,
   PER_GRAM,
   type NutrientName,
@@ -74,7 +75,7 @@ export const NUTRIENT_COLUMNS = {
 } as const satisfies Partial<Record<NutrientName, string>>;
 
 // The one nutrient that isn't in grams but in % by volume, as on a label, and a
-// millilitre of it weighs less than a gram
+// millilitre of it weighs less than a gram (draft — Ivan to confirm)
 const ALCOHOL_GRAMS = 0.789;
 
 const READ_NUTRIENTS = Object.entries(NUTRIENT_COLUMNS) as [
@@ -96,12 +97,18 @@ export const COLUMNS: readonly string[] = [
 export interface ExportCounts {
   rows: number;
   uk: number;
-  /** Without a barcode, or with more or fewer cells than the headers */
+  /**
+   * Without a barcode, with more or fewer cells than the headers, or with a zero
+   * byte, which Postgres can't save
+   */
   unreadable: number;
   withoutName: number;
   /** Without calories, protein, fat or carbs */
   incomplete: number;
-  /** Over the limits of an own food, so its values can't be right */
+  /**
+   * Over the limits of an own food: values that can't be right, or too long a
+   * name (draft — Ivan to confirm)
+   */
   refused: number;
   twice: number;
   kept: number;
@@ -142,7 +149,7 @@ export async function readOffExport(
     const cells = line.split('\t');
     const at = positions;
     const cell = (column: string) => cells[at[column]]?.trim() ?? '';
-    if (cells.length !== width) {
+    if (cells.length !== width || line.includes('\0')) {
       counts.uk += 1;
       counts.unreadable += 1;
       continue;
@@ -152,6 +159,7 @@ export async function readOffExport(
 
     const product = toProduct(cell);
     if (typeof product === 'string') counts[product] += 1;
+    // The first one stays (draft — Ivan to confirm)
     else if (products.has(product.barcode)) counts.twice += 1;
     else products.set(product.barcode, product);
   }
@@ -164,13 +172,18 @@ async function* linesOf(path: string): AsyncGenerator<string> {
   const unzipped = file.pipe(createGunzip());
   // pipe doesn't pass an error on, and the loop would wait for ever
   file.on('error', (error) => unzipped.destroy(error));
-  let rest = '';
-  for await (const chunk of unzipped.setEncoding('utf8')) {
-    const lines = (rest + (chunk as string)).split('\n');
-    rest = lines.pop()!;
-    yield* lines;
+  try {
+    let rest = '';
+    for await (const chunk of unzipped.setEncoding('utf8')) {
+      const lines = (rest + (chunk as string)).split('\n');
+      rest = lines.pop()!;
+      yield* lines;
+    }
+    if (rest) yield rest;
+  } finally {
+    // Nor does it close the file when reading stops early
+    file.destroy();
   }
-  if (rest) yield rest;
 }
 
 function positionsOf(headers: readonly string[]): Record<string, number> {
@@ -215,6 +228,7 @@ function toProduct(
   }
 
   // By the limits of an own food, so that every product can be copied into one
+  // (draft — Ivan to confirm)
   const food = plainToInstance(SaveFoodDto, {
     name,
     nutrition: { grams: 100, kcal, proteinG, fatG, carbsG, nutrients },
@@ -225,6 +239,7 @@ function toProduct(
   // (draft — Ivan to confirm)
   for (const nutrient of wrong) delete nutrients[nutrient];
 
+  // The first of several (draft — Ivan to confirm)
   const [brand] = cell('brands').split(',');
   return {
     barcode: copyOf(barcode),
