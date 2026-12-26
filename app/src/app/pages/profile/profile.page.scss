@@ -65,6 +65,14 @@
   }
 }
 
+.food-data p {
+  margin: 0;
+
+  a {
+    color: var(--text);
+  }
+}
+
 a.setting-row {
   text-decoration: none;
 }

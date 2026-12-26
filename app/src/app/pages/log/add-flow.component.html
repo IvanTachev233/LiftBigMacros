@@ -27,8 +27,16 @@
       showClearButton="focus"
       [debounce]="0"
       [value]="query()"
-      (ionInput)="query.set($any($event).detail.value ?? '')"
+      [maxlength]="maxSearchLength"
+      (ionInput)="type($any($event).detail.value ?? '')"
     ></ion-searchbar>
+    <p class="search-status text-secondary" role="status" [class.visually-hidden]="!status()">{{ status() }}</p>
+    @if (searchFailed()) {
+      <div class="search-failed" role="alert">
+        <p>{{ searchFailed() }}</p>
+        <ion-button class="btn-text" fill="clear" (click)="searchAgain()">Try again</ion-button>
+      </div>
+    }
     @if (!query().trim()) {
       <app-chip-group class="compact" label="Lists" [options]="tabs" [value]="tab()" (valueChange)="chooseTab($event)" />
     }
@@ -36,28 +44,39 @@
 </ion-header>
 
 <ion-content>
-  @if (rows(); as rows) {
-    <div class="list-divided">
-      @for (row of rows; track row.id) {
-        <div class="food-row">
-          <button type="button" class="row-button" (click)="row.openAmount()">
-            <span class="food-name">{{ row.name }}</span>
-            <span class="food-usual text-secondary">{{ row.usual }} · {{ row.kcal }} kcal</span>
-          </button>
-          <button
-            type="button"
-            class="add-food"
-            [attr.aria-label]="'Add ' + row.name + ', ' + row.usual"
-            [disabled]="adding().has(row.id)"
-            (click)="row.addUsual()"
-          >
-            <span><ion-icon name="add" aria-hidden="true"></ion-icon></span>
-          </button>
+  @if (parts(); as parts) {
+    @for (part of parts; track part.source) {
+      <section [class.results]="part.source" [attr.aria-label]="part.source">
+        @if (part.source) {
+          <h3 class="source eyebrow">{{ part.source }}</h3>
+        }
+        @if (part.credited) {
+          <app-food-data-credit class="text-secondary" />
+        }
+        <div class="list-divided">
+          @for (row of part.rows; track row.id) {
+            <div class="food-row">
+              <button type="button" class="row-button" (click)="row.openAmount()">
+                <span class="food-name">{{ row.name }}</span>
+                <span class="food-usual text-secondary">{{ row.usual }} · {{ row.kcal }} kcal</span>
+              </button>
+              <button
+                type="button"
+                class="add-food"
+                [attr.aria-label]="'Add ' + row.name + ', ' + row.usual"
+                [disabled]="adding().has(row.id)"
+                (click)="row.addUsual()"
+              >
+                <span><ion-icon name="add" aria-hidden="true"></ion-icon></span>
+              </button>
+            </div>
+          }
         </div>
-      } @empty {
-        <p class="no-foods text-secondary">{{ noRows() }}</p>
-      }
-    </div>
+      </section>
+    }
+    @if (!parts.length && !searching() && !searchFailed()) {
+      <p class="no-foods text-secondary">{{ noRows() }}</p>
+    }
   } @else if (loadFailed()) {
     <div class="load-failed" role="alert">
       <p>{{ loadFailed() }}</p>

@@ -115,6 +115,21 @@ describe('ProfilePage', () => {
     expect(set).toHaveBeenCalledOnceWith('light');
   });
 
+  it('credits Open Food Facts and links to its licences and to the tool that takes its data over', () => {
+    const { el } = create();
+    const credit = el('.food-data')!;
+    expect(credit.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Contains data from Open Food Facts, available under the Open Database License.',
+    );
+    expect(Array.from(credit.querySelectorAll('a'), (a) => a.getAttribute('href'))).toEqual([
+      'https://world.openfoodfacts.org',
+      'https://opendatacommons.org/licenses/odbl/1-0/',
+      'https://opendatacommons.org/licenses/dbcl/1-0/',
+      'https://github.com/IvanTachev233/LiftBigMacros/tree/main/api/src/products',
+    ]);
+    expect(Array.from(credit.querySelectorAll('a')).every((a) => a.target === '_blank')).toBeTrue();
+  });
+
   describe('changing the password', () => {
     // Opens the sheet from its row; it closes with this role
     async function changePassword(role: string) {

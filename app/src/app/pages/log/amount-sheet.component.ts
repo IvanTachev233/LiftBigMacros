@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Observable, of, switchMap } from 'rxjs';
 import { FoodLogService } from '../../core/food-log.service';
 import { Food } from '../../core/foods.service';
 import { valuesForGrams } from '../../core/nutrition';
@@ -8,6 +9,7 @@ import { BottomSheetComponent } from '../../shared/ui/bottom-sheet.component';
 import {
   AmountUnit,
   GRAMS_UNIT,
+  Measured,
   foodUnits,
   readAmount,
   recipeUnits,
@@ -53,8 +55,10 @@ export class AmountSheetComponent extends LogSheet implements OnInit {
   private log = inject(FoodLogService);
 
   /** One of the two */
-  food!: Food;
+  food!: Food | Measured;
   recipe?: Recipe;
+  /** For a product, which is logged as the own food that this makes of it */
+  copy?: () => Observable<Food>;
   date!: string;
   time!: string;
 
@@ -109,6 +113,7 @@ export class AmountSheetComponent extends LogSheet implements OnInit {
       return;
     }
     const foodAmount = unit === GRAMS_UNIT ? { grams: amount } : { servingId: unit.id, servingCount: amount };
-    this.save(this.log.addFood({ ...when, foodId: this.food.id, ...foodAmount }));
+    const food = this.copy ? this.copy() : of(this.food as Food);
+    this.save(food.pipe(switchMap(({ id }) => this.log.addFood({ ...when, foodId: id, ...foodAmount }))));
   }
 }

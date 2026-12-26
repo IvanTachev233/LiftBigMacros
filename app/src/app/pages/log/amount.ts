@@ -45,7 +45,10 @@ function servingUnit(serving: { id: string; name: string; grams: number }): Amou
   return { id: serving.id, label, field: `Number of ${label}`, limits: SERVINGS, grams: serving.grams };
 }
 
-export function foodUnits(food: Food): AmountUnit[] {
+/** What an amount is worked out from: a food, or a product, which has no servings */
+export type Measured = Pick<Food, 'name' | 'per100g' | 'servings'>;
+
+export function foodUnits(food: Measured): AmountUnit[] {
   return [...food.servings.map(servingUnit), GRAMS_UNIT];
 }
 
@@ -53,7 +56,7 @@ export function foodUnits(food: Food): AmountUnit[] {
  * The amount one tap adds: a food's first serving, or 100 g when it has none,
  * as the API doesn't tell the amount logged last (draft — Ivan to confirm)
  */
-export function usualAmount(food: Food) {
+export function usualAmount(food: Measured) {
   const unit = foodUnits(food)[0];
   const amount = unit === GRAMS_UNIT ? 100 : 1;
   const grams = weightOf(unit, amount)!;

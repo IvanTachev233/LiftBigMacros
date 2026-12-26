@@ -5,7 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { LogEntry, LoggedDay } from '../../core/food-log.service';
-import { Food, Serving } from '../../core/foods.service';
+import { Food, Product, Serving } from '../../core/foods.service';
 import { sumOf } from '../../core/nutrition';
 
 // Ionic's ModalController needs what forRoot() provides
@@ -69,6 +69,10 @@ export function fakeFood(id: string, name: string, servings: Pick<Serving, 'name
     per100g,
     servings: servings.map((serving, i) => ({ id: `${id}-s${i + 1}`, ...per100g, ...serving })),
   };
+}
+
+export function fakeProduct(barcode: string, name: string, brand: string | null = null): Product {
+  return { barcode, name, brand, per100g: { kcal: 235, proteinG: 8, fatG: 2, carbsG: 45 } };
 }
 
 /** Puts the component in a modal, as Ionic does, and hears how it is closed */

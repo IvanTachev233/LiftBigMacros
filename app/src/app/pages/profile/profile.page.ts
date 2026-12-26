@@ -4,6 +4,7 @@ import { IonicModule, ToastController } from '@ionic/angular';
 import { AuthService } from '../../core/auth.service';
 import { BodyDataService } from '../../core/body-data.service';
 import { ThemeService } from '../../core/theme.service';
+import { FoodDataCreditComponent } from '../../shared/food-data-credit.component';
 import { BottomSheetService } from '../../shared/ui/bottom-sheet.service';
 import { FullModalService } from '../../shared/ui/full-modal.service';
 import { LargeTitleComponent } from '../../shared/ui/large-title.component';
@@ -17,7 +18,7 @@ import { ChangePasswordSheetComponent } from './change-password-sheet.component'
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
   standalone: true,
-  imports: [IonicModule, RouterLink, TabHeaderComponent, LargeTitleComponent],
+  imports: [IonicModule, RouterLink, TabHeaderComponent, LargeTitleComponent, FoodDataCreditComponent],
 })
 export class ProfilePage implements OnInit {
   private authService = inject(AuthService);
