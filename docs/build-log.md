@@ -18,6 +18,15 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — UK products from Open Food Facts (M8a)
+**Did:** M8a (done): a tool that filters Open Food Facts' export to UK products with a name, calories, protein, fat and carbs, and keeps them in a table of their own with the nutrients they have. ADR 0003 has an addendum on sharing corrections back and on the credit. 1,383 unit and 521 e2e tests pass, 24 and 7 of them new; lint and the build are clean.
+The real run, on the export of 2026-12-26 into a throwaway database: 4,984,087 products in the file, 203,643 sold in the UK. Of those 16,987 have no name, 31,524 lack calories or a macro, 252 are over the limits of a food and 1 is there twice. **154,879 are kept, and the table takes 52 MB** with its index on the barcode. Sugars are known for 95% of them, saturated fat for 93%, salt for 87% and fibre for 68%; all four for 59%. Most vitamins and minerals are known for about 14%, and amino acids for none.
+**Decision:** Claude's: a product over the limits of an own food is left out, so that every product can be copied into one; when only another nutrient is over its limit, that one counts as unknown; values are rounded as a food takes them; alcohol goes from % by volume to grams; a newer export writes only the products that changed (draft — Ivan to confirm)
+**Problem:** The made-up export showed neither of the two faults that the real one did. The tool ran out of memory, as a short text cut out of a long one keeps the long one in memory. And the second import never ended, as `NOT IN` compares each of 155,000 products with all the others; the first had an empty table to compare with.
+**Fix:** The three texts of a product are copied, and the delete uses `NOT EXISTS`. A run takes 37 seconds, and the counts match those of a separate script.
+**Learned:** Run an import twice on the real file: the second run is the one that production will see (draft — Ivan to confirm)
+**Next:** Ivan: review and merge, and confirm the reading of the licence and the credit. Then M8b, and the first run on staging once Hd is done.
+
 ## 2026-12-26 — The expenditure chart, the cards on Trends and the import screen (M5c)
 **Did:** M5c (done, the app only): the expenditure chart with its range and a marker for each state, from 1 week to everything; cards for expenditure, weight trend and energy balance; a screen in Profile that imports the history and the foods from one file. 978 app tests pass, 61 of them new; lint and the build are clean. Looked at in a browser at 360 px in both themes, against a local API with a made-up export. In the Android app on an emulator the file was chosen and imported. Choosing it on iOS is not tried, and nothing on a real phone.
 **Decision:** Claude's: the estimate is loaded whenever the weigh-ins are, so no page has to remember it after a save, a delete or an import; at most 31 markers over longer ranges, with every day's state a touch away; the weight and the expenditure chart share their axes, ranges and card; the phone's own file chooser through a plain file field, with no new plugin (draft — Ivan to confirm)

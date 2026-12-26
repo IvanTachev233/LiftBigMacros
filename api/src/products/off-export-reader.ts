@@ -26,7 +26,10 @@ const VALUE_COLUMNS = {
   carbsG: 'carbohydrates_100g',
 } as const;
 
-/** The nutrients of ADR 0008 that the export has a column for */
+/**
+ * The nutrients of ADR 0008 that the export has a column for: all but the amino
+ * acids
+ */
 export const NUTRIENT_COLUMNS = {
   saturatedFatG: 'saturated-fat_100g',
   sugarsG: 'sugars_100g',
@@ -63,10 +66,16 @@ export const NUTRIENT_COLUMNS = {
   potassiumMg: 'potassium_100g',
   zincMg: 'zinc_100g',
   seleniumMcg: 'selenium_100g',
+  alcoholG: 'alcohol_100g',
+  waterG: 'water_100g',
   caffeineMg: 'caffeine_100g',
   cholesterolMg: 'cholesterol_100g',
   cholineMg: 'choline_100g',
 } as const satisfies Partial<Record<NutrientName, string>>;
+
+// The one nutrient that isn't in grams but in % by volume, as on a label, and a
+// millilitre of it weighs less than a gram
+const ALCOHOL_GRAMS = 0.789;
 
 const READ_NUTRIENTS = Object.entries(NUTRIENT_COLUMNS) as [
   keyof typeof NUTRIENT_COLUMNS,
@@ -197,8 +206,11 @@ function toProduct(
 
   const nutrients: Nutrients = {};
   for (const [nutrient, column] of READ_NUTRIENTS) {
-    const perGram = PER_GRAM[NUTRIENTS[nutrient].unit];
-    const amount = value(column, NUTRIENT_PLACES, perGram);
+    const times =
+      nutrient === 'alcoholG'
+        ? ALCOHOL_GRAMS
+        : PER_GRAM[NUTRIENTS[nutrient].unit];
+    const amount = value(column, NUTRIENT_PLACES, times);
     if (amount !== null) nutrients[nutrient] = amount;
   }
 
@@ -213,10 +225,11 @@ function toProduct(
   // (draft — Ivan to confirm)
   for (const nutrient of wrong) delete nutrients[nutrient];
 
+  const [brand] = cell('brands').split(',');
   return {
-    barcode,
-    name,
-    brand: cell('brands').split(',')[0].trim() || null,
+    barcode: copyOf(barcode),
+    name: copyOf(name),
+    brand: copyOf(brand.trim()) || null,
     kcalPer100g: kcal,
     proteinPer100g: proteinG,
     fatPer100g: fatG,
@@ -224,6 +237,10 @@ function toProduct(
     nutrientsPer100g: Object.keys(nutrients).length > 0 ? nutrients : null,
   };
 }
+
+// A text cut out of a longer one keeps all of that in memory, which here is a
+// piece of the file for every product: together more than Node may use
+const copyOf = (text: string) => Buffer.from(text).toString();
 
 // The nutrients that break a limit, or null when something else does
 function wrongNutrients(

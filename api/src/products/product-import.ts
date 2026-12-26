@@ -48,6 +48,8 @@ export async function importProducts(
         [JSON.stringify(products.slice(i, i + BATCH))],
       );
     }
+    // Postgres knows nothing yet of how much is in it, and plans by that
+    await manager.query('ANALYZE "new_product"');
     const count = async (sql: string) => {
       const [{ n }] = await manager.query<[{ n: number }]>(
         `WITH "done" AS (${sql}) SELECT count(*)::int AS "n" FROM "done"`,
@@ -55,8 +57,10 @@ export async function importProducts(
       return n;
     };
     const removed = await count(
-      `DELETE FROM "product" WHERE "barcode" NOT IN
-         (SELECT "barcode" FROM "new_product") RETURNING 1`,
+      // Not NOT IN, which compares each of the products with all the others
+      `DELETE FROM "product" WHERE NOT EXISTS
+         (SELECT 1 FROM "new_product"
+          WHERE "new_product"."barcode" = "product"."barcode") RETURNING 1`,
     );
     const changed = await count(
       `UPDATE "product" SET ${values.map((column) => `${column} = "new_product".${column}`).join(', ')}

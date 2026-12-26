@@ -188,10 +188,17 @@ describe('readOffExport', () => {
       });
     });
 
+    it('have alcohol in grams, not in % by volume', async () => {
+      const { nutrientsPer100g } = await readOne({ alcohol_100g: '4.5' });
+
+      expect(nutrientsPer100g).toEqual({ alcoholG: 3.551 });
+    });
+
     it('are each read from their own column', async () => {
-      const names = Object.keys(
-        NUTRIENT_COLUMNS,
-      ) as (keyof typeof NUTRIENT_COLUMNS)[];
+      const names = (
+        Object.keys(NUTRIENT_COLUMNS) as (keyof typeof NUTRIENT_COLUMNS)[]
+      ).filter((name) => name !== 'alcoholG');
+      expect(names).toHaveLength(39);
       // 0.001 g of the first, 0.002 g of the second and so on
       const cells = names.map((name, i) => [
         NUTRIENT_COLUMNS[name],
