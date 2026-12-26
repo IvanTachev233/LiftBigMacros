@@ -2,6 +2,13 @@ import { roundTo, type Values } from './nutrition';
 
 export type NutrientUnit = 'g' | 'mg' | 'mcg';
 
+/** How many of each make a gram */
+export const PER_GRAM: Record<NutrientUnit, number> = {
+  g: 1,
+  mg: 1000,
+  mcg: 1_000_000,
+};
+
 interface Nutrient {
   unit: NutrientUnit;
   /** What it is a part of, and can't be more than */

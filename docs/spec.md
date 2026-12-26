@@ -219,8 +219,11 @@ The product's rules, from the plan review of 2026-12-22 (`docs/macros-plan.md` �
 ### Food database
 
 - UK products from Open Food Facts, kept apart from own foods, searched by name (Q12).
-- Only products with complete calories, protein, fat and carbs are kept.
-- Results show where a food comes from. The app credits Open Food Facts with a link.
+- Only products with complete calories, protein, fat and carbs are kept, with those of the 51 nutrients that they have (ADR 0008).
+- A product that an own food's limits refuse is left out, as its values can't be right. When only another nutrient is over its limit, that one counts as unknown. Values are rounded as an own food takes them. (draft — Ivan to confirm)
+- The products are only ever changed by importing a newer export. Nothing from users or from another source goes into their table, which is what its licence asks (ADR 0003).
+- Results show where a food comes from. The app credits Open Food Facts on the search screen and in Profile: "Contains data from Open Food Facts, available under the Open Database License", with a link to each. Profile also links to the tool that makes the table. (draft — Ivan to confirm)
+- A correction that a user makes to their own copy of a product stays theirs. The licence doesn't ask for it, as nobody else sees it (ADR 0003). (draft — Ivan to confirm)
 
 ### Account and data
 

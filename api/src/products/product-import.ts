@@ -1,0 +1,80 @@
+import { DataSource } from 'typeorm';
+import { type ExportCounts, readOffExport } from './off-export-reader';
+import { Product } from './product.entity';
+
+export interface ProductImportOutcome {
+  counts: ExportCounts;
+  added: number;
+  changed: number;
+  removed: number;
+  /** With its indexes, as the database keeps it on disk */
+  tableBytes: number;
+}
+
+// Products in one statement
+const BATCH = 1000;
+
+/**
+ * Brings the table of products to what an export of Open Food Facts has, all or
+ * nothing. Searches go on with the old products until it is done, and a product
+ * that is the same as before isn't written again.
+ */
+export async function importProducts(
+  dataSource: DataSource,
+  path: string,
+): Promise<ProductImportOutcome> {
+  // All of it before the database is touched, as reading takes minutes
+  const { products, counts } = await readOffExport(path);
+  // Another file, or one whose values have moved to other columns
+  if (products.length === 0) {
+    throw new Error('The export has no UK product with complete values.');
+  }
+
+  const columns = dataSource
+    .getMetadata(Product)
+    .columns.map(({ databaseName }) => `"${databaseName}"`);
+  const values = columns.filter((column) => column !== '"barcode"');
+  const of = (table: string) =>
+    values.map((column) => `${table}.${column}`).join(', ');
+
+  const changes = await dataSource.transaction(async (manager) => {
+    await manager.query(
+      'CREATE TEMP TABLE "new_product" (LIKE "product") ON COMMIT DROP',
+    );
+    for (let i = 0; i < products.length; i += BATCH) {
+      await manager.query(
+        `INSERT INTO "new_product"
+         SELECT * FROM jsonb_populate_recordset(NULL::"new_product", $1::jsonb)`,
+        [JSON.stringify(products.slice(i, i + BATCH))],
+      );
+    }
+    const count = async (sql: string) => {
+      const [{ n }] = await manager.query<[{ n: number }]>(
+        `WITH "done" AS (${sql}) SELECT count(*)::int AS "n" FROM "done"`,
+      );
+      return n;
+    };
+    const removed = await count(
+      `DELETE FROM "product" WHERE "barcode" NOT IN
+         (SELECT "barcode" FROM "new_product") RETURNING 1`,
+    );
+    const changed = await count(
+      `UPDATE "product" SET ${values.map((column) => `${column} = "new_product".${column}`).join(', ')}
+       FROM "new_product"
+       WHERE "product"."barcode" = "new_product"."barcode"
+         AND (${of('"product"')}) IS DISTINCT FROM (${of('"new_product"')})
+       RETURNING 1`,
+    );
+    const added = await count(
+      `INSERT INTO "product" (${columns.join(', ')})
+       SELECT ${columns.join(', ')} FROM "new_product"
+       ON CONFLICT ("barcode") DO NOTHING RETURNING 1`,
+    );
+    return { added, changed, removed };
+  });
+
+  const [{ bytes }] = await dataSource.query<[{ bytes: string }]>(
+    `SELECT pg_total_relation_size('"product"') AS "bytes"`,
+  );
+  return { counts, ...changes, tableBytes: Number(bytes) };
+}

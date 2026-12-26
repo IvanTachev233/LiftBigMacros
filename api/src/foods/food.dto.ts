@@ -6,8 +6,8 @@ import { IsName, Trim } from '../common/name';
 import {
   NUTRIENT_NAMES,
   NUTRIENTS,
+  PER_GRAM,
   type NutrientName,
-  type NutrientUnit,
   type TypedNutrients,
 } from './nutrients';
 import { roundTo } from './nutrition';
@@ -17,7 +17,7 @@ export const MAX_NAME_LENGTH = 100;
 // Decimal places of calories, macros and grams as typed, in entries too
 export const TYPED_PLACES = 1;
 // Of the other nutrients, which can be a small part of a gram
-const NUTRIENT_PLACES = 3;
+export const NUTRIENT_PLACES = 3;
 const MAX_SERVING_NAME_LENGTH = 50;
 const MAX_SERVINGS = 20;
 // Of a serving, and of the weight the values are typed for
@@ -61,12 +61,6 @@ function FitsWeight(maxPer100g: number, margin: number): PropertyDecorator {
     },
   });
 }
-
-const PER_GRAM: Record<NutrientUnit, number> = {
-  g: 1,
-  mg: 1000,
-  mcg: 1_000_000,
-};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
