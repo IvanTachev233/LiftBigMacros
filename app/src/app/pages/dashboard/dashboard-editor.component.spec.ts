@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from '../../core/auth.service';
@@ -12,6 +12,7 @@ import { NO_CONTENT, SERVER_ERROR, putInModal } from '../log/log.testing';
 import { nutritionOf } from '../nutrition/nutrition.testing';
 import { trendsProviders } from '../trends/trends.testing';
 import { AddCardSheetComponent } from './add-card-sheet.component';
+import { DashCardComponent } from './dash-card.component';
 import { DashboardEditorComponent } from './dashboard-editor.component';
 import { newUser } from './dashboard.testing';
 import { defaultLayout } from './layout';
@@ -85,6 +86,26 @@ describe('DashboardEditorComponent', () => {
   afterEach(() => {
     clearStoredSession();
     http.verify();
+  });
+
+  it('dims the drawing of a card but not the figures under it', () => {
+    @Component({
+      template: `
+        <app-dash-card title="Goal progress" [view]="view" editing />
+        <app-dash-card title="Goal progress" [view]="view" />
+      `,
+      imports: [DashCardComponent],
+    })
+    class TwoCardsComponent {
+      readonly view = { period: '', figure: '1.2', shapes: [], labels: { start: '73.3', end: '70.0 kg' } };
+    }
+    const cards = TestBed.createComponent(TwoCardsComponent);
+    cards.detectChanges();
+    const opacity = (selector: string) =>
+      Array.from<Element>(cards.nativeElement.querySelectorAll(selector)).map((el) => getComputedStyle(el).opacity);
+    expect(opacity('app-card-chart svg')).toEqual(['0.6', '1']);
+    expect(opacity('app-card-chart')).toEqual(['1', '1']);
+    expect(opacity('app-card-chart .end')).toEqual(['1', '1']);
   });
 
   it('has every group, one without cards too', () => {

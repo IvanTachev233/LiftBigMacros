@@ -412,6 +412,13 @@ ion-searchbar.search-field {
   }
 }
 
+// Calendars: Ionic's grey for the letters of the weekdays is below 4.5:1 in light
+// (Android's, then the iPhone's)
+ion-datetime {
+  --ion-text-color-step-500: var(--text-2);
+  --ion-text-color-step-700: var(--text-2);
+}
+
 /* ---------------------------------------------------------------------------
  * Round checkbox: <ion-checkbox class="round-check">, filled with the text
  * colour when checked

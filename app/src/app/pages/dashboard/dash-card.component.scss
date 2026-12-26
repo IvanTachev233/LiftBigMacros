@@ -34,8 +34,9 @@ app-card-chart {
   margin-top: 9px;
 }
 
-:host(.editing) app-card-chart {
-  opacity: 0.6;
+// Only the drawing: its figures stay readable
+:host(.editing) {
+  --chart-opacity: 0.6;
 }
 
 .foot {

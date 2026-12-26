@@ -53,6 +53,18 @@ describe('Theme', () => {
     root.classList.remove('ion-palette-dark');
   });
 
+  it('gives the weekdays of a calendar the colour of secondary text', () => {
+    const calendar = document.body.appendChild(document.createElement('ion-datetime'));
+    for (const theme of ['dark', 'light'] as const) {
+      use(theme);
+      // Which of Ionic's greys it is differs between Android and the iPhone
+      for (const grey of ['--ion-text-color-step-500', '--ion-text-color-step-700']) {
+        expect(getComputedStyle(calendar).getPropertyValue(grey).trim()).toBe(token('--text-2'));
+      }
+    }
+    calendar.remove();
+  });
+
   it('is dark by default and light with data-theme="light"', () => {
     expect(token('--bg')).toBe('#0c0d0f');
     expect(getComputedStyle(root).colorScheme).toBe('dark');
@@ -91,6 +103,8 @@ describe('Theme', () => {
         ...['--bg', '--surface', '--surface-2'].map((on): [string, string] => ['--text-2', on]),
         ['--placeholder', '--surface-input'],
         ['--placeholder', '--surface-2'],
+        // The coming days of a habit's month
+        ['--placeholder', '--surface'],
         ['--accent-text', '--bg'],
         ['--accent-text', '--surface'],
         ['--danger-text', '--bg'],

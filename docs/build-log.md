@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — The light theme, window by window (R7)
+**Did:** R7 (done, the app only), the last step of the redesign. A script in the browser measured the contrast of all text as it was drawn in the light theme, in every window and sheet with made-up data, and each window was looked at in light at 393 × 852. 1,309 app tests pass; lint and the build are clean. Not looked at on a phone.
+**Decision:** Ivan's: the colours. Claude's: the weekdays of a calendar have the colour of secondary text; the coming days of a habit's month have that of hints (draft — Ivan to confirm)
+**Problem:** Three greys were below 4.5:1: the weekdays in Ionic's calendar (3.69), the coming days of a habit's month (3.82), and the figures under the small charts while the Dashboard is edited (2.63). The hint in the search fields is the known one at 4.25, which waits for Ivan.
+**Fix:** The first two have another grey. While the Dashboard is edited only the drawing of a card is dimmed, not its figures. Each has a test.
+**Learned:** A list of allowed pairs of colours finds only what someone thought of; measuring what is drawn finds the rest (draft — Ivan to confirm)
+**Next:** Ivan tries the redesign on his phone, with his first real check-in on a Monday.
+
 ## 2026-12-26 — The weekly check-in, the pages of More, sign-in and setup (R6)
 **Did:** R6 (done, the app only), and with it M6c. A check-in waits on the Dashboard and on Log, and takes three steps: the week's days, the progress, and the new targets beside the old ones. It also has its own last step for a week with too few days, for a target weight that is reached and for targets that still fit. Each row of More opens a page of its own; Nutrition targets is new. The main buttons of About you and Body data are off until all four answers are right, and each password on Create account can be shown by itself. 1,307 app tests pass; lint and the build are clean. Looked at in a browser in both themes, at 393 × 852 and 360 × 640, with made-up data and a real answer to a check-in; not on a phone.
 **Decision:** Ivan's: the design. Claude's: expenditure is compared with a week ago, not with the Saturday before; "Choose another goal" declines the check-in; a suggestion that changes nothing has one button; the row Dashboard opens the editor on the Dashboard itself; resetting all targets asks first; Import keeps its two parts, as it reads another app's export and not our own (draft — Ivan to confirm)

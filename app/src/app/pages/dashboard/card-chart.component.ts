@@ -32,6 +32,7 @@ import { CardView } from './card-view';
       display: block;
       width: 100%;
       overflow: visible;
+      opacity: var(--chart-opacity, 1);
     }
 
     path {
