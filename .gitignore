@@ -3,6 +3,7 @@
 # Reference material from other products (a saved article with its site files,
 # screenshots of another app): for reading only, never commit
 /reference/
+/reference-2/
 
 # Personal data: exports of a real food and weight history, used for the history
 # import and for checking the expenditure engine
