@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2026-12-26 — Response headers (M2m)
+**Did:** M2m (done): every answer carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, and in production also `Strict-Transport-Security` for a year. 1,247 unit and 472 e2e tests pass, 16 of them new; lint and the build are clean.
+**Decision:** Claude's: three fixed headers set by hand, with no new library; HSTS for this host alone, without `includeSubDomains`, as a browser keeps to it for the whole year (draft — Ivan to confirm)
+**Problem:** A preflight and a body that is not JSON are answered before any controller, so headers set later would miss them. The first version read the environment through Nest's config service, which the small app in the auth controller's test doesn't have.
+**Fix:** The headers are set first, before everything else that can answer, and the environment is read as `main.ts` reads the port.
+**Learned:** "Every response" is tested best on the answers that never reach a controller (draft — Ivan to confirm)
+**Next:** Hd sets `NODE_ENV=production`; look at the headers on the real host then.
+
 ## 2026-12-26 — All the reference's nutrients on foods (ADR 0008)
 **Did:** ADR 0008 is accepted with Option B in place of the label's four nutrients: 51 nutrients, listed there with their units, groups and limits. The food windows page, the spec and tasks M4e, M4f, M8a and M8g follow it. Nothing of this is built yet.
 **Decision:** Ivan's: all the nutrients of the reference; a window shows those with a value, the main ones first, and the others in a part that opens on a tap. Claude's: which four are the main ones, the groups, the limits, salt in place of sodium, no "net" carbs, no targets for them, and one `jsonb` column in place of 51 (draft — Ivan to confirm)
