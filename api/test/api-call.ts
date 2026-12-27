@@ -149,7 +149,7 @@ export async function createRecipe(
 }
 
 // Until some query on the e2e database waits for another's lock
-async function untilOneWaits(dataSource: DataSource): Promise<void> {
+export async function untilOneWaits(dataSource: DataSource): Promise<void> {
   for (let tries = 0; tries < 200; tries++) {
     const waiting: unknown[] = await dataSource.query(
       `SELECT 1 FROM pg_stat_activity

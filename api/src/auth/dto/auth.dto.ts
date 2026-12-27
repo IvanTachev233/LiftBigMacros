@@ -59,7 +59,7 @@ export const IsNewPassword = () =>
 const IsMailedCode = () =>
   applyDecorators(IsString(), IsNotEmpty(), MaxLength(20));
 
-class EmailDto {
+export class EmailDto {
   // Accounts are stored under this form, so one address is one account
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? normalizeEmail(value) : value,

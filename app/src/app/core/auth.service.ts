@@ -20,6 +20,7 @@ import {
 } from 'rxjs';
 import { jwtDecode } from 'jwt-decode';
 import { environment } from '../../environments/environment';
+import { ExportFileService } from './export-file.service';
 import { LastDayService } from './last-day.service';
 import { PendingEmail } from './pending-email';
 import { TokenStore } from './token-store';
@@ -82,6 +83,7 @@ export class AuthService {
   private tokenStore = inject(TokenStore);
   private pendingEmail = inject(PendingEmail);
   private lastDay = inject(LastDayService);
+  private exportFile = inject(ExportFileService);
   private alertController = inject(AlertController);
   private navController = inject(NavController);
 
@@ -222,6 +224,26 @@ export class AuthService {
     }
     this.clearSession();
     void this.openLogin();
+  }
+
+  /**
+   * Deletes the account of the signed-in user for good, with everything in it,
+   * and signs out here; the API ends the other sessions. `email` is the
+   * account's own address, typed to confirm
+   */
+  deleteAccount(email: string): Observable<unknown> {
+    return defer(() => {
+      const userId = this.currentUser()?.id;
+      return this.http.delete<void>(`${environment.apiUrl}/users/me`, { body: { email } }).pipe(
+        tap(() => {
+          // Someone else may have signed in meanwhile, in another tab too
+          this.takeOverStoredSession();
+          if (!this.hasSession() || this.currentUser()?.id !== userId) return;
+          this.clearSession();
+          void this.openLogin();
+        }),
+      );
+    });
   }
 
   isChangingPassword(): boolean {
@@ -392,6 +414,7 @@ export class AuthService {
     this.hold(null, null);
     this.pendingEmail.clear();
     this.lastDay.clear();
+    this.exportFile.clear();
     void this.tokenStore.clear();
   }
 }

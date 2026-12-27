@@ -2,7 +2,9 @@ import { InjectionToken } from '@angular/core';
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { App, AppPlugin } from '@capacitor/app';
 import { Capacitor, SystemBars } from '@capacitor/core';
+import { Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
+import { Share } from '@capacitor/share';
 
 // What only the installed app has; null in a browser. Behind tokens, because
 // Capacitor's plugins are proxies that a spec can't spy on.
@@ -34,6 +36,16 @@ export type PreferencesLike = Pick<typeof Preferences, 'get' | 'set' | 'remove'>
 /** Plain storage that the phone, unlike `localStorage`, doesn't clear by itself */
 export const PREFERENCES = new InjectionToken<PreferencesLike | null>('Preferences', {
   factory: () => (Capacitor.isNativePlatform() ? Preferences : null),
+});
+
+/** Files of the app's own on the phone */
+export const FILES = new InjectionToken<Pick<typeof Filesystem, 'writeFile' | 'rmdir'> | null>('Files', {
+  factory: () => (Capacitor.isNativePlatform() ? Filesystem : null),
+});
+
+/** The phone's share sheet */
+export const SHARE = new InjectionToken<Pick<typeof Share, 'share'> | null>('Share', {
+  factory: () => (Capacitor.isNativePlatform() ? Share : null),
 });
 
 /** The app as the phone sees it */

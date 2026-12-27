@@ -94,6 +94,7 @@ describe('MorePage', () => {
       ['Dashboard', '/dashboard'],
       ['Nutrition targets', '/more/nutrition-targets'],
       ['Import', '/more/import'],
+      ['Export', '/more/export'],
       ['About and credits', '/more/about'],
     ]);
   });
