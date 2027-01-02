@@ -237,7 +237,7 @@ staging_project_id    = "<staging-project-id>"
 production_project_id = "<prod-project-id>"
 ```
 
-A project id is not a secret, but it stays out of the repository unless you decide otherwise in Hb (draft — Ivan to confirm). In CI the ids come from variables, so they can appear in public build logs.
+A project id is not a secret, but it stays out of the repository (draft — Ivan to confirm): `infra/` reads it from this file. In CI the ids come from variables, so they can appear in public build logs.
 
 **Check:** the first command prints the ignore rule, and the second doesn't list the file.
 
@@ -277,7 +277,7 @@ git grep --untracked -n -F -e "<staging-project-id>" -e "<prod-project-id>" -e "
 
 | Later | Task |
 | --- | --- |
-| Bootstrap script, OpenTofu, service accounts, image registry, empty secret containers | Hb |
+| Bootstrap script, OpenTofu, service accounts, image registry, empty secret containers: [`infra/README.md`](../../infra/README.md) | Hb |
 | Workflows, and `ci-ok` as a required check on `production` | Hc |
 | DNS records for `macros.liftbig.co` and `staging-macros.liftbig.co`, secret values, public access, first deploys | Hd |
 | Nightly backup of production, its private bucket, and restore steps | He |
