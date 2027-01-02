@@ -18,6 +18,14 @@ This repository is public: no secrets, personal data or figures from anyone's re
 
 ---
 
+## 2027-01-02 — The OpenTofu code for staging and production (Hb)
+**Did:** Hb (done, nothing applied yet), and with it the end of Ha. `infra/` has a root for each environment, built from LiftBig's modules at `infra-modules-v3`, and a bootstrap script from Vision's. Both roots pass `tofu validate`, shellcheck is clean, and the dry run prints every command. A read-only plan of each only adds: 27 resources for staging, 38 for production.
+**Decision:** Claude's: the project ids come from a git-ignored file, so the state bucket's name is a variable; the service, its identity and the registry are called `macros`; at most 2 instances in each environment; the uptime check asks for `/` at the service's own address until Hf; provider 8.12, where LiftBig and Vision started from 8.10 (draft — Ivan to confirm)
+**Problem:** The state buckets don't exist before the bootstrap has run, and in the new projects the API that looks up project numbers is off, so neither root could be planned as it stands.
+**Fix:** The plans were made in a copy outside the repository, with an empty local state and the lookups counted against another project. The first real plan is still to come.
+**Learned:** A plan against an empty state shows what the code asks for, not whether Google accepts it (draft — Ivan to confirm)
+**Next:** The bootstrap and the first apply of both projects, then the pipeline (Hc).
+
 ## 2026-12-26 — Export and delete the account (Hg)
 **Did:** Hg (done, API and app). More has Export, which gives the user one JSON file with everything the database holds of them: a download in a browser, the share sheet on the phone (`@capacitor/filesystem` and `@capacitor/share`, both at 8). More → Account has Delete account, which needs the address typed and leaves no row and no session. 1,334 app tests, 1,584 unit tests and 605 end-to-end tests of the API pass; lint and the build are clean. Both were done once in the Android emulator with made-up data, in the dark theme, and looked at in the light one; not on a real phone, and not on iOS.
 **Decision:** Ivan's: the design, with it the typed address in place of the password. Claude's: the file is JSON under the names of the columns; it also has the times of sessions and mailed codes; the design's line "You can import it again later" is left out, as Import reads only the other app's workbook; the phone's copy of the file stays until the next export or the end of the session, as the app that takes it reads it after the share sheet has closed (draft — Ivan to confirm)
